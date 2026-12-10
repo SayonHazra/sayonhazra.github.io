@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0a0d12" />
+  <title>Metriz — Engineering & Fabrication Suite</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./logo-192.png" />
+  <link rel="apple-touch-icon" href="./logo-192.png" />
+  <style>
+    :root {
+      --bg: #0a0d12;
+      --bg-elevated: #11161f;
+      --bg-card: #141a24;
+      --bg-card-hover: #19212e;
+      --border: #232c3b;
+      --border-hover: #3b4b66;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-fab: #f59e0b;
+      --accent-fab-soft: rgba(245, 158, 11, 0.12);
+      --accent-cad: #38bdf8;
+      --accent-cad-soft: rgba(56, 189, 248, 0.12);
+      --brand: #ffffff;
+      --grid-line: rgba(148, 163, 184, 0.06);
+      --shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.7);
+      --nav-height: 54px;
+    }
+
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --bg-elevated: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f8fafc;
+      --border: #e2e8f0;
+      --border-hover: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent-fab: #d97706;
+      --accent-fab-soft: rgba(217, 119, 6, 0.1);
+      --accent-cad: #0284c7;
+      --accent-cad-soft: rgba(2, 132, 199, 0.1);
+      --brand: #0f172a;
+      --grid-line: rgba(15, 23, 42, 0.045);
+      --shadow: 0 18px 36px -18px rgba(15, 23, 42, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--nav-height);
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      z-index: 100;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--brand);
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .brand-logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      object-fit: contain;
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+
+    .nav-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 500;
+      padding: 6px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav-tab:hover {
+      color: var(--text);
+    }
+
+    .nav-tab.active {
+      background: var(--bg-card);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+    .dot-fab { background: var(--accent-fab); }
+    .dot-cad { background: var(--accent-cad); }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-pill {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--accent-fab);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .icon-btn {
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--border-hover);
+      color: var(--text);
+      background: var(--bg-card);
+    }
+
+    .install-btn {
+      background: linear-gradient(135deg, var(--accent-cad), var(--accent-fab));
+      color: #0a0d12;
+      border: none;
+      font-weight: 600;
+    }
+
+    .install-btn:hover {
+      opacity: 0.92;
+      color: #0a0d12;
+      background: linear-gradient(135deg, var(--accent-cad), var(--accent-fab));
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .home-view {
+      min-height: 100vh;
+      padding: calc(var(--nav-height) + 56px) 24px 64px;
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 40px 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 980px;
+    }
+
+    .hero {
+      text-align: center;
+      max-width: 640px;
+      margin: 0 auto 48px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      margin-bottom: 20px;
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 4.2vw, 3rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+      margin-bottom: 14px;
+    }
+
+    .hero p {
+      font-size: 1.02rem;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+
+    .apps-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    .app-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .app-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--border-hover);
+      background: var(--bg-card-hover);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .app-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    .app-icon img {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      object-fit: contain;
+    }
+
+    .app-icon.fab {
+      background: var(--accent-fab-soft);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+    }
+
+    .app-icon.cad {
+      background: var(--accent-cad-soft);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .app-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .card-body h2 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .card-body p {
+      color: var(--text-muted);
+      font-size: 0.94rem;
+      line-height: 1.55;
+      margin-bottom: 18px;
+    }
+
+    .feature-list {
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .feature-list li {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-primary {
+      flex: 1;
+      height: 42px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: opacity 0.15s;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+    }
+
+    .btn-fab {
+      background: var(--accent-fab);
+      color: #0a0d12;
+    }
+
+    .btn-cad {
+      background: var(--accent-cad);
+      color: #0a0d12;
+    }
+
+    .btn-secondary {
+      height: 42px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--border-hover);
+      color: var(--text);
+    }
+
+    .footer {
+      margin-top: 48px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .workspace-view {
+      position: fixed;
+      top: var(--nav-height);
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--bg);
+    }
+
+    .app-frame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: none;
+      background: #ffffff;
+    }
+
+    .app-frame.active {
+      display: block;
+    }
+
+    @media (max-width: 760px) {
+      .apps-grid {
+        grid-template-columns: 1fr;
+      }
+      .topbar {
+        padding: 0 12px;
+      }
+      .icon-btn span {
+        display: none;
+      }
+      .install-btn span {
+        display: inline;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand" onclick="openView('home')" title="Metriz Home">
+      <img class="brand-logo" src="./logo-192.png" alt="Metriz" />
+      <span>METRIZ</span>
+    </div>
+
+    <nav class="nav-tabs" aria-label="Metriz Applications">
+      <button type="button" class="nav-tab active" data-view="home" onclick="openView('home')">
+        <span>Overview</span>
+      </button>
+      <button type="button" class="nav-tab" data-view="fab" onclick="openView('fab')">
+        <span class="dot dot-fab"></span>
+        <span>MetrizFab</span>
+      </button>
+      <button type="button" class="nav-tab" data-view="cad" onclick="openView('cad')">
+        <span class="dot dot-cad"></span>
+        <span>MetrizCad</span>
+      </button>
+    </nav>
+
+    <div class="topbar-actions">
+      <span id="offlineBadge" class="status-pill hidden">Offline</span>
+
+      <button type="button" id="installBtn" class="icon-btn install-btn hidden" onclick="installApp()" title="Install Metriz on this device">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Install</span>
+      </button>
+
+      <button type="button" id="reloadBtn" class="icon-btn hidden" onclick="reloadActiveApp()" title="Reload current app">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+        <span>Reload</span>
+      </button>
+
+      <a id="popoutBtn" class="icon-btn hidden" href="#" target="_blank" rel="noopener" title="Open in new tab">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        <span>New Tab</span>
+      </a>
+
+      <button type="button" id="themeBtn" class="icon-btn" onclick="toggleTheme()" title="Toggle Light/Dark Theme">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="homeView" class="home-view">
+    <div class="container">
+      <section class="hero">
+        <div class="eyebrow">Metriz Software Suite</div>
+        <h1>Precision tools for drafting and fabrication.</h1>
+        <p>Access both Metriz applications from one unified workspace. Install Metriz to your device and work completely offline.</p>
+      </section>
+
+      <section class="apps-grid">
+        <article class="app-card">
+          <div>
+            <div class="card-top">
+              <div class="app-icon fab">
+                <img src="./MetrizFab/logo-192.png" alt="MetrizFab" />
+              </div>
+              <span class="app-badge">Fabrication</span>
+            </div>
+            <div class="card-body" style="margin-top: 20px;">
+              <h2>MetrizFab</h2>
+              <p>Sheet metal and plate fabrication toolkit for fast shop-floor calculations, flat-pattern developments, and layout planning.</p>
+              <ul class="feature-list">
+                <li>Plate Layouts</li>
+                <li>Flat Patterns</li>
+                <li>Offline Ready</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="card-actions">
+            <button type="button" class="btn-primary btn-fab" onclick="openView('fab')">
+              Launch MetrizFab
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </button>
+            <a id="directFabLink" class="btn-secondary" href="./MetrizFab/index.html" target="_blank" rel="noopener" title="Open MetrizFab in new tab">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            </a>
+          </div>
+        </article>
+
+        <article class="app-card">
+          <div>
+            <div class="card-top">
+              <div class="app-icon cad">
+                <img src="./MetrizCad/logo-192.png" alt="MetrizCad" />
+              </div>
+              <span class="app-badge">2D Drafting</span>
+            </div>
+            <div class="card-body" style="margin-top: 20px;">
+              <h2>MetrizCad</h2>
+              <p>Browser-based 2D CAD environment for technical drawings, precision geometry, DXF workflows, and vector PDF plotting.</p>
+              <ul class="feature-list">
+                <li>2D Drafting</li>
+                <li>DXF / PDF Plot</li>
+                <li>Offline Ready</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="card-actions">
+            <button type="button" class="btn-primary btn-cad" onclick="openView('cad')">
+              Launch MetrizCad
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </button>
+            <a id="directCadLink" class="btn-secondary" href="./MetrizCad/index.html" target="_blank" rel="noopener" title="Open MetrizCad in new tab">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            </a>
+          </div>
+        </article>
+      </section>
+
+      <footer class="footer">
+        &copy; <span id="year"></span> Metriz. Works online and offline once installed.
+      </footer>
+    </div>
+  </main>
+
+  <section id="workspaceView" class="workspace-view hidden" aria-label="Active Application">
+    <iframe id="frame-fab" class="app-frame" title="MetrizFab"></iframe>
+    <iframe id="frame-cad" class="app-frame" title="MetrizCad"></iframe>
+  </section>
+
+  <script>
+    const APPS = {
+      fab: {
+        name: "MetrizFab",
+        path: "./MetrizFab/index.html"
+      },
+      cad: {
+        name: "MetrizCad",
+        path: "./MetrizCad/index.html"
+      }
+    };
+
+    const state = {
+      activeView: "home",
+      loaded: { fab: false, cad: false }
+    };
+
+    const homeView = document.getElementById("homeView");
+    const workspaceView = document.getElementById("workspaceView");
+    const reloadBtn = document.getElementById("reloadBtn");
+    const popoutBtn = document.getElementById("popoutBtn");
+    const installBtn = document.getElementById("installBtn");
+    const offlineBadge = document.getElementById("offlineBadge");
+
+    document.getElementById("year").textContent = new Date().getFullYear();
+    document.getElementById("directFabLink").href = APPS.fab.path;
+    document.getElementById("directCadLink").href = APPS.cad.path;
+
+    function openView(view) {
+      state.activeView = view;
+
+      document.querySelectorAll(".nav-tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.view === view);
+      });
+
+      if (view === "home") {
+        homeView.classList.remove("hidden");
+        workspaceView.classList.add("hidden");
+        reloadBtn.classList.add("hidden");
+        popoutBtn.classList.add("hidden");
+        document.title = "Metriz — Engineering & Fabrication Suite";
+        return;
+      }
+
+      const app = APPS[view];
+      if (!app) return;
+
+      homeView.classList.add("hidden");
+      workspaceView.classList.remove("hidden");
+      reloadBtn.classList.remove("hidden");
+      popoutBtn.classList.remove("hidden");
+      popoutBtn.href = app.path;
+      document.title = `${app.name} — Metriz`;
+
+      document.querySelectorAll(".app-frame").forEach(frame => {
+        frame.classList.remove("active");
+      });
+
+      const targetFrame = document.getElementById(`frame-${view}`);
+      if (!state.loaded[view]) {
+        targetFrame.src = app.path;
+        state.loaded[view] = true;
+      }
+      targetFrame.classList.add("active");
+    }
+
+    function reloadActiveApp() {
+      if (state.activeView === "home") return;
+      const frame = document.getElementById(`frame-${state.activeView}`);
+      frame.src = APPS[state.activeView].path;
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      html.setAttribute("data-theme", next);
+      try {
+        localStorage.setItem("metriz-theme", next);
+      } catch (e) {}
+    }
+
+    try {
+      const savedTheme = localStorage.getItem("metriz-theme");
+      if (savedTheme) {
+        document.documentElement.setAttribute("data-theme", savedTheme);
+      }
+    } catch (e) {}
+
+    function syncFromHash() {
+      const hash = window.location.hash.replace("#", "").toLowerCase();
+      if (hash === "fab" || hash === "cad") {
+        openView(hash);
+      } else {
+        openView("home");
+      }
+    }
+
+    window.addEventListener("hashchange", syncFromHash);
+    syncFromHash();
+
+    function updateOnlineStatus() {
+      offlineBadge.classList.toggle("hidden", navigator.onLine);
+    }
+    window.addEventListener("online", updateOnlineStatus);
+    window.addEventListener("offline", updateOnlineStatus);
+    updateOnlineStatus();
+
+    let deferredPrompt = null;
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.classList.remove("hidden");
+    });
+
+    async function installApp() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === "accepted") {
+        installBtn.classList.add("hidden");
+      }
+      deferredPrompt = null;
+    }
+
+    window.addEventListener("appinstalled", () => {
+      installBtn.classList.add("hidden");
+      deferredPrompt = null;
+    });
+
+    if ("serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch((err) => {
+          console.error("Service Worker registration failed:", err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
