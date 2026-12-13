@@ -1,78 +1,78 @@
-const CACHE_NAME = 'metrifab-cache-v11';  // was v10
+const CACHE_NAME = 'metrizfab-cache-v12';
+const CACHE_PREFIXES = ['metrifab-cache-', 'metrizfab-cache-'];
 
-// Only cache the absolute bare minimum required to load the page
+// Minimum core files required to boot offline
 const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './manifest.json'
+  './manifest.json',
+  './logo.png'
 ];
 
-// 1. Install Event - Safe caching (Will not crash if a file is missing)
+// 1. Install Event - Safe caching (will not fail if an optional file is missing)
 self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache => {
-      console.log('[Service Worker] Caching pre-cache assets safely');
       return Promise.allSettled(
-        PRECACHE_ASSETS.map(url => {
-          return fetch(url).then(response => {
-            if (response.ok) {
-              return cache.put(url, response);
-            }
-          }).catch(e => console.log('SW Cache skipped for:', url));
-        })
+        PRECACHE_ASSETS.map(url =>
+          fetch(url).then(response => {
+            if (response.ok) return cache.put(url, response);
+          }).catch(() => console.log('[SW] Cache skipped for:', url))
+        )
       );
     })
   );
 });
 
-// 2. Activate Event - Clean up old caches
+// 2. Activate Event - Clean up only old MetrizFab caches (leave other apps untouched)
 self.addEventListener('activate', event => {
-  event.waitUntil(clients.claim());
   event.waitUntil(
-    caches.keys().then(cacheNames => {
-      return Promise.all(
+    caches.keys().then(cacheNames =>
+      Promise.all(
         cacheNames.map(cacheName => {
-          if (cacheName !== CACHE_NAME) {
-            console.log('[Service Worker] Deleting old cache:', cacheName);
+          const isOwnCache = CACHE_PREFIXES.some(p => cacheName.startsWith(p));
+          if (isOwnCache && cacheName !== CACHE_NAME) {
             return caches.delete(cacheName);
           }
         })
-      );
-    })
+      )
+    ).then(() => self.clients.claim())
   );
 });
 
-// 3. Fetch Event - Cache-First, Fallback to Network strategy
+// 3. Fetch Event - Network-First for HTML navigations, Cache-First for static assets
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
 
+  // Always try network first for page loads so updates appear immediately
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request)
+        .then(networkResponse => {
+          if (networkResponse && networkResponse.status === 200) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put('./index.html', copy));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
+  // Cache-first for images, icons, manifest, etc.
   event.respondWith(
     caches.match(event.request).then(cachedResponse => {
-      // Return cached version if found
-      if (cachedResponse) {
-        return cachedResponse;
-      }
-      
-      // Otherwise, fetch from the network
+      if (cachedResponse) return cachedResponse;
+
       return fetch(event.request).then(networkResponse => {
-        // Don't cache if not a valid response
         if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== 'basic') {
           return networkResponse;
         }
-        
-        // Clone and cache the new downloaded asset (images, fonts, etc.)
-        const responseToCache = networkResponse.clone();
-        caches.open(CACHE_NAME).then(cache => {
-          cache.put(event.request, responseToCache);
-        });
-        
+        const copy = networkResponse.clone();
+        caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
         return networkResponse;
-      }).catch(() => {
-        // If network fails (offline) and it's a page navigation, return the index.html
-        if (event.request.mode === 'navigate') {
-          return caches.match('./index.html');
-        }
       });
     })
   );
