@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>MetrizFab: Fabrication Assistant</title>
+
+    <meta name="theme-color" content="#0f1a24">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="logo.png">
+    <link rel="icon" type="image/png" href="logo.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- PDF Generation Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: 'rgb(var(--brand-rgb) / <alpha-value>)',
+                    },
+                    fontFamily: {
+                        sans: ['"IBM Plex Sans"', '"Hind Siliguri"', 'system-ui', 'sans-serif'],
+                        mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
+                        display: ['"IBM Plex Sans Condensed"', '"Hind Siliguri"', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        /* ---------- Design tokens ---------- */
+        :root {
+            --brand-rgb: 194 65 12;
+            --on-brand: #ffffff;
+            --bg: #f3f5f7;
+            --panel: #ffffff;
+            --ink: #0f1a24;
+            --muted: #586575;
+            --line: #dce1e7;
+            --soft: #edf0f3;
+            --hero: #0f1a24;
+            --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+            --display: 'IBM Plex Sans Condensed', 'Hind Siliguri', system-ui, sans-serif;
+        }
+        html.dark {
+            --brand-rgb: 251 146 60;
+            --on-brand: #1c0f05;
+            --bg: #0a1119;
+            --panel: #111b26;
+            --ink: #e9eef3;
+            --muted: #93a2b3;
+            --line: #223243;
+            --soft: #172433;
+            --hero: #15283a;
+        }
+
+        body { background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
+        .t-muted { color: var(--muted); }
+        .t-brand { color: rgb(var(--brand-rgb)); }
+
+        /* ---------- Motion: one quiet entrance when a view opens ---------- */
+        .animate-tab { animation: viewIn .22s ease-out both; }
+        @keyframes viewIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+        @media (prefers-reduced-motion: reduce) { .animate-tab { animation: none; } }
+
+        :focus-visible { outline: 2px solid rgb(var(--brand-rgb)); outline-offset: 2px; }
+
+        /* ---------- Type ---------- */
+        .page-title { font-family: var(--display); font-weight: 700; font-size: clamp(2rem, 4.2vw, 2.75rem); line-height: 1.08; letter-spacing: -0.01em; }
+        .section-title { font-family: var(--display); font-weight: 600; font-size: 1.5rem; line-height: 1.2; }
+        .num { font-family: var(--mono); font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(var(--brand-rgb)); }
+
+        /* ---------- Surfaces ---------- */
+        .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+
+        .topbar { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--panel) 92%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0px); }
+        .navtab { position: relative; height: 56px; padding: 0 14px; font-size: 14px; font-weight: 500; color: var(--muted); transition: color .15s; }
+        .navtab:hover { color: var(--ink); }
+        .navtab[aria-current="page"] { color: var(--ink); }
+        .navtab[aria-current="page"]::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: -1px; height: 2px; background: rgb(var(--brand-rgb)); }
+
+        .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--panel); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
+        .tabbar button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 9px 2px 8px; font-size: 11px; justify-content: flex-start; font-weight: 500; color: var(--muted); min-width: 0; }
+        .tabbar button span { max-width: 100%; text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
+        .tabbar button[aria-current="page"] { color: rgb(var(--brand-rgb)); }
+
+        /* ---------- Home ---------- */
+        .hero { position: relative; overflow: hidden; text-align: left; color: #fff; background-color: var(--hero); border: 1px solid rgba(255,255,255,.08); border-radius: 20px;
+                background-image: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px); background-size: 28px 28px; transition: transform .15s; }
+        .hero:active { transform: scale(.995); }
+        .hero-icon { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: rgb(var(--brand-rgb)); color: var(--on-brand); }
+        .tool { display: flex; align-items: center; gap: 16px; padding: 20px; text-align: left; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; transition: border-color .15s; }
+        .tool:hover { border-color: rgb(var(--brand-rgb) / .55); }
+        .tool-icon { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--soft); color: rgb(var(--brand-rgb)); }
+
+        /* ---------- Controls ---------- */
+        .backlink { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: var(--muted); padding: 4px 0; }
+        .backlink:hover { color: var(--ink); }
+
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 14px; font-size: 14px; font-weight: 600; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; transition: background-color .15s, border-color .15s; }
+        .btn:hover { background: var(--soft); }
+        .btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 28px; font-size: 15px; font-weight: 600; color: var(--on-brand); background: rgb(var(--brand-rgb)); border-radius: 12px; transition: filter .15s, transform .1s; }
+        .btn-primary:hover { filter: brightness(.94); }
+        .btn-primary:active { transform: translateY(1px); }
+        .btn-danger-link { font-size: 14px; font-weight: 600; color: #dc2626; padding: 0 6px; height: 40px; }
+        html.dark .btn-danger-link { color: #f87171; }
+        .btn-danger-link:hover { text-decoration: underline; }
+
+        .seg { display: inline-flex; gap: 2px; padding: 4px; background: var(--soft); border-radius: 12px; }
+        .seg-btn { padding: 8px 16px; font-size: 14px; font-weight: 500; color: var(--muted); border-radius: 9px; white-space: nowrap; }
+        .seg-btn:hover { color: var(--ink); }
+        .seg-btn[aria-selected="true"] { color: var(--ink); background: var(--panel); box-shadow: 0 0 0 1px var(--line); }
+
+        /* ---------- Form fields (also styles fields the script builds) ---------- */
+        .input-group { display: flex; flex-direction: column; gap: 6px; }
+        label { font-size: 13px; font-weight: 500; line-height: 1.25; color: var(--muted); }
+        input, select { width: 100%; height: 44px; padding: 0 12px; font-size: 15px; color: var(--ink); background-color: var(--panel); border: 1px solid var(--line); border-radius: 10px; outline: none; transition: border-color .15s, box-shadow .15s; }
+        input[type=number] { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+        input::placeholder { color: color-mix(in srgb, var(--muted) 60%, transparent); }
+        input:focus, select:focus { border-color: rgb(var(--brand-rgb)); box-shadow: 0 0 0 3px rgb(var(--brand-rgb) / .18); }
+        input[readonly] { color: var(--muted); background-color: var(--soft); cursor: not-allowed; }
+        select { appearance: none; -webkit-appearance: none; padding-right: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%237b8896' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+        html[dir="rtl"] select { padding-right: 12px; padding-left: 36px; background-position: left 12px center; }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+        .error-border { border-color: #dc2626 !important; box-shadow: 0 0 0 3px rgba(220,38,38,.15) !important; }
+        select option { font-family: 'IBM Plex Sans', 'Hind Siliguri', sans-serif; background-color: #fff; color: #0f1a24; }
+        html.dark select option { background-color: #111b26; color: #e9eef3; }
+        input[type=number]::placeholder { font-family: 'IBM Plex Sans', sans-serif; }
+
+        .alert { padding: 10px 14px; font-size: 13px; font-weight: 500; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; }
+        html.dark .alert { color: #fca5a5; background: rgba(127,29,29,.25); border-color: rgba(248,113,113,.35); }
+
+        /* ---------- Profile tiles ---------- */
+        .shape-item { display: flex; flex-direction: column; gap: 14px; padding: 12px 10px 16px; text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; transition: border-color .15s, box-shadow .15s; }
+        .shape-item:hover { border-color: rgb(var(--brand-rgb) / .6); }
+        .shape-item .thumb { display: block; height: 104px; overflow: hidden; padding: 4px; }
+        .shape-item .thumb img { display: block; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply !important; }
+        html.dark .shape-item .thumb { padding: 0; }
+        html.dark .shape-item .thumb img { mix-blend-mode: normal !important; filter: brightness(.9); border-radius: 10px; }
+        .shape-item .name { font-size: 13.5px; font-weight: 600; line-height: 1.2; }
+        .shape-btn-active { border-color: rgb(var(--brand-rgb)); box-shadow: 0 0 0 3px rgb(var(--brand-rgb) / .18); }
+
+        /* Diagram well: always a white drawing sheet so line art stays readable in dark mode */
+        #diagramBox { min-height: 200px; }
+        #diagramBox img { width: 100% !important; height: auto !important; object-fit: contain !important; max-height: 380px !important; mix-blend-mode: normal !important; }
+
+        /* ---------- Tables ---------- */
+        .data { width: 100%; font-size: 14px; border-collapse: collapse; }
+        .data th { padding: 12px 16px; font-size: 12.5px; font-weight: 600; color: var(--muted); background: var(--soft); border-bottom: 1px solid var(--line); }
+        .data :where(th) { text-align: start; }
+        .data td { padding: 11px 16px; border-bottom: 1px solid var(--line); }
+        .data tbody tr:last-child td { border-bottom: 0; }
+        .data tbody tr:hover td { background: color-mix(in srgb, var(--soft) 55%, transparent); }
+        .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+        .about p + p { margin-top: 12px; }
+
+        @media print {
+            body { background: #fff; color: #000; }
+            .topbar, .tabbar { display: none !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen font-sans text-base">
+
+    <!-- Top bar -->
+    <header class="topbar print:hidden">
+        <div class="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4 md:px-8">
+            <button onclick="switchMainTab('home')" class="flex items-center gap-3" title="MetrizFab">
+                <img src="logo.png" alt="" width="32" height="32" class="h-8 w-8 rounded-lg object-contain">
+                <span class="flex items-baseline gap-2">
+                    <span class="font-display text-xl font-bold leading-none tracking-tight" data-i18n="app_name_part1">MetrizFab</span>
+                    <span class="t-muted hidden text-[13px] sm:inline" data-i18n="app_name_part2">Fabrication Assistant</span>
+                </span>
+            </button>
+            <nav class="hidden md:flex" aria-label="Main">
+                <button class="navtab" data-nav="home" onclick="switchMainTab('home')" data-i18n="nav_home">Home</button>
+                <button class="navtab" data-nav="weight" onclick="switchMainTab('weight')" data-i18n="nav_fab">Fabrication BOM</button>
+                <button class="navtab" data-nav="reference" onclick="switchMainTab('reference')" data-i18n="nav_ref">Steel Reference</button>
+                <button class="navtab" data-nav="units" onclick="switchMainTab('units')" data-i18n="nav_units">Unit Converter</button>
+                <button class="navtab" data-nav="settings" onclick="switchMainTab('settings')" data-i18n="nav_settings">Settings</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Bottom tab bar (phones) -->
+    <nav class="tabbar grid grid-cols-5 md:hidden print:hidden" aria-label="Main">
+        <button data-nav="home" onclick="switchMainTab('home')">
+            <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>
+            <span data-i18n="nav_home">Home</span>
+        </button>
+        <button data-nav="weight" onclick="switchMainTab('weight')">
+            <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg>
+            <span data-i18n="nav_fab">Fabrication BOM</span>
+        </button>
+        <button data-nav="reference" onclick="switchMainTab('reference')">
+            <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2V5zM4 19a2 2 0 012-2h13"/></svg>
+            <span data-i18n="nav_ref">Steel Reference</span>
+        </button>
+        <button data-nav="units" onclick="switchMainTab('units')">
+            <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M7 7h11m0 0l-3-3m3 3l-3 3M17 17H6m0 0l3-3m-3 3l3 3"/></svg>
+            <span data-i18n="nav_units">Unit Converter</span>
+        </button>
+        <button data-nav="settings" onclick="switchMainTab('settings')">
+            <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 6h8M16 6h4M4 12h2M10 12h10M4 18h10M18 18h2"/><circle cx="14" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg>
+            <span data-i18n="nav_settings">Settings</span>
+        </button>
+    </nav>
+
+    <main class="mx-auto w-full max-w-5xl px-4 pb-28 pt-6 text-[15px] md:px-8 md:pb-14 md:pt-10">
+
+        <!-- HOME -->
+        <section id="section-home" class="print:hidden animate-tab">
+            <div class="mb-8 md:mb-10">
+                <h2 id="welcomeTitle" class="page-title">Welcome</h2>
+                <p class="t-muted mt-3 text-base" data-i18n="welcome_sub">Select a module below to get started.</p>
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-2">
+                <button onclick="switchMainTab('weight')" class="hero md:col-span-2 p-6 sm:p-8">
+                    <svg class="pointer-events-none absolute bottom-5 right-8 hidden opacity-60 sm:block" width="230" height="150" viewBox="0 0 230 150" fill="none" stroke="rgba(255,255,255,.42)" stroke-width="1.5" aria-hidden="true">
+                        <path d="M50 12h26v88h110v26H50z"/>
+                        <path d="M26 12v114M20 12h12M20 126h12M50 142h136M50 136v12M186 136v12"/>
+                        <path d="M88 52h30M88 52l6-4M88 52l6 4M118 52l-6-4M118 52l-6 4" stroke-dasharray="0"/>
+                    </svg>
+                    <div class="hero-icon">
+                        <svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg>
+                    </div>
+                    <h3 class="mt-12 font-display text-3xl font-bold leading-tight sm:mt-16" data-i18n="nav_fab">Fabrication BOM</h3>
+                    <p class="mt-2 max-w-sm text-[15px]" style="color:rgba(255,255,255,.72)" data-i18n="desc_fab">Calculate weights for plates, pipes, and profiles.</p>
+                </button>
+
+                <button onclick="switchMainTab('reference')" class="tool">
+                    <span class="tool-icon"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2V5zM4 19a2 2 0 012-2h13"/></svg></span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-base font-semibold" data-i18n="nav_ref">Steel Reference</span>
+                        <span class="t-muted mt-0.5 block text-sm" data-i18n="desc_ref">Standard sizes for NB Pipes, ISA, ISMC & ISMB.</span>
+                    </span>
+                    <svg class="t-muted flex-none rtl:-scale-x-100" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+                </button>
+
+                <button onclick="switchMainTab('units')" class="tool">
+                    <span class="tool-icon"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M7 7h11m0 0l-3-3m3 3l-3 3M17 17H6m0 0l3-3m-3 3l3 3"/></svg></span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-base font-semibold" data-i18n="nav_units">Unit Converter</span>
+                        <span class="t-muted mt-0.5 block text-sm" data-i18n="desc_unit">Convert length measurements quickly.</span>
+                    </span>
+                    <svg class="t-muted flex-none rtl:-scale-x-100" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+                </button>
+            </div>
+        </section>
+
+        <!-- FABRICATION BOM -->
+        <section id="section-weight" class="hidden">
+            <div id="weight-header-dash" class="mb-5 print:hidden">
+                <button onclick="switchMainTab('home')" class="backlink">
+                    <svg class="rtl:-scale-x-100" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M15 19l-7-7 7-7"/></svg>
+                    <span data-i18n="btn_back">Back to Dashboard</span>
+                </button>
+            </div>
+            <div id="weight-header-prof" class="mb-5 hidden print:hidden">
+                <button onclick="showProfileSelector()" class="backlink">
+                    <svg class="rtl:-scale-x-100" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M15 19l-7-7 7-7"/></svg>
+                    <span data-i18n="btn_back_profiles">Back to Profiles</span>
+                </button>
+            </div>
+
+            <!-- Material (applies to every part below) -->
+            <div id="material-preset-section" class="card mb-6 hidden p-4 sm:p-5 print:hidden">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div class="input-group">
+                        <label for="materialSelect" data-i18n="lbl_mat_preset">Material Preset</label>
+                        <select id="materialSelect" onchange="updateDensity()">
+                            <option value="7850" data-i18n="mat_cs">Carbon Steel (7850)</option>
+                            <option value="8000" data-i18n="mat_ss">Stainless Steel (8000)</option>
+                            <option value="2700" data-i18n="mat_al">Aluminum (2700)</option>
+                            <option value="8960" data-i18n="mat_cu">Copper (8960)</option>
+                            <option value="custom" data-i18n="mat_custom">Custom Density</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="globalDensity" data-i18n="lbl_density">Density (kg/m³)</label>
+                        <input type="number" id="globalDensity" value="7850" readonly>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile picker -->
+            <div id="weight-profile-selector" class="animate-tab mb-8">
+                <h2 class="section-title mb-4" data-i18n="lbl_fab_profiles">Fabrication Profiles</h2>
+                <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+                    <button onclick="loadShape('plate')" class="shape-item">
+                        <span class="thumb"><img src="icon-plate.jpg" onerror="this.onerror=null;this.src='plate-ref.jpg'" alt="Plate"></span>
+                        <span class="name" data-i18n="sh_plate">Plate</span>
+                    </button>
+                    <button onclick="loadShape('hollow')" class="shape-item">
+                        <span class="thumb"><img src="icon-hollow.jpg" onerror="this.onerror=null;this.src='shell-ref.jpg'" alt="Hollow"></span>
+                        <span class="name" data-i18n="sh_hollow">Hollow</span>
+                    </button>
+                    <button onclick="loadShape('solid')" class="shape-item">
+                        <span class="thumb"><img src="icon-solid.jpg" onerror="this.onerror=null;this.src='sq_bar-ref.jpg'" alt="Solid"></span>
+                        <span class="name" data-i18n="sh_solid">Solid</span>
+                    </button>
+                    <button onclick="loadShape('cone')" class="shape-item">
+                        <span class="thumb"><img src="icon-cone.jpg" onerror="this.onerror=null;this.src='frustum-ref.jpg'" alt="Cone"></span>
+                        <span class="name" data-i18n="sh_cone">Cone</span>
+                    </button>
+                    <button onclick="loadShape('pyramid')" class="shape-item">
+                        <span class="thumb"><img src="icon-pyramid.jpg" onerror="this.onerror=null;this.src='trunc_pyr-ref.jpg'" alt="Pyramid"></span>
+                        <span class="name" data-i18n="sh_pyramid">Pyramid</span>
+                    </button>
+                    <button onclick="loadShape('sq2rnd')" class="shape-item">
+                        <span class="thumb"><img src="icon-sq2rnd.jpg" onerror="this.onerror=null;this.src='sq2rnd-ref.jpg'" alt="Rect/Sq to Round"></span>
+                        <span class="name" data-i18n="sh_sq2rnd">Rect/Sq to Round</span>
+                    </button>
+                    <button onclick="loadShape('miter')" class="shape-item">
+                        <span class="thumb"><img src="icon-miter.jpg" onerror="this.onerror=null;this.src='miter-ref.jpg'" alt="Miter"></span>
+                        <span class="name" data-i18n="sh_miter">Miter</span>
+                    </button>
+                    <button onclick="loadShape('dishend')" class="shape-item">
+                        <span class="thumb"><img src="icon-dishend.jpg" onerror="this.onerror=null;this.src='dishend-ref.jpg'" alt="Dish End"></span>
+                        <span class="name" data-i18n="sh_dishend">Dish End</span>
+                    </button>
+                    <button onclick="loadShape('ring')" class="shape-item">
+                        <span class="thumb"><img src="icon-ring.jpg" onerror="this.onerror=null;this.src='ring-ref.jpg'" alt="Flange / Ring"></span>
+                        <span class="name" data-i18n="sh_ring">Flange / Ring</span>
+                    </button>
+                    <button onclick="loadShape('ismb')" class="shape-item">
+                        <span class="thumb"><img src="icon-ismb.jpg" onerror="this.onerror=null;this.src='ismb-ref.jpg'" alt="ISMB"></span>
+                        <span class="name" data-i18n="sh_ismb">ISMB</span>
+                    </button>
+                    <button onclick="loadShape('ismc')" class="shape-item">
+                        <span class="thumb"><img src="icon-ismc.jpg" onerror="this.onerror=null;this.src='ismc-ref.jpg'" alt="ISMC"></span>
+                        <span class="name" data-i18n="sh_ismc">ISMC</span>
+                    </button>
+                    <button onclick="loadShape('isa')" class="shape-item">
+                        <span class="thumb"><img src="icon-isa.jpg" onerror="this.onerror=null;this.src='isa-ref.jpg'" alt="ISA Angle"></span>
+                        <span class="name" data-i18n="sh_isa">ISA Angle</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Calculator -->
+            <div id="weight-calculator" class="mb-8 hidden">
+                <div class="grid gap-5 lg:grid-cols-[5fr_6fr]">
+                    <div class="card p-4 sm:p-6 lg:sticky lg:top-20 lg:self-start">
+                        <h2 id="shapeTitle" class="section-title mb-4">Steel Plate</h2>
+                        <div class="flex items-center justify-center rounded-xl bg-white p-2 sm:p-4" style="border:1px solid var(--line)">
+                            <div id="diagramBox" class="flex w-full items-center justify-center overflow-hidden"></div>
+                        </div>
+                    </div>
+
+                    <div class="card p-4 sm:p-6">
+                        <div id="errorBox" class="alert mb-4 hidden"></div>
+                        <div id="inputGrid" class="grid grid-cols-2 gap-x-3 gap-y-4"></div>
+
+                        <div class="mt-6 flex flex-col gap-4 border-t pt-5 sm:flex-row sm:items-center sm:justify-between" style="border-color:var(--line)">
+                            <div>
+                                <p class="t-muted mb-1 text-[13px] font-medium" data-i18n="lbl_current_mass">Current Part Mass</p>
+                                <p id="wResult" class="font-mono text-4xl font-semibold leading-none">0.000 <span class="t-muted font-sans text-lg">kg</span></p>
+                            </div>
+                            <button onclick="calcWeight()" class="btn-primary w-full sm:w-auto" data-i18n="btn_calc">Calculate & add</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BOM -->
+            <div id="exportBOMContainer" class="card overflow-hidden print:rounded-none print:border-0 print:bg-transparent">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-5" style="border-color:var(--line)">
+                    <h3 class="font-display text-lg font-semibold" data-i18n="lbl_bom">Bill of Materials (BOM)</h3>
+                    <div id="actionButtons" class="flex flex-wrap items-center gap-2 print:hidden">
+                        <button onclick="exportToPDF()" class="btn">
+                            <svg class="t-brand" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H5a2 2 0 01-2-2v-4a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2h-2M7 14h10v7H7z"/></svg>
+                            <span id="pdfBtnText" data-i18n="btn_print">Save PDF</span>
+                        </button>
+                        <button onclick="shareWhatsApp()" class="btn">
+                            <svg style="color:#16a34a" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg>
+                            <span data-i18n="btn_wa">WhatsApp</span>
+                        </button>
+                        <button onclick="clearHistory()" class="btn-danger-link" data-i18n="btn_clear">Clear All</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="data whitespace-nowrap">
+                        <thead>
+                            <tr>
+                                <th data-i18n="th_shape">Shape</th>
+                                <th data-i18n="th_material">Material</th>
+                                <th class="text-center" data-i18n="th_qty">Qty</th>
+                                <th class="text-right" data-i18n="th_result">Result Mass</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyBody" class="print:text-black"></tbody>
+                        <tfoot>
+                            <tr style="background:var(--soft)">
+                                <td colspan="3" class="px-4 py-4 text-right text-sm font-semibold" id="lbl_total">Total assembly</td>
+                                <td class="px-4 py-4 text-right"><span id="bomTotalWeight" class="num text-lg">0.000 kg</span></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- UNIT CONVERTER -->
+        <section id="section-units" class="mx-auto hidden max-w-3xl space-y-6">
+            <button onclick="switchMainTab('home')" class="backlink">
+                <svg class="rtl:-scale-x-100" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M15 19l-7-7 7-7"/></svg>
+                <span data-i18n="btn_back">Back to Dashboard</span>
+            </button>
+
+            <div class="card p-5 sm:p-8">
+                <h2 class="section-title mb-6" data-i18n="title_converter">Precision Length Converter</h2>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div class="input-group">
+                        <label for="uInput" data-i18n="lbl_input_val">Input Value</label>
+                        <input type="number" id="uInput" oninput="convert()" placeholder="0.0">
+                    </div>
+                    <div class="input-group">
+                        <label for="uFrom" data-i18n="lbl_from_unit">From Unit</label>
+                        <select id="uFrom" onchange="convert()">
+                            <option value="mm">Millimeter (mm)</option>
+                            <option value="cm">Centimeter (cm)</option>
+                            <option value="m">Meter (m)</option>
+                            <option value="in">Inches (in)</option>
+                            <option value="ft">Feet (ft)</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="uTo" data-i18n="lbl_to_unit">To Unit</label>
+                        <select id="uTo" onchange="convert()">
+                            <option value="mm">Millimeter (mm)</option>
+                            <option value="cm" selected>Centimeter (cm)</option>
+                            <option value="m">Meter (m)</option>
+                            <option value="in">Inches (in)</option>
+                            <option value="ft">Feet (ft)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-6 rounded-xl p-6 text-center" style="background:var(--soft)">
+                    <p class="t-muted mb-2 text-[13px] font-medium" data-i18n="lbl_result_meas">Resulting Measurement</p>
+                    <div id="uOutput" class="break-all font-mono text-4xl font-semibold sm:text-5xl">0.00</div>
+                </div>
+            </div>
+
+            <div class="card p-5 sm:p-8">
+                <h3 class="section-title mb-5" data-i18n="title_cheat">Fraction to Suto / mm Cheat Sheet</h3>
+                <div class="tbl-wrap max-h-[460px] overflow-y-auto">
+                    <table class="data whitespace-nowrap">
+                        <thead class="sticky top-0 z-10">
+                            <tr>
+                                <th data-i18n="th_frac">Fraction (")</th>
+                                <th data-i18n="th_suto">Suto (Soot)</th>
+                                <th data-i18n="th_mm">Millimeters (mm)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cheatSheetBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEEL REFERENCE -->
+        <section id="section-reference" class="hidden">
+            <button onclick="switchMainTab('home')" class="backlink mb-5">
+                <svg class="rtl:-scale-x-100" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M15 19l-7-7 7-7"/></svg>
+                <span data-i18n="btn_back">Back to Dashboard</span>
+            </button>
+
+            <div class="card p-5 sm:p-8">
+                <h2 class="section-title mb-5" data-i18n="title_ref">Standard Steel Reference</h2>
+
+                <div class="-mx-1 mb-5 overflow-x-auto px-1 pb-1">
+                    <div class="seg" role="tablist">
+                        <button class="seg-btn" role="tab" data-reftab="nb" onclick="switchRefTab('nb')" data-i18n="tab_nb">NB Pipes</button>
+                        <button class="seg-btn" role="tab" data-reftab="ismb" onclick="switchRefTab('ismb')" data-i18n="tab_ismb">ISMB Beams</button>
+                        <button class="seg-btn" role="tab" data-reftab="ismc" onclick="switchRefTab('ismc')" data-i18n="tab_ismc">ISMC Channels</button>
+                        <button class="seg-btn" role="tab" data-reftab="isa" onclick="switchRefTab('isa')" data-i18n="tab_isa">ISA Angles</button>
+                    </div>
+                </div>
+
+                <div id="ref-nb" class="tbl-wrap">
+                    <table class="data whitespace-nowrap">
+                            <thead>
+                                <tr><th>Size (NB / Inch)</th><th>Outer Diameter (mm)</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>15 NB (½")</td><td class="num">21.3</td></tr>
+                                <tr><td>20 NB (¾")</td><td class="num">26.7</td></tr>
+                                <tr><td>25 NB (1")</td><td class="num">33.4</td></tr>
+                                <tr><td>32 NB (1¼")</td><td class="num">42.4</td></tr>
+                                <tr><td>40 NB (1½")</td><td class="num">48.3</td></tr>
+                                <tr><td>50 NB (2")</td><td class="num">60.3</td></tr>
+                                <tr><td>65 NB (2½")</td><td class="num">73.0</td></tr>
+                                <tr><td>80 NB (3")</td><td class="num">88.9</td></tr>
+                                <tr><td>100 NB (4")</td><td class="num">114.3</td></tr>
+                                <tr><td>125 NB (5")</td><td class="num">141.3</td></tr>
+                                <tr><td>150 NB (6")</td><td class="num">168.3</td></tr>
+                                <tr><td>200 NB (8")</td><td class="num">219.1</td></tr>
+                                <tr><td>250 NB (10")</td><td class="num">273.0</td></tr>
+                                <tr><td>300 NB (12")</td><td class="num">323.8</td></tr>
+                                <tr><td>350 NB (14")</td><td class="num">355.6</td></tr>
+                                <tr><td>400 NB (16")</td><td class="num">406.4</td></tr>
+                            </tbody>
+                        </table>
+                </div>
+
+                <div id="ref-ismb" class="tbl-wrap hidden">
+                    <table class="data whitespace-nowrap">
+                            <thead>
+                                <tr><th>Profile (h x b)</th><th>Thk (web /flange)</th><th>Weight (kg/m)</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td class="font-semibold">ISMB 100 x 50</td><td>4.0 / 7.0</td><td class="num">11.5</td></tr>
+                                <tr><td class="font-semibold">ISMB 150 x 75</td><td>4.8 / 5.4</td><td class="num">14.9</td></tr>
+                                <tr><td class="font-semibold">ISMB 200 x 100</td><td>5.7 / 10.8</td><td class="num">25.4</td></tr>
+                                <tr><td class="font-semibold">ISMB 250 x 125</td><td>6.9 / 12.5</td><td class="num">37.3</td></tr>
+                                <tr><td class="font-semibold">ISMB 300 x 140</td><td>7.5 / 12.4</td><td class="num">44.2</td></tr>
+                                <tr><td class="font-semibold">ISMB 400 x 140</td><td>8.9 / 16.0</td><td class="num">61.6</td></tr>
+                                <tr><td class="font-semibold">ISMB 500 x 180</td><td>10.2 / 17.2</td><td class="num">86.9</td></tr>
+                                <tr><td class="font-semibold">ISMB 600 x 210</td><td>12.0 / 20.8</td><td class="num">122.6</td></tr>
+                            </tbody>
+                        </table>
+                </div>
+
+                <div id="ref-ismc" class="tbl-wrap hidden">
+                    <table class="data whitespace-nowrap">
+                            <thead>
+                                <tr><th>Profile (h x b)</th><th>Thk (web /flange)</th><th>Weight (kg/m)</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td class="font-semibold">ISMC 75 x 40</td><td>4.8 / 7.5</td><td class="num">7.14</td></tr>
+                                <tr><td class="font-semibold">ISMC 100 x 50</td><td>4.7 / 7.5</td><td class="num">9.56</td></tr>
+                                <tr><td class="font-semibold">ISMC 150 x 75</td><td>5.4 / 9.0</td><td class="num">16.8</td></tr>
+                                <tr><td class="font-semibold">ISMC 200 x 75</td><td>6.1 / 11.4</td><td class="num">22.3</td></tr>
+                                <tr><td class="font-semibold">ISMC 250 x 80</td><td>7.1 / 14.1</td><td class="num">34.2</td></tr>
+                                <tr><td class="font-semibold">ISMC 300 x 90</td><td>7.6 / 13.6</td><td class="num">35.8</td></tr>
+                                <tr><td class="font-semibold">ISMC 400 x 100</td><td>8.6 / 15.3</td><td class="num">49.4</td></tr>
+                            </tbody>
+                        </table>
+                </div>
+
+                <div id="ref-isa" class="tbl-wrap hidden">
+                    <table class="data whitespace-nowrap">
+                            <thead>
+                                <tr><th>Profile (A x B)</th><th>Thickness (mm)</th><th>Weight (kg/m)</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td class="font-semibold">ISA 25 x 25</td><td>3 / 5</td><td class="num">1.1 / 1.8</td></tr>
+                                <tr><td class="font-semibold">ISA 40 x 40</td><td>5 / 6</td><td class="num">3.0 / 3.5</td></tr>
+                                <tr><td class="font-semibold">ISA 50 x 50</td><td>5 / 6</td><td class="num">3.8 / 4.5</td></tr>
+                                <tr><td class="font-semibold">ISA 65 x 65</td><td>6 / 8</td><td class="num">5.8 / 7.7</td></tr>
+                                <tr><td class="font-semibold">ISA 75 x 75</td><td>6 / 8</td><td class="num">6.8 / 8.9</td></tr>
+                                <tr><td class="font-semibold">ISA 100 x 100</td><td>8 / 10</td><td class="num">12.1 / 14.9</td></tr>
+                                <tr><td class="font-semibold">ISA 150 x 150</td><td>10 / 12</td><td class="num">22.8 / 27.3</td></tr>
+                            </tbody>
+                        </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- SETTINGS -->
+        <section id="section-settings" class="mx-auto hidden max-w-3xl space-y-6">
+            <button onclick="switchMainTab('home')" class="backlink">
+                <svg class="rtl:-scale-x-100" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M15 19l-7-7 7-7"/></svg>
+                <span data-i18n="btn_back">Back to Dashboard</span>
+            </button>
+
+            <div class="card p-5 sm:p-8">
+                <h2 class="section-title mb-6" data-i18n="nav_settings">Settings</h2>
+
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div class="input-group">
+                        <label for="prefName" data-i18n="lbl_username">Your Name</label>
+                        <input type="text" id="prefName" placeholder="Enter your name...">
+                    </div>
+                    <div class="input-group">
+                        <label for="prefLang" data-i18n="lbl_lang">App Language</label>
+                        <select id="prefLang">
+                            <option value="en">English</option>
+                            <option value="bn">বাংলা</option>
+                            <option value="hi">हिंदी</option>
+                            <option value="ta">தமிழ்</option>
+                            <option value="ml">മലയാളം</option>
+                            <option value="te">తెలుగు</option>
+                            <option value="or">ଓଡ଼ିଆ</option>
+                            <option value="pa">ਪੰਜਾਬੀ</option>
+                            <option value="ur">اردو</option>
+                            <option value="as">অসমীয়া</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="prefTheme" data-i18n="lbl_theme">App Theme</label>
+                        <select id="prefTheme">
+                            <option value="system" data-i18n="theme_system">System Default</option>
+                            <option value="light" data-i18n="theme_light">Light Mode</option>
+                            <option value="dark" data-i18n="theme_dark">Dark Mode</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mt-8 border-t pt-6" style="border-color:var(--line)">
+                    <h3 class="font-display text-lg font-semibold" data-i18n="lbl_branding">PDF & Export Branding</h3>
+                    <p class="t-muted mb-5 mt-1 text-sm" data-i18n="desc_branding">These details will appear on your PDF exports and WhatsApp messages.</p>
+                    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                        <div class="input-group sm:col-span-2">
+                            <label for="prefCompName" data-i18n="lbl_comp_name">Company Name</label>
+                            <input type="text" id="prefCompName" placeholder="e.g. United Fabricators">
+                        </div>
+                        <div class="input-group">
+                            <label for="prefCompAddr" data-i18n="lbl_comp_addr">Address / Subtitle</label>
+                            <input type="text" id="prefCompAddr" placeholder="e.g. Salap, Howrah">
+                        </div>
+                        <div class="input-group">
+                            <label for="prefCompContact" data-i18n="lbl_comp_contact">Contact Number</label>
+                            <input type="text" id="prefCompContact" placeholder="+91 9999999">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 flex items-center gap-4">
+                    <button onclick="savePreferences()" class="btn-primary">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+                        <span data-i18n="btn_save_settings">Save Settings</span>
+                    </button>
+                    <span id="saveFeedback" class="text-sm font-semibold opacity-0 transition-opacity" style="color:#16a34a" data-i18n="msg_saved">Saved!</span>
+                </div>
+            </div>
+
+            <div class="card p-5 sm:p-8">
+                <h3 class="font-display text-lg font-semibold" data-i18n="about_title">About This Project</h3>
+                <div class="about t-muted mt-3 max-w-prose text-sm leading-relaxed" data-i18n="about_desc">
+                    <p>This fabrication toolkit was developed by <strong>Sayon Hazra</strong> as a comprehensive solution for modern engineering workflows.</p>
+                    <p class="mt-3 text-brand font-bold">This is a 100% free application designed to support the fabrication community.</p>
+                </div>
+                <a href="https://youtube.com/@sayonhazra?si=__aIxHVP7is1onna" target="_blank" rel="noopener" class="btn mt-5">
+                    <span style="color:#dc2626" class="flex"><svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.377.505 9.377.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></span>
+                    <span data-i18n="about_connect">Connect on YouTube</span>
+                </a>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js').catch(err => console.log('SW registration failed: ', err));
+            });
+        }
+
+        const dict = {
+            en: {
+                app_name_part1: "MetrizFab", app_name_part2: "Fabrication Assistant", app_version: "VERSION 7.0 PWA",
+                nav_home: "Home", nav_units: "Unit Converter", nav_fab: "Fabrication BOM", nav_settings: "Settings", btn_back: "Back to Dashboard", btn_back_profiles: "Back to Profiles",
+                nav_ref: "Steel Reference", desc_ref: "Standard sizes for NB Pipes, ISA, ISMC & ISMB.", title_ref: "Standard Steel Reference",
+                tab_nb: "NB Pipes", tab_ismb: "ISMB Beams", tab_ismc: "ISMC Channels", tab_isa: "ISA Angles",
+                welcome_title: "Welcome to the Toolkit", welcome_name: "Welcome {name}", welcome_sub: "Select a module below to get started.",
+                desc_fab: "Calculate weights for plates, pipes, and profiles.", desc_unit: "Convert length measurements quickly.", desc_settings: "Customize app theme and preferences.",
+                lbl_mat_preset: "Material Preset", lbl_density: "Density (kg/m³)", mat_cs: "Carbon Steel (7850)", mat_ss: "Stainless Steel (8000)", mat_al: "Aluminum (2700)", mat_cu: "Copper (8960)", mat_custom: "Custom Density",
+                title_converter: "Precision Length Converter", lbl_input_val: "Input Value", lbl_from_unit: "From Unit", lbl_to_unit: "To Unit", lbl_result_meas: "Resulting Measurement", lbl_fab_profiles: "Fabrication Profiles",
+                sh_plate: "Plate / Blank", sh_hollow: "Hollow", sh_solid: "Solid", sh_cone: "Cone", sh_pyramid: "Pyramid", sh_sq2rnd: "Rect/Sq to Round", sh_miter: "Miter Bend", sh_dishend: "Dish End", sh_ring: "Flange / Ring", sh_ismb: "ISMB", sh_ismc: "ISMC", sh_isa: "ISA Angle",
+                lbl_prof_ref: "Profile Reference", btn_calc: "Calculate & add", lbl_current_mass: "Current Part Mass", lbl_bom: "Bill of Materials (BOM)", btn_clear: "Clear All", btn_print: "Save PDF", btn_wa: "WhatsApp", th_shape: "Shape", th_material: "Material", th_qty: "Qty", th_result: "Result Mass", lbl_total: "Total assembly", msg_empty_bom: "BOM is empty. Please add items first.",
+                about_title: "About This Project", about_desc: "<p>This fabrication toolkit was developed by <strong>Sayon Hazra</strong> as a comprehensive solution for modern engineering workflows.</p><p class='mt-3 text-brand font-bold'>This is a 100% free application designed to support the fabrication community.</p>", about_connect: "Connect on YouTube",
+                lbl_username: "Your Name", lbl_theme: "App Theme", lbl_lang: "App Language", theme_system: "System Default", theme_light: "Light Mode", theme_dark: "Dark Mode", btn_save_settings: "Save Settings", msg_saved: "Settings Saved!",
+                lbl_branding: "PDF & Export Branding", lbl_comp_name: "Company Name", lbl_comp_addr: "Address / Subtitle", lbl_comp_contact: "Contact Number", desc_branding: "These details will appear on your PDF exports and WhatsApp messages.",
+                f_len: "Length (mm)", f_wid: "Width (mm)", f_thk: "Thickness (mm)", f_qty: "Quantity", f_type_plate: "Profile Type", f_opt_rect: "Rectangular (Flat Plate)", f_opt_circ: "Circular (Blank/Disc)",
+                f_type_hollow: "Section Type", f_opt_cyl_shell: "Cylindrical Shell", f_opt_sq_tube: "Square Tube", f_opt_rect_tube: "Rectangular Tube", f_type_solid: "Section Type", f_opt_sq_bar: "Square Bar", f_opt_rect_bar: "Rectangular Bar", f_opt_rnd_bar: "Round Bar",
+                f_type_cone: "Cone Type", f_opt_trunc: "Truncated Cone", f_opt_full: "Full Cone", f_type_pyramid: "Pyramid Type", f_opt_trunc_pyr: "Truncated Pyramid", f_opt_full_pyr: "Full Pyramid",
+                f_base_dim: "Base Length (A) (mm)", f_base_w: "Base Width (B) (mm)", f_base_l: "Base Length (A) (mm)", f_top_dim: "Top Dimension (B) (mm)", f_top_od: "Top Round OD (mm)",
+                f_od: "Outer Diameter (OD) (mm)", f_id: "Inner Diameter (ID) (mm)", f_dia: "Diameter (mm)", f_side_a: "Side A (mm)", f_side_b: "Side B (mm)", f_d1: "Top OD (D1) (mm)", f_d2: "Bottom OD (D2) (mm)", f_base_od: "Base OD (mm)", f_h: "Vertical Height (mm)", f_sf: "Straight Face (SF) (mm)", f_h_sec: "Depth of Section (h) (mm)", f_w_fl: "Width of Flange (b) (mm)", f_tw: "Web Thk (tw) (mm)", f_tf: "Flange Thk (tf) (mm)", f_leg_a: "Leg A (mm)", f_leg_b: "Leg B (mm)", f_bend_ang: "Total Bend Angle (°)", f_bend_rad: "Centerline Radius (R) (mm)", f_pieces: "Total Pieces (N)"
+            },
+            bn: {
+                app_name_part1: "MetrizFab", app_name_part2: "Fabrication Assistant", app_version: "সংস্করণ ৭.০ PWA",
+                nav_home: "হোম", nav_units: "একক রূপান্তরকারী", nav_fab: "ফ্যাব্রিকেশন বিওএম", nav_settings: "সেটিংস", btn_back: "ড্যাশবোর্ডে ফিরে যান", btn_back_profiles: "প্রোফাইলে ফিরে যান",
+                nav_ref: "স্টিল রেফারেন্স", desc_ref: "এনবি পাইপ, আইএসএ, আইএসএমসি এবং আইএসএমবি এর মাপ।", title_ref: "স্ট্যান্ডার্ড স্টিল রেফারেন্স",
+                tab_nb: "এনবি পাইপ", tab_ismb: "আইএসএমবি বিম", tab_ismc: "আইএসএমসি চ্যানেল", tab_isa: "আইএসএ অ্যাঙ্গেল",
+                welcome_title: "টুলকিটে স্বাগতম", welcome_name: "স্বাগতম {name}", welcome_sub: "শুরু করতে নিচে থেকে একটি মডিউল নির্বাচন করুন।",
+                desc_fab: "প্লেট, পাইপ এবং প্রোফাইলের ওজন হিসাব করুন।", desc_unit: "দ্রুত দৈর্ঘ্য রূপান্তর করুন।", desc_settings: "অ্যাপের থিম এবং পছন্দ কাস্টমাইজ করুন।",
+                lbl_mat_preset: "উপাদান প্রিসেট", lbl_density: "ঘনত্ব (kg/m³)", mat_cs: "কার্বন স্টিল (৭৮৫০)", mat_ss: "স্টেইনলেস স্টিল (8000)", mat_al: "অ্যালুমিনিয়াম (২৭০০)", mat_cu: "তামা (৮৯৬০)", mat_custom: "কাস্টম ঘনত্ব",
+                title_converter: "নির্ভুল দৈর্ঘ্য রূপান্তরকারী", lbl_input_val: "ইনপুট মান", lbl_from_unit: "থেকে (একক)", lbl_to_unit: "পর্যন্ত (একক)", lbl_result_meas: "ফলাফল পরিমাপ", lbl_fab_profiles: "ফ্যাব্রিকেশন প্রোফাইল",
+                sh_plate: "প্লেট / ব্ল্যাঙ্ক", sh_hollow: "ফাঁপা বিভাগ", sh_solid: "নিটোল বিভাগ", sh_cone: "শঙ্কু", sh_pyramid: "পিরামিড", sh_sq2rnd: "হপার", sh_miter: "মাইটার বেন্ড", sh_dishend: "ডিশ এন্ড", sh_ring: "ফ্ল্যাঞ্জ / রিং", sh_ismb: "আইএসএমবি", sh_ismc: "আইএসএমসি", sh_isa: "আইএসএ",
+                lbl_prof_ref: "প্রোফাইল রেফারেন্স", btn_calc: "হিসাব করুন ও যোগ করুন", lbl_current_mass: "বর্তমান অংশের ওজন", lbl_bom: "উপাদানের তালিকা (BOM)", btn_clear: "সব মুছুন", btn_print: "PDF সেভ", btn_wa: "WhatsApp", th_shape: "আকার", th_material: "উপাদান", th_qty: "পরিমাণ", th_result: "মোট ওজন", lbl_total: "মোট অ্যাসেম্বলি:", msg_empty_bom: "বিওএম খালি। আগে উপাদান যোগ করুন।",
+                about_title: "প্রকল্প সম্পর্কে", about_desc: "<p>আধুনিক ইঞ্জিনিয়ারিং কাজের সুবিধার্থে এই ফ্যাব্রিকেশন টুলকিটটি তৈরি করেছেন <strong>সায়ন হাজরা</strong>।</p><p class='mt-3 text-brand font-bold'>ফ্যাব্রিকেশন সম্প্রদায়কে সমর্থন করার জন্য এটি একটি ১০০% বিনামূল্যের অ্যাপ্লিকেশন।</p>", about_connect: "যোগাযোগ করুন",
+                lbl_username: "আপনার নাম", lbl_theme: "অ্যাপ থিম", lbl_lang: "অ্যাপ ভাষা", theme_system: "সিস্টেম ডিফল্ট", theme_light: "লাইট মোড", theme_dark: "ডার্ক মোড", btn_save_settings: "সেটিংস সেভ করুন", msg_saved: "সেভ করা হয়েছে!",
+                lbl_branding: "পিডিএফ এবং এক্সপোর্ট ব্র্যান্ডিং", lbl_comp_name: "কোম্পানির নাম", lbl_comp_addr: "ঠিকানা / সাবটাইটেল", lbl_comp_contact: "যোগাযোগের নম্বর", desc_branding: "এই বিবরণগুলি আপনার PDF এবং WhatsApp মেসেজে দেখানো হবে।",
+                f_len: "দৈর্ঘ্য (mm)", f_wid: "প্রস্থ (mm)", f_thk: "পুরুত্ব (mm)", f_qty: "পরিমাণ", f_type_plate: "প্রোফাইলের ধরন", f_opt_rect: "আয়তক্ষেত্রাকার", f_opt_circ: "গোলাকার",
+                f_type_hollow: "ফাঁপার ধরন", f_opt_cyl_shell: "নলাকার শেল", f_opt_sq_tube: "স্কয়ার টিউব", f_opt_rect_tube: "রেক্ট্যাঙ্গুলার টিউব", f_type_solid: "নিটোল ধরন", f_opt_sq_bar: "স্কয়ার বার", f_opt_rect_bar: "রেক্ট্যাঙ্গুলার বার", f_opt_rnd_bar: "রাউন্ড বার",
+                f_type_cone: "শঙ্কুর ধরন", f_opt_trunc: "ট্রাঙ্কেটেড শঙ্কু", f_opt_full: "ফুল শঙ্কু", f_type_pyramid: "পিরামিডের ধরন", f_opt_trunc_pyr: "ট্রাঙ্কেটেড পিরামিড", f_opt_full_pyr: "ফুল পিরামিড",
+                f_base_dim: "বেস দৈর্ঘ্য (A) (mm)", f_base_w: "বেস প্রস্থ (B) (mm)", f_base_l: "বেস দৈর্ঘ্য (A) (mm)", f_top_dim: "শীর্ষ পরিমাপ (B)", f_top_od: "শীর্ষ রাউন্ড OD",
+                f_od: "বাইরের ব্যাস (OD)", f_id: "ভিতরের ব্যাস (ID)", f_dia: "ব্যাস (mm)", f_side_a: "বাহু A", f_side_b: "বাহু B", f_d1: "শীর্ষ ব্যাস (D1)", f_d2: "নিচের ব্যাস (D2)", f_base_od: "বেস ব্যাস (mm)", f_h: "উল্লম্ব উচ্চতা (mm)", f_sf: "সোজা মুখ (SF)", f_h_sec: "গভীরতা (h)", f_w_fl: "ফ্ল্যাঞ্জের প্রস্থ (b)", f_tw: "ওয়েব পুরুত্ব (tw)", f_tf: "ফ্ল্যাঞ্জ পুরুত্ব (tf)", f_leg_a: "লেগ A", f_leg_b: "লেগ B", f_bend_ang: "মোট বেন্ড অ্যাঙ্গেল (°)", f_bend_rad: "সেন্টারলাইন ব্যাসার্ধ (R)", f_pieces: "মোট পিস (N)"
+            },
+            hi: {
+                app_name_part1: "MetrizFab", app_name_part2: "Fabrication Assistant", app_version: "संस्करण 7.0 PWA",
+                nav_home: "होम", nav_units: "इकाई कनवर्टर", nav_fab: "फैब्रिकेशन BOM", nav_settings: "सेटिंग्स", btn_back: "डैशबोर्ड पर वापस जाएं", btn_back_profiles: "प्रोफाइल पर वापस जाएं",
+                nav_ref: "स्टील संदर्भ", desc_ref: "एनबी पाइप, आईएसए, आईएसएमसी और आईएसएमबी के मानक आकार।", title_ref: "मानक स्टील संदर्भ",
+                tab_nb: "एनबी पाइप", tab_ismb: "ISMB बीम", tab_ismc: "ISMC चैनल", tab_isa: "ISA एंगल",
+                welcome_title: "टूलकिट में आपका स्वागत है", welcome_name: "स्वागत है {name}", welcome_sub: "आरंभ करने के लिए नीचे से एक मॉड्यूल चुनें।",
+                desc_fab: "प्लेट, पाइप और प्रोफाइल के वजन की गणना करें।", desc_unit: "लंबाई को जल्दी से बदलें।", desc_settings: "ऐप थीम और प्राथमिकताओं को कस्टमाइज़ करें।",
+                lbl_mat_preset: "सामग्री प्रीसेट", lbl_density: "घनত্ব (kg/m³)", mat_cs: "कार्बन स्टील (7850)", mat_ss: "स्टेनलेस स्टील (8000)", mat_al: "एल्युमिनियम (2700)", mat_cu: "तांबा (8960)", mat_custom: "कस्टम घनत्व",
+                title_converter: "सटीक लंबाई कनवर्टर", lbl_input_val: "इनपुट मान", lbl_from_unit: "से (इकाई)", lbl_to_unit: "तक (इकाई)", lbl_result_meas: "परिणाम", lbl_fab_profiles: "फैब्रिकेशन प्रोफाइल",
+                sh_plate: "प्लेट / ब्लैंक", sh_hollow: "खोखला", sh_solid: "ठोस", sh_cone: "शंकु", sh_pyramid: "पिरामिड", sh_sq2rnd: "हॉपर", sh_miter: "माइटर बेंड", sh_dishend: "डिश एंड", sh_ring: "फ्लैंज / रिंग", sh_ismb: "ISMB", sh_ismc: "ISMC", sh_isa: "ISA",
+                lbl_prof_ref: "प्रोफाइल संदर्भ", btn_calc: "गणना करें और जोड़ें", lbl_current_mass: "वर्तमान भाग का वजन", lbl_bom: "सामग्री का बिल (BOM)", btn_clear: "सभी मिटाएं", btn_print: "PDF सहेजें", btn_wa: "WhatsApp", th_shape: "आकार", th_material: "सामग्री", th_qty: "मात्रा", th_result: "कुल वजन", lbl_total: "कुल असेंबली:", msg_empty_bom: "BOM खाली है। कृपया पहले आइटम जोड़ें।",
+                about_title: "इस प्रोजेक्ट के बारे में", about_desc: "<p>इस फैब्रिकेशन टूलकिट को <strong>सायोन हाजरा</strong> द्वारा आधुनिक इंजीनियरिंग वर्कफ्लो के लिए विकसित किया गया था।</p><p class='mt-3 text-brand font-bold'>फैब्रिकेशन समुदाय का समर्थन करने के लिए यह 100% मुफ्त एप्लिकेशन है।</p>", about_connect: "संपर्क करें",
+                lbl_username: "आपका नाम", lbl_theme: "ऐप थीम", lbl_lang: "ऐप भाषा", theme_system: "सिस्टम डिफ़ॉल्ट", theme_light: "लाइट मोड", theme_dark: "डार्क मोड", btn_save_settings: "सेटिंग्स सहेजें", msg_saved: "सहेजा गया!",
+                lbl_branding: "पीडीएफ और एक्सपोर्ट ब्रांडिंग", lbl_comp_name: "कंपनी का नाम", lbl_comp_addr: "पता / उपशीर्षक", lbl_comp_contact: "संपर्क नंबर", desc_branding: "ये विवरण आपके PDF और WhatsApp संदेशों पर दिखाई देंगे।",
+                f_len: "लंबाई (mm)", f_wid: "चौड़ाई (mm)", f_thk: "मोटाई (mm)", f_qty: "मात्रा", f_type_plate: "प्रोफाइल प्रकार", f_opt_rect: "आयताकार", f_opt_circ: "गोलाकार",
+                f_type_hollow: "अनुभाग प्रकार", f_opt_cyl_shell: "सिलिंड्रिकल शेल", f_opt_sq_tube: "स्क्वायर ट्यूब", f_opt_rect_tube: "आयताकार ट्यूब", f_type_solid: "अनुभाग प्रकार", f_opt_sq_bar: "स्क्वायर बार", f_opt_rect_bar: "आयताकार बार", f_opt_rnd_bar: "राउंड बार",
+                f_type_cone: "शंकु प्रकार", f_opt_trunc: "कटा हुआ शंकु", f_opt_full: "पूर्ण शंकु", f_type_pyramid: "पिरामिड प्रकार", f_opt_trunc_pyr: "कटा हुआ पिरामिड", f_opt_full_pyr: "पूर्ण पिरामिड",
+                f_base_dim: "बेस लंबाई (A)", f_base_w: "बेस चौड़ाई (B)", f_base_l: "बेस लंबाई (A)", f_top_dim: "शीर्ष आयाम (B)", f_top_od: "शीर्ष राउंड OD",
+                f_od: "बाहरी व्यास (OD)", f_id: "आंतरिक व्यास (ID)", f_dia: "व्यास (mm)", f_side_a: "साइड A", f_side_b: "साइड B", f_d1: "शीर्ष OD (D1)", f_d2: "निचला OD (D2)", f_base_od: "बेस OD", f_h: "ऊंचाई", f_sf: "सीधा चेहरा (SF)", f_h_sec: "गहराई (h)", f_w_fl: "फ्लेंज चौड़ाई (b)", f_tw: "वेब मोटाई (tw)", f_tf: "फ्लेंज मोटाई (tf)", f_leg_a: "लेग A", f_leg_b: "लेग B", f_bend_ang: "बेंड कोण (°)", f_bend_rad: "त्रिज्या (R)", f_pieces: "कुल टुकड़े (N)"
+            },
+            ta: {
+                app_name_part1: "MetrizFab", app_name_part2: "Fabrication Assistant", app_version: "VERSION 7.0 PWA",
+                nav_home: "முகப்பு", nav_units: "அலகு மாற்றி", nav_fab: "ஃபேப்ரிகேஷன் BOM", nav_settings: "அமைப்புகள்", btn_back: "டாஷ்போர்டுக்குத் திரும்பு", btn_back_profiles: "சுயவிவரங்களுக்குத் திரும்பு",
+                nav_ref: "எஃகு குறிப்பு", desc_ref: "NB குழாய்கள், ISA, ISMC & ISMB க்கான நிலையான அளவுகள்.", title_ref: "நிலையான எஃகு குறிப்பு",
+                tab_nb: "NB குழாய்கள்", tab_ismb: "ISMB பீம்ஸ்", tab_ismc: "ISMC சேனல்", tab_isa: "ISA ஆங்கிள்",
+                welcome_title: "வரவேற்கிறோம்", welcome_name: "வரவேற்கிறோம் {name}", welcome_sub: "தொடங்க கீழே உள்ள ஒரு தொகுதியைத் தேர்ந்தெடுக்கவும்.",
+                desc_fab: "தட்டுகள் மற்றும் குழாய்களின் எடையைக் கணக்கிடுங்கள்.", desc_unit: "நீளத்தை விரைவாக மாற்றவும்.", desc_settings: "பயன்பாட்டு தீம் மற்றும் விருப்பங்களை மாற்றவும்.",
+                lbl_mat_preset: "பொருள் முன்னமைவு", lbl_density: "அடர்த்தி (kg/m³)", mat_cs: "கார்பன் ஸ்டீல் (7850)", mat_ss: "ஸ்டெயின்லெஸ் ஸ்டீல் (8000)", mat_al: "அலுமினியம் (2700)", mat_cu: "தாமிரம் (8960)", mat_custom: "தனிப்பயன் அடர்த்தி",
+                title_converter: "துல்லிய நீள மாற்றி", lbl_input_val: "உள்ளீட்டு மதிப்பு", lbl_from_unit: "இருந்து (அலகு)", lbl_to_unit: "வரை (அலகு)", lbl_result_meas: "முடிவு", lbl_fab_profiles: "ஃபேப்ரிகேஷன் விவரங்கள்",
+                sh_plate: "தட்டு / பிளாங்க்", sh_hollow: "வெற்று", sh_solid: "திட", sh_cone: "கூம்பு", sh_pyramid: "பிரமிடு", sh_sq2rnd: "ஹாப்பர்", sh_miter: "மைட்டர் வளைவு", sh_dishend: "டிஷ் எண்ட்", sh_ring: "ஃபிளாஞ்ச் / வளையம்", sh_ismb: "ISMB", sh_ismc: "ISMC", sh_isa: "ISA",
+                lbl_prof_ref: "விவரக் குறிப்பு", btn_calc: "கணக்கிட்டு சேர்க்கவும்", lbl_current_mass: "தற்போதைய எடை", lbl_bom: "பொருட்களின் பட்டியல் (BOM)", btn_clear: "அனைத்தையும் அழி", btn_print: "PDF சேமி", btn_wa: "WhatsApp", th_shape: "வடிவம்", th_material: "பொருள்", th_qty: "அளவு", th_result: "மொத்த எடை", lbl_total: "மொத்த அசெம்பிளி:", msg_empty_bom: "BOM காலியாக உள்ளது. முதலில் பொருட்களை சேர்க்கவும்.",
+                about_title: "இந்த திட்டம் பற்றி", about_desc: "<p>இந்த ஃபேப்ரிகேஷன் டூல்கிட் <strong>சயோன் ஹாஸ்ராவால்</strong> உருவாக்கப்பட்டது.</p><p class='mt-3 text-brand font-bold'>இது ஃபேப்ரிகேஷன் சமூகத்தை ஆதரிப்பதற்காக வடிவமைக்கப்பட்ட 100% இலவச செயலி.</p>", about_connect: "தொடர்பு கொள்ள",
+                lbl_username: "உங்கள் பெயர்", lbl_theme: "பயன்பாட்டு தீம்", lbl_lang: "பயன்பாட்டு மொழி", theme_system: "சிஸ்டம்", theme_light: "லைட்", theme_dark: "டார்க்", btn_save_settings: "அமைப்புகளைச் சேமி", msg_saved: "சேமிக்கப்பட்டது!",
+                lbl_branding: "PDF மற்றும் ஏற்றுமதி பிராண்டிங்", lbl_comp_name: "நிறுவனத்தின் பெயர்", lbl_comp_addr: "முகவரி / துணைத்தலைப்பு", lbl_comp_contact: "தொடர்பு எண்", desc_branding: "இந்த விவரங்கள் உங்கள் PDF மற்றும் WhatsApp செய்திகளில் தோன்றும்.",
+                f_len: "நீளம் (mm)", f_wid: "அகலம் (mm)", f_thk: "தடிமன் (mm)", f_qty: "அளவு", f_type_plate: "வகை", f_opt_rect: "செவ்வகம்", f_opt_circ: "வட்டம்",
+                f_type_hollow: "வகை", f_opt_cyl_shell: "உருளை ஷெல்", f_opt_sq_tube: "சதுர குழாய்", f_opt_rect_tube: "செவ்வக குழாய்", f_type_solid: "வகை", f_opt_sq_bar: "சதுர பார்", f_opt_rect_bar: "செவ்வக பார்", f_opt_rnd_bar: "வட்ட பார்",
+                f_type_cone: "கூம்பு வகை", f_opt_trunc: "வெட்டப்பட்ட கூம்பு", f_opt_full: "முழு கூம்பு", f_type_pyramid: "பிரமிடு வகை", f_opt_trunc_pyr: "வெட்டப்பட்ட பிரமிடு", f_opt_full_pyr: "முழு பிரமிடு",
+                f_base_dim: "அடிப்படை நீளம் (A)", f_base_w: "அடிப்படை அகலம் (B)", f_base_l: "அடிப்படை நீளம் (A)", f_top_dim: "மேல் அளவு (B)", f_top_od: "மேல் வட்ட OD",
+                f_od: "வெளிப்புற விட்டம் (OD)", f_id: "உட்புற விட்டம் (ID)", f_dia: "விட்டம் (mm)", f_side_a: "பக்கம் A", f_side_b: "பக்கம் B", f_d1: "மேல் OD (D1)", f_d2: "கீழ் OD (D2)", f_base_od: "அடிப்படை OD", f_h: "உயரம்", f_sf: "நேரான முகம் (SF)", f_h_sec: "ஆழம் (h)", f_w_fl: "ஃபிளேன்ஜ் அகலம் (b)", f_tw: "வெப் தடிமன் (tw)", f_tf: "ஃபிளேன்ஜ் தடிமன் (tf)", f_leg_a: "கால் A", f_leg_b: "கால் B", f_bend_ang: "வளைவு கோணம் (°)", f_bend_rad: "ஆரம் (R)", f_pieces: "துண்டுகள் (N)"
+            },
+            ml: {
+                app_name_part1: "MetrizFab", app_name_part2: "Fabrication Assistant", app_version: "VERSION 7.0 PWA",
+                nav_home: "ഹോം", nav_units: "യൂണിറ്റ് കൺവെർട്ടർ", nav_fab: "ഫാബ്രിക്കേഷൻ BOM", nav_settings: "ക്രമീകരണങ്ങൾ", btn_back: "ഡാഷ്‌ബോർഡിലേക്ക് മടങ്ങുക", btn_back_profiles: "പ്രൊഫൈലുകളിലേക്ക് മടങ്ങുക",
+                nav_ref: "സ്റ്റീൽ റഫറൻസ്", desc_ref: "NB പൈപ്പുകൾ, ISA, ISMC & ISMB എന്നിവയുടെ സ്റ്റാൻഡേർഡ് വലുപ്പങ്ങൾ.", title_ref: "സ്റ്റാൻഡേർഡ് സ്റ്റീൽ റഫറൻസ്",
+                tab_nb: "NB പൈപ്പുകൾ", tab_ismb: "ISMB ബീമുകൾ", tab_ismc: "ISMC ചാനലുകൾ", tab_isa: "ISA ആംഗിളുകൾ",
+                welcome_title: "സ്വാഗതം", welcome_name: "സ്വാഗതം {name}", welcome_sub: "ആരംഭിക്കുന്നതിന് താഴെ നിന്ന് ഒരു മൊഡ്യൂൾ തിരഞ്ഞെടുക്കുക.",
+                desc_fab: "പ്ലേറ്റുകൾക്കും പൈപ്പുകൾക്കുമുള്ള ഭാരം കണക്കാക്കുക.", desc_unit: "നീളം വേഗത്തിൽ മാറ്റുക.", desc_settings: "തീമും ഭാഷയും മാറ്റുക.",
+                lbl_mat_preset: "മെറ്റീരിയൽ പ്രീസെറ്റ്", lbl_density: "സാంద్రത (kg/m³)", mat_cs: "കാർബൺ സ്റ്റീൽ (7850)", mat_ss: "സ്റ്റെയിൻലെസ്സ് സ്റ്റീൽ (8000)", mat_al: "അലുമിനിയം (2700)", mat_cu: "ചെമ്പ് (8960)", mat_custom: "കസ്റ്റം സാంద్రത",
+                title_converter: "കൃത്യമായ നീള കൺവെർട്ടർ", lbl_input_val: "ഇൻപുട്ട് മൂല്യം", lbl_from_unit: "ഏതിൽനിന്ന്", lbl_to_unit: "ഏതിലേക്ക്", lbl_result_meas: "ഫലം", lbl_fab_profiles: "ഫാബ്രിക്കേഷൻ പ്രൊഫൈലുകൾ",
+                sh_plate: "പ്ലേറ്റ് / ബ്ലാങ്ക്", sh_hollow: "പൊള്ളയായ", sh_solid: "സോളിഡ്", sh_cone: "കോൺ", sh_pyramid: "പിരമിഡ്", sh_sq2rnd: "ഹോപ്പർ", sh_miter: "മൈറ്റർ ബെൻഡ്", sh_dishend: "ഡിഷ് എൻഡ്", sh_ring: "ഫ്ലേഞ്ച് / റിംഗ്", sh_ismb: "ISMB", sh_ismc: "ISMC", sh_isa: "ISA",
+                lbl_prof_ref: "പ്രൊഫൈൽ റഫറൻസ്", btn_calc: "കണക്കാക്കി ചേർക്കുക", lbl_current_mass: "നിലവിലെ ഭാരം", lbl_bom: "BOM", btn_clear: "എല്ലാം മായ്ക്കുക", btn_print: "PDF സേവ് ചെയ്യുക", btn_wa: "WhatsApp", th_shape: "ആകൃതി", th_material: "മെറ്റീരിയൽ", th_qty: "അളവ്", th_result: "മൊത്തം ഭാരം", lbl_total: "മൊത്തം അസംബ്ലി:", msg_empty_bom: "BOM ശൂന്യമാണ്. ദയവായി ആദ്യം ഇനങ്ങൾ ചേർക്കുക.",
+                about_title: "ഈ പ്രോജക്റ്റിനെക്കുറിച്ച്", about_desc: "<p>ഈ ടൂൾകിറ്റ് <strong>സയോൺ ഹസ്ര</strong> വികസിപ്പിച്ചതാണ്.</p><p class='mt-3 text-brand font-bold'>ഫാബ്രിക്കേഷൻ കമ്മ്യൂണിറ്റിയെ പിന്തുണയ്ക്കുന്നതിനായി രൂപകൽപ്പന ചെയ്ത 100% സൗജന്യ ആപ്ലിക്കേഷനാണിത്.</p>", about_connect: "ബന്ധപ്പെടുക",
+                lbl_username: "നിങ്ങളുടെ പേര്", lbl_theme: "ആപ്പ് തീം", lbl_lang: "ഭാഷ", theme_system: "സിസ്റ്റം", theme_light: "ലൈറ്റ്", theme_dark: "ഡാർക്ക്", btn_save_settings: "ക്രമീകരണങ്ങൾ സംരക്ഷിക്കുക", msg_saved: "സംരക്ഷിച്ചു!",
+                lbl_branding: "PDF & എക്‌സ്‌പോർട്ട് ബ്രാൻഡിംഗ്", lbl_comp_name: "കമ്പനിയുടെ പേര്", lbl_comp_addr: "വിലാസം / ഉപശീർഷകം", lbl_comp_contact: "ബന്ധപ്പെടേണ്ട നമ്പർ", desc_branding: "ഈ വിവരങ്ങൾ നിങ്ങളുടെ PDF-ലും WhatsApp സന്ദേശങ്ങളിലും ദൃശ്യമാകും.",
+                f_len: "നീളം (mm)", f_wid: "വീതി (mm)", f_thk: "കനം (mm)", f_qty: "അളവ്", f_type_plate: "തരം", f_opt_rect: "ചതുരം", f_opt_circ: "വൃത്തം",
+                f_type_hollow: "തരം", f_opt_cyl_shell: "സിലിണ്ടർ ഷെൽ", f_opt_sq_tube: "സ്ക്വയർ ട്യൂബ്", f_opt_rect_tube: "ചതുര ട്യൂബ്", f_type_solid: "തരം", f_opt_sq_bar: "സ്ക്വയർ ബാർ", f_opt_rect_bar: "ചതുര ബാർ", f_opt_rnd_bar: "റൗണ്ട് ബാർ",
+                f_type_cone: "കോൺ തരം", f_opt_trunc: "മുറിച്ച കോൺ", f_opt_full: "മുഴുവൻ കോൺ", f_type_pyramid: "പിരമിഡ് തരം", f_opt_trunc_pyr: "മുറിച്ച പിരമിഡ്", f_opt_full_pyr: "മുഴുവൻ പിരമിഡ്",
+                f_base_dim: "ബേസ് നീളം (A)", f_base_w: "ബേസ് വീതി (B)", f_base_l: "ബേസ് നീളം (A)", f_top_dim: "മുകളിലെ അളവ് (B)", f_top_od: "മുകളിലെ റൗണ്ട് OD",
+                f_od: "പുറത്തെ വ്യാസം (OD)", f_id: "അകത്തെ വ്യാസം (ID)", f_dia: "വ്യാസം (mm)", f_side_a: "വശം A", f_side_b: "വശം B", f_d1: "മുകളിലെ OD (D1)", f_d2: "താഴത്തെ OD (D2)", f_base_od: "ബേസ് OD", f_h: "ഉയരം", f_sf: "സ്ട്രെയിറ്റ് ഫെയ്സ് (SF)", f_h_sec: "ആഴം (h)", f_w_fl: "ഫ്ലേഞ്ച് വീതി (b)", f_tw: "വെബ് കനം (tw)", f_tf: "ഫ്ലേഞ്ച് കനം (tf)", f_leg_a: "ലെഗ് A", f_leg_b: "ലെഗ് B", f_bend_ang: "ബെൻഡ് ആംഗിൾ (°)", f_bend_rad: "റേഡിയസ് (R)", f_pieces: "കഷണങ്ങൾ (N)"
+            },
+            te: {
+                app_name_part1: "MetrizFab", app_name_part2: "Fabrication Assistant", app_version: "VERSION 7.0 PWA",
+                nav_home: "హోమ్", nav_units: "యూనిట్ కన్వర్టర్", nav_fab: "ఫ్యాబ్రికేషన్ BOM", nav_settings: "సెట్టింగులు", btn_back: "డాష్‌బోర్డ్‌కు తిరిగి వెళ్ళు", btn_back_profiles: "ప్రొఫైల్స్‌కు తిరిగి వెళ్ళు",
+                nav_ref: "స్టీల్ రిఫరెన్స్", desc_ref: "NB పైపులు, ISA, ISMC & ISMB యొక్క ప్రామాణిక పరిమాణాలు.", title_ref: "ప్రామాణిక స్టీల్ రిఫరెన్స్",
+                tab_nb: "NB పైపులు", tab_ismb: "ISMB కిరణాలు", tab_ismc: "ISMC ఛానెల్‌లు", tab_isa: "ISA కోణాలు",
+                welcome_title: "స్వాగతం", welcome_name: "స్వాగతం {name}", welcome_sub: "ప్రారంభించడానికి దిగువ నుండి ఒక మాడ్యూల్‌ని ఎంచుకోండి.",
+                desc_fab: "ప్లేట్లు, పైపులు మరియు ప్రొఫైల్స్ బరువు లెక్కించండి.", desc_unit: "పొడవులను త్వరగా మార్చండి.", desc_settings: "యాప్ థీమ్ మరియు ప్రాధాన్యతలను అనుకూలీకరించండి.",
+                lbl_mat_preset: "మెటీరియల్ ప్రీసెట్", lbl_density: "సాంద్రత (kg/m³)", mat_cs: "కార్బన్ స్టీల్ (7850)", mat_ss: "స్టెయిన్లెస్ స్టీల్ (8000)", mat_al: "అల్యూమినియం (2700)", mat_cu: "రాగి (8960)", mat_custom: "కస్టమ్ సాంద్రత",
+                title_converter: "ఖచ్చితమైన పొడవు కన్వర్టర్", lbl_input_val: "ఇన్‌పుట్ విలువ", lbl_from_unit: "నుండి (యూనిట్)", lbl_to_unit: "వరకు (యూనిట్)", lbl_result_meas: "ఫలితం", lbl_fab_profiles: "ఫ్యాబ్రికేషన్ ప్రొఫైల్స్",
+                sh_plate: "ప్లేట్ / బ్లాంక్", sh_hollow: "హాలో", sh_solid: "ఘన", sh_cone: "కోన్", sh_pyramid: "పిരమిడ్", sh_sq2rnd: "హాపర్", sh_miter: "మైటర్ బెండ్", sh_dishend: "డిష్ ఎండ్", sh_ring: "ఫ్లాంజ్ / రింగ్", sh_ismb: "ISMB", sh_ismc: "ISMC", sh_isa: "ISA యాంగిల్",
+                lbl_prof_ref: "ప్రొఫైల్ రిఫరెన్స్", btn_calc: "లెక్కించి జోడించండి", lbl_current_mass: "ప్రస్తుత భాగం బరువు", lbl_bom: "మెటీరియల్స్ జాబితా (BOM)", btn_clear: "అన్నింటినీ క్లియర్ చేయి", btn_print: "PDF సేవ్ చేయి", btn_wa: "WhatsApp", th_shape: "ఆకారం", th_material: "మెటీరియల్", th_qty: "పరిమాణం", th_result: "మొత్తం బరువు", lbl_total: "మొత్తం అసెంబ్లీ:", msg_empty_bom: "BOM ఖాళీగా ఉంది. దయచేసి ముందుగా అంశాలను జోడించండి.",
+                about_title: "ఈ ప్రాజెక్ట్ గురించి", about_desc: "<p>ఈ టూల్‌కిట్ <strong>సాయోన్ హజ్రా</strong>చే అభివృద్ధి చేయబడింది.</p><p class='mt-3 text-brand font-bold'>ఇది ఫ్యాబ్రికేషన్ కమ్యూనిటీకి మద్దతు ఇవ్వడానికి రూపొందించబడిన 100% ఉచిత అప్లికేషన్.</p>", about_connect: "సంప్రదించండి",
+                lbl_username: "మీ పేరు", lbl_theme: "యాప్ థీమ్", lbl_lang: "భాష", theme_system: "సిస్టమ్", theme_light: "లైట్ మోడ్", theme_dark: "డార్క్ మోడ్", btn_save_settings: "సెట్టింగులను సేవ్ చేయండి", msg_saved: "సేవ్ చేయబడింది!",
+                lbl_branding: "PDF మరియు ఎగుమతి బ్రాండింగ్", lbl_comp_name: "కంపెనీ పేరు", lbl_comp_addr: "చిరునామా / ఉపశీర్షిక", lbl_comp_contact: "సంప్రదింపు సంఖ్య", desc_branding: "ఈ వివరాలు మీ PDF మరియు WhatsApp సందేశాలలో కనిపిస్తాయి.",
+                f_len: "పొడవు (mm)", f_wid: "వెడల్పు (mm)", f_thk: "మందం (mm)", f_qty: "పరిమాణం", f_type_plate: "రకం", f_opt_rect: "దీర్ఘచతురస్రం", f_opt_circ: "వృత్తం",
+                f_type_hollow: "రకం", f_opt_cyl_shell: "సిలిండ్రికల్ షెల్", f_opt_sq_tube: "స్క్వేర్ ట్యూబ్", f_opt_rect_tube: "దీర్ఘచతురస్ర ట్యూబ్", f_type_solid: "రకం", f_opt_sq_bar: "స్క్వేర్ బార్", f_opt_rect_bar: "దీర్ఘచతురస్ర బార్", f_opt_rnd_bar: "రౌండ్ బార్",
+                f_type_cone: "కోన్ రకం", f_opt_trunc: "కత్తిరించిన కోన్", f_opt_full: "పూర్తి కోన్", f_type_pyramid: "పిరమిడ్ రకం", f_opt_trunc_pyr: "కత్తిరించిన పిరమిడ్", f_opt_full_pyr: "పూర్తి పిరమిడ్",
+                f_base_dim: "బేస్ పొడవు (A)", f_base_w: "బేస్ వెడల్పు (B)", f_base_l: "బేస్ పొడవు (A)", f_top_dim: "పై కొలత (B)", f_top_od: "పై రౌండ్ OD",
+                f_od: "వెలుపలి వ్యాసం (OD)", f_id: "లోపలి వ్యాసం (ID)", f_dia: "వ్యాసం (mm)", f_side_a: "సైడ్ A", f_side_b: "సైడ్ B", f_d1: "పై OD (D1)", f_d2: "క్రింది OD (D2)", f_base_od: "బేస్ OD", f_h: "ఎత్తు", f_sf: "స్ట్రెయిట్ ఫేస్ (SF)", f_h_sec: "లోతు (h)", f_w_fl: "ఫ్లాంజ్ వెడల్పు (b)", f_tw: "వెబ్ మందం (tw)", f_tf: "ఫ్లాంజ్ మందం (tf)", f_leg_a: "లెగ్ A", f_leg_b: "లెగ్ B", f_bend_ang: "బెండ్ యాంగిల్ (°)", f_bend_rad: "రేడియస్ (R)", f_pieces: "ముక్కలు (N)"
+            },
+            or: {
+                app_name_part1: "MetrizFab", app_name_part2: "Fabrication Assistant", app_version: "VERSION 7.0 PWA",
+                nav_home: "ହୋମ୍", nav_units: "ୟୁନਿଟ୍ କନଭର୍ଟର", nav_fab: "ଫ୍ୟାବ୍ରିକେସନ୍ BOM", nav_settings: "ସେଟିଂସ୍", btn_back: "ଡ୍ୟାସବୋର୍ଡକୁ ଫେରନ୍ତୁ", btn_back_profiles: "ପ୍ରୋଫାଇଲକୁ ଫେରନ୍ତୁ",
+                nav_ref: "ଷ୍ଟିଲ୍ ରେଫରେନ୍ସ", desc_ref: "NB ପାଇପ୍, ISA, ISMC ଏବଂ ISMB ର ଷ୍ଟାଣ୍ଡାର୍ଡ ଆକାର।", title_ref: "ଷ୍ଟାଣ୍ଡାର୍ଡ ଷ୍ଟିଲ୍ ରେଫରେନ୍ସ",
+                tab_nb: "NB ପାଇପ୍", tab_ismb: "ISMB ବିମ୍", tab_ismc: "ISMC ଚ୍ୟାନେଲ୍", tab_isa: "ISA ଆଙ୍ଗେଲ୍",
+                welcome_title: "ସ୍ୱାଗତ", welcome_name: "ସ୍ୱାଗତ {name}", welcome_sub: "ଆରମ୍ଭ କରିବା ପାଇଁ ତଳୁ ଗୋଟିଏ ମଡ୍ୟୁଲ୍ ବାଛନ୍ତୁ।",
+                desc_fab: "ପ୍ଲେଟ୍, ପାଇପ୍ ଏବଂ ପ୍ରୋଫାଇଲ୍ ର ଓଜନ ହିସାବ କରନ୍ତୁ।", desc_unit: "ଲମ୍ବ ଶୀଘ୍ର ପରିବର୍ତ୍ତନ କରନ୍ତୁ।", desc_settings: "ଆପ୍ ଥିମ୍ ଏବଂ ଭାଷା ପରିବର୍ତ୍ତନ କରନ୍ତୁ।",
+                lbl_mat_preset: "ସାମଗ୍ରୀ ପ୍ରିସେଟ୍", lbl_density: "ଘନତ୍ୱ (kg/m³)", mat_cs: "କାରବନ୍ ଷ୍ଟିଲ୍ (7850)", mat_ss: "ଷ୍ଟେନଲେସ୍ ଷ୍ଟିଲ୍ (8000)", mat_al: "ଆଲୁମିନିୟମ୍ (2700)", mat_cu: "ତମ୍ବା (8960)", mat_custom: "କଷ୍ଟମ୍ ଘନତ୍ୱ",
+                title_converter: "ଲମ୍ବ କନଭର୍ଟର", lbl_input_val: "ଇନପୁଟ୍ ମୂଲ୍ୟ", lbl_from_unit: "ରୁ (ୟୁନਿଟ୍)", lbl_to_unit: "ପର୍ଯ୍ୟନ୍ତ (ୟୁନਿଟ୍)", lbl_result_meas: "ଫଳାଫଳ", lbl_fab_profiles: "ଫ୍ୟାବ୍ରିକେସନ୍ ପ୍ରୋଫାଇଲ୍",
+                sh_plate: "ପ୍ଲେଟ୍ / ବ୍ଲାଙ୍କ୍", sh_hollow: "ଫମ୍ପା", sh_solid: "କଠିନ", sh_cone: "ଶଙ୍କୁ", sh_pyramid: "ପିରାମିଡ୍", sh_sq2rnd: "ହପର୍", sh_miter: "ମାଇଟର୍ ବେଣ୍ଡ୍", sh_dishend: "ଡିସ୍ ଏଣ୍ଡ୍", sh_ring: "ଫ୍ଲାଞ୍ଜ୍ / ରିଙ୍ଗ୍", sh_ismb: "ISMB", sh_ismc: "ISMC", sh_isa: "ISA ଆଙ୍ଗେଲ୍",
+                lbl_prof_ref: "ପ୍ରୋଫାଇଲ୍ ରେଫରେନ୍ସ", btn_calc: "ହିସାବ କରନ୍ତୁ", lbl_current_mass: "ବର୍ତ୍ତମାନର ଓଜନ", lbl_bom: "ସାମଗ୍ରୀ ତାଲିକା (BOM)", btn_clear: "ସବୁ ସଫା କରନ୍ତୁ", btn_print: "PDF ସେଭ୍", btn_wa: "WhatsApp", th_shape: "ଆକାର", th_material: "ସାମଗ୍ରୀ", th_qty: "ପରିମାଣ", th_result: "ମୋଟ ଓଜନ", lbl_total: "ମୋଟ ଆସେମ୍ବଲି:", msg_empty_bom: "BOM ଖାଲି ଅଛି। ଦୟାକରି ପ୍ରଥମେ ଆଇଟମ୍ ଯୋଗ କରନ୍ତୁ।",
+                about_title: "ଏହି ପ୍ରୋଜେକ୍ଟ ବିଷୟରେ", about_desc: "<p>ଏହି ଫ୍ୟାବ୍ରିକେସନ୍ ଟୁଲକିଟ୍ <strong>ସାୟୋନ୍ ହାଜରା</strong>ଙ୍କ ଦ୍ୱାରା ପ୍ରସ୍ତୁତ ହୋଇଛି।</p><p class='mt-3 text-brand font-bold'>ଏହା ଫ୍ୟାବ୍ରିକେସନ୍ ସମ୍ପ୍ରଦାୟକୁ ସମର୍ଥନ କରିବା ପାଇଁ ଡିଜାଇନ୍ ହୋଇଥିବା ୧୦୦% ମାଗଣା ଆପ୍ଲିକେସନ୍।</p>", about_connect: "ଯୋଗାଯୋଗ କରନ୍ତୁ",
+                lbl_username: "ଆପଣଙ୍କ ନାମ", lbl_theme: "ଆପ୍ ଥିମ୍", lbl_lang: "ଭାଷା", theme_system: "ସିଷ୍ଟମ୍", theme_light: "ଲାଇଟ୍", theme_dark: "ଡାର୍କ୍", btn_save_settings: "ସେଟିଂସ୍ ସେଭ୍ କରନ୍ତୁ", msg_saved: "ସେଭ୍ ହେଲା!",
+                lbl_branding: "PDF ଏବଂ ଏକ୍ସପୋର୍ଟ ବ୍ରାଣ୍ଡିଂ", lbl_comp_name: "କମ୍ପାନୀ ନାମ", lbl_comp_addr: "ଠିକଣା / ଉପଶୀର୍ଷକ", lbl_comp_contact: "ଯୋଗାଯୋଗ ନମ୍ବର", desc_branding: "ଏହି ବିବରଣୀଗୁଡ଼ିକ ଆପଣଙ୍କର PDF ଏବଂ WhatsApp ମେସେଜ୍ ରେ ଦେଖାଯିବ।",
+                f_len: "ଲମ୍ବ (mm)", f_wid: "ପ୍ରସ୍ଥ (mm)", f_thk: "ମୋଟେଇ (mm)", f_qty: "ପରିମାଣ", f_type_plate: "ପ୍ରକାର", f_opt_rect: "ଆୟତକାର", f_opt_circ: "ଗୋଲାକାର",
+                f_type_hollow: "ପ୍ରକାର", f_opt_cyl_shell: "ସିଲିଣ୍ଡ୍ରିକାଲ୍ ସେଲ୍", f_opt_sq_tube: "ବର୍ଗାକାର ଟ୍ୟୁବ୍", f_opt_rect_tube: "ଆୟତକାର ଟ୍ୟୁବ୍", f_type_solid: "ପ୍ରକାର", f_opt_sq_bar: "ବର୍ଗାକାର ବାର୍", f_opt_rect_bar: "ଆୟତକାର ବାର୍", f_opt_rnd_bar: "ରାଉଣ୍ଡ ବାର୍",
+                f_type_cone: "ଶଙ୍କୁ ପ୍ରକାର", f_opt_trunc: "କଟା ଶଙ୍କୁ", f_opt_full: "ପୂର୍ଣ୍ଣ ଶଙ୍କୁ", f_type_pyramid: "ପିରାମିଡ୍ ପ୍ରକାର", f_opt_trunc_pyr: "କଟା ପିରାମିଡ୍", f_opt_full_pyr: "ପୂର୍ଣ୍ଣ ପିରାମିଡ୍",
+                f_base_dim: "ବେସ୍ ଲମ୍ବ (A)", f_base_w: "ବେସ୍ ପ୍ରସ୍ଥ (B)", f_base_l: "ବେସ୍ ଲମ୍ବ (A)", f_top_dim: "ଉପର ପରିମାପ (B)", f_top_od: "ଉପର ରାଉଣ୍ଡ OD",
+                f_od: "ବାହାର ବ୍ୟାସ (OD)", f_id: "ଭିତର ବ୍ୟାସ (ID)", f_dia: "ବ୍ୟାସ (mm)", f_side_a: "ପାର୍ଶ୍ୱ A", f_side_b: "ପାର୍ଶ୍ୱ B", f_d1: "ଉପର OD (D1)", f_d2: "ତଳ OD (D2)", f_base_od: "ବେସ୍ OD", f_h: "ଉଚ୍ଚତା", f_sf: "ଷ୍ଟ୍ରେଟ୍ ଫେସ୍ (SF)", f_h_sec: "ଗଭୀରତା (h)", f_w_fl: "ଫ୍ଲାଞ୍ଜ ପ୍ରସ୍ଥ (b)", f_tw: "ୱେବ୍ ମୋଟେଇ (tw)", f_tf: "ଫ୍ଲାଞ୍ଜ ମୋଟେଇ (tf)", f_leg_a: "ଲେଗ୍ A", f_leg_b: "ଲେଗ୍ B", f_bend_ang: "ବେଣ୍ଡ୍ ଆଙ୍ଗେଲ୍ (°)", f_bend_rad: "ରେଡିଅସ୍ (R)", f_pieces: "ମୋଟ ପିସ୍ (N)"
+            },
+            pa: {
+                app_name_part1: "MetrizFab", app_name_part2: "Fabrication Assistant", app_version: "VERSION 7.0 PWA",
+                nav_home: "ਹੋਮ", nav_units: "ਯੂਨਿਟ ਕਨਵਰਟਰ", nav_fab: "ਫੈਬਰੀਕੇਸ਼ਨ BOM", nav_settings: "ਸੈਟਿੰਗਜ਼", btn_back: "ਡੈਸ਼ਬੋਰਡ 'ਤੇ ਵਾਪਸ ਜਾਓ", btn_back_profiles: "ਪ੍ਰੋਫਾਈਲਾਂ 'ਤੇ ਵਾਪਸ ਜਾਓ",
+                nav_ref: "ਸਟੀਲ ਹਵਾਲਾ", desc_ref: "NB ਪਾਈਪਾਂ, ISA, ISMC ਅਤੇ ISMB ਦੇ ਮਿਆਰੀ ਆਕਾਰ।", title_ref: "ਮਿਆਰੀ ਸਟੀਲ ਹਵਾਲਾ",
+                tab_nb: "NB ਪਾਈਪਾਂ", tab_ismb: "ISMB ਬੀਮ", tab_ismc: "ISMC ਚੈਨਲ", tab_isa: "ISA ਐਂਗਲ",
+                welcome_title: "ਜੀ ਆਇਆਂ ਨੂੰ", welcome_name: "ਜੀ ਆਇਆਂ ਨੂੰ {name}", welcome_sub: "ਸ਼ੁਰੂ ਕਰਨ ਲਈ ਹੇਠਾਂ ਦਿੱਤੇ ਮੋਡੀਊਲ ਦੀ ਚੋਣ ਕਰੋ।",
+                desc_fab: "ਪਲੇਟਾਂ, ਪਾਈਪਾਂ ਅਤੇ ਪ੍ਰੋਫਾਈਲਾਂ ਦਾ ਭਾਰ ਕੱਢੋ।", desc_unit: "ਲੰਬਾਈ ਨੂੰ ਜਲਦੀ ਬਦਲੋ।", desc_settings: "ਐਪ ਥੀਮ ਅਤੇ ਤਰਜੀਹਾਂ ਬਦਲੋ।",
+                lbl_mat_preset: "ਸਮੱਗਰੀ ਪ੍ਰੀਸੈਟ", lbl_density: "ਘਣਤਾ (kg/m³)", mat_cs: "ਕਾਰਬਨ ਸਟੀਲ (7850)", mat_ss: "ਸਟੇਨਲੈਸ ਸਟੀਲ (8000)", mat_al: "ਐਲੂਮੀਨੀਅਮ (2700)", mat_cu: "ਤਾਂਬਾ (8960)", mat_custom: "ਕਸਟਮ ਘਣਤਾ",
+                title_converter: "ਲੰਬਾਈ ਕਨਵਰਟਰ", lbl_input_val: "ਇਨਪੁਟ ਮੁੱਲ", lbl_from_unit: "ਤੋਂ (ਯੂਨਿਟ)", lbl_to_unit: "ਤੱਕ (ਯੂਨਿਟ)", lbl_result_meas: "ਨਤੀਜਾ", lbl_fab_profiles: "ਫੈਬਰੀਕੇਸ਼ਨ ਪ੍ਰੋਫਾਈਲ",
+                sh_plate: "ਪਲੇਟ / ਬਲੈਂਕ", sh_hollow: "ਖੋਖਲਾ", sh_solid: "ਠੋਸ", sh_cone: "ਕੋਨ", sh_pyramid: "ਪਿਰਾਮਿਡ", sh_sq2rnd: "ਹਾਪਰ", sh_miter: "ਮਾਈਟਰ ਬੈਂਡ", sh_dishend: "ਡਿਸ਼ ਐਂਡ", sh_ring: "ਫਲੈਂਜ / ਰਿੰਗ", sh_ismb: "ISMB", sh_ismc: "ISMC", sh_isa: "ISA ਐਂਗਲ",
+                lbl_prof_ref: "ਪ੍ਰੋਫਾਈਲ ਹਵਾਲਾ", btn_calc: "ਹਿਸਾਬ ਲਗਾਓ", lbl_current_mass: "ਮੌਜੂਦਾ ਭਾਰ", lbl_bom: "ਬਿੱਲ ਆਫ਼ ਮਟੀਰੀਅਲ (BOM)", btn_clear: "ਸਭ ਸਾਫ਼ ਕਰੋ", btn_print: "PDF ਸੇਵ ਕਰੋ", btn_wa: "WhatsApp", th_shape: "ਆਕਾਰ", th_material: "ਸਮੱਗਰੀ", th_qty: "ਮਾਤਰਾ", th_result: "ਕੁੱਲ ਭਾਰ", lbl_total: "ਕੁੱਲ ਅਸੈਂਬਲੀ:", msg_empty_bom: "BOM ਖਾਲੀ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਪਹਿਲਾਂ ਆਈਟਮਾਂ ਸ਼ਾਮਲ ਕਰੋ।",
+                about_title: "ਪ੍ਰੋਜੈਕਟ ਬਾਰੇ", about_desc: "<p>ਇਹ ਫੈਬਰੀਕੇਸ਼ਨ ਟੂਲਕਿੱਟ <strong>ਸਾਇਓਨ ਹਾਜ਼ਰਾ</strong> ਦੁਆਰਾ ਤਿਆਰ ਕੀਤੀ ਗਈ ਹੈ।</p><p class='mt-3 text-brand font-bold'>ਇਹ ਫੈਬਰੀਕੇਸ਼ਨ ਭਾਈਚਾਰੇ ਦਾ ਸਮਰਥਨ ਕਰਨ ਲਈ ਤਿਆਰ ਕੀਤੀ ਗਈ 100% ਮੁਫਤ ਐਪਲੀਕੇਸ਼ਨ ਹੈ।</p>", about_connect: "ਸੰਪਰਕ ਕਰੋ",
+                lbl_username: "ਤੁਹਾਡਾ ਨਾਮ", lbl_theme: "ਐਪ ਥੀਮ", lbl_lang: "ਭਾਸ਼ਾ", theme_system: "ਸਿਸਟਮ", theme_light: "ਲਾਈਟ", theme_dark: "ਡਾਰਕ", btn_save_settings: "ਸੈਟਿੰਗਜ਼ ਸੇਵ ਕਰੋ", msg_saved: "ਸੇਵ ਕੀਤਾ ਗਿਆ!",
+                lbl_branding: "PDF ਅਤੇ ਐਕਸਪੋਰਟ ਬ੍ਰਾਂਡਿੰਗ", lbl_comp_name: "ਕੰਪਨੀ ਦਾ ਨਾਮ", lbl_comp_addr: "ਪਤਾ / ਉਪਸਿਰਲੇਖ", lbl_comp_contact: "ਸੰਪਰਕ ਨੰਬਰ", desc_branding: "ਇਹ ਵੇਰਵੇ ਤੁਹਾਡੇ PDF ਅਤੇ WhatsApp ਸੰਦੇਸ਼ਾਂ 'ਤੇ ਦਿਖਾਈ ਦੇਣਗੇ।",
+                f_len: "ਲੰਬਾਈ (mm)", f_wid: "ਚੌੜਾਈ (mm)", f_thk: "ਮੋਟਾਈ (mm)", f_qty: "ਮਾਤਰਾ", f_type_plate: "ਕਿਸਮ", f_opt_rect: "ਆਇਤਾਕਾਰ", f_opt_circ: "ਗੋਲਾਕਾਰ",
+                f_type_hollow: "ਕਿਸਮ", f_opt_cyl_shell: "ਸਿਲੰਡਰੀਕਲ ਸ਼ੈੱਲ", f_opt_sq_tube: "ਸਕੁਏਅਰ ਟਿਊਬ", f_opt_rect_tube: "ਆਇਤਾਕਾਰ ਟਿਊਬ", f_type_solid: "ਕਿਸਮ", f_opt_sq_bar: "ਸਕੁਏਅਰ ਬਾਰ", f_opt_rect_bar: "ਆਇਤਾਕਾਰ ਬਾਰ", f_opt_rnd_bar: "ਰਾਊਂਡ ਬਾਰ",
+                f_type_cone: "ਕੋਨ ਕਿਸਮ", f_opt_trunc: "ਕੱਟਿਆ ਹੋਇਆ ਕੋਨ", f_opt_full: "ਪੂਰਾ ਕੋਨ", f_type_pyramid: "ਪਿਰਾਮਿਡ ਕਿਸਮ", f_opt_trunc_pyr: "ਕੱਟਿਆ ਹੋਇਆ ਪਿਰਾਮਿਡ", f_opt_full_pyr: "ਪੂਰਾ ਪਿਰਾਮਿਡ",
+                f_base_dim: "ਬੇਸ ਲੰਬਾਈ (A)", f_base_w: "ਬੇਸ ਚੌੜਾਈ (B)", f_base_l: "ਬੇਸ ਲੰਬਾਈ (A)", f_top_dim: "ਉੱਪਰਲਾ ਮਾਪ (B)", f_top_od: "ਉੱਪਰਲਾ ਰਾਊਂਡ OD",
+                f_od: "ਬਾਹਰੀ ਵਿਆਸ (OD)", f_id: "ਅੰਦਰੂਨੀ ਵਿਆਸ (ID)", f_dia: "ਵਿਆਸ (mm)", f_side_a: "ਸਾਈਡ A", f_side_b: "ਸਾਈਡ B", f_d1: "ਉੱਪਰਲਾ OD (D1)", f_d2: "ਹੇਠਲਾ OD (D2)", f_base_od: "ਬੇਸ OD", f_h: "ਉਚਾਈ", f_sf: "ਸਿੱਧਾ ਫੇਸ (SF)", f_h_sec: "ਡੂੰਘਾਈ (h)", f_w_fl: "ਫਲੈਂਜ ਚੌੜਾਈ (b)", f_tw: "ਵੈੱਬ ਮੋਟਾਈ (tw)", f_tf: "ਫਲੈਂਜ ਮੋਟਾਈ (tf)", f_leg_a: "ਲੈੱਗ A", f_leg_b: "ਲੈੱਗ B", f_bend_ang: "ਬੈਂਡ ਐਂਗਲ (°)", f_bend_rad: "ਰੇਡੀਅਸ (R)", f_pieces: "ਕੁੱਲ ਪੀਸ (N)"
+            },
+            ur: {
+                app_name_part1: "MetrizFab", app_name_part2: "Fabrication Assistant", app_version: "VERSION 7.0 PWA",
+                nav_home: "ہوم", nav_units: "یونٹ کنورٹر", nav_fab: "فیبریکیشن BOM", nav_settings: "ترتیبات", btn_back: "ڈیش بورڈ پر واپس جائیں", btn_back_profiles: "پروفائلز پر واپس جائیں",
+                nav_ref: "اسٹیل حوالہ", desc_ref: "این بی پائپس، آئی ایس اے، آئی ایس ایم سی اور آئی ایس ایم بی کے معیاری سائز۔", title_ref: "معیاری اسٹیل حوالہ",
+                tab_nb: "این بی پائپس", tab_ismb: "ISMB بیم", tab_ismc: "ISMC چینل", tab_isa: "ISA اینگل",
+                welcome_title: "خوش آمدید", welcome_name: "خوش آمدید {name}", welcome_sub: "شروع کرنے کے لیے نیچے سے ایک ماڈیول منتخب کریں۔",
+                desc_fab: "پلیٹس، پائپ اور پروفائلز کا وزن معلوم کریں۔", desc_unit: "لمبائی کو جلدی سے تبدیل کریں۔", desc_settings: "ایپ کی ترتیبات تبدیل کریں۔",
+                lbl_mat_preset: "مواد پریسیٹ", lbl_density: "کثافت (kg/m³)", mat_cs: "کاربن اسٹیل (7850)", mat_ss: "سٹینلیس اسٹیل (8000)", mat_al: "ایلومینیم (2700)", mat_cu: "تانبا (8960)", mat_custom: "اپنی مرضی کی کثافت",
+                title_converter: "لمبائی کنورٹر", lbl_input_val: "ان پٹ ویلیو", lbl_from_unit: "سے (یونٹ)", lbl_to_unit: "تک (یونٹ)", lbl_result_meas: "نتیجہ", lbl_fab_profiles: "فیبریکیشن پروفائلز",
+                sh_plate: "پلیٹ / بلینک", sh_hollow: "کھوکھلا حصہ", sh_solid: "ٹھوس حصہ", sh_cone: "کون (Cone)", sh_pyramid: "اہرام (Pyramid)", sh_sq2rnd: "ہوپر", sh_miter: "مائٹر بینڈ", sh_dishend: "ڈش اینڈ", sh_ring: "فلینج / رنگ", sh_ismb: "ISMB", sh_ismc: "ISMC", sh_isa: "ISA اینگل",
+                lbl_prof_ref: "پروفائل کا حوالہ", btn_calc: "حساب کریں", lbl_current_mass: "موجودہ وزن", lbl_bom: "بل آف میٹریلز (BOM)", btn_clear: "سب صاف کریں", btn_print: "PDF محفوظ کریں", btn_wa: "WhatsApp", th_shape: "شکل", th_material: "مواد", th_qty: "مقدار", th_result: "کل وزن", lbl_total: "کل اسمبلی:", msg_empty_bom: "BOM خالی ہے۔ براہ کرم پہلے اشیاء شامل کریں۔",
+                about_title: "اس پروجیکٹ کے بارے میں", about_desc: "<p>یہ فیبریکیشن ٹول کٹ <strong>سایون ہاجرا</strong> نے تیار کی ہے۔</p><p class='mt-3 text-brand font-bold'>یہ فیبریکیشن کمیونٹی کی مدد کے لیے تیار کی گئی 100% مفت ایپلی کیشن ہے۔</p>", about_connect: "رابطہ کریں",
+                lbl_username: "آپ کا نام", lbl_theme: "ایپ تھیم", lbl_lang: "زبان", theme_system: "سسٹم", theme_light: "لائٹ", theme_dark: "ڈارک", btn_save_settings: "ترتیبات محفوظ کریں", msg_saved: "محفوظ ہو گیا!",
+                lbl_branding: "PDF اور ایکسپورٹ برانڈنگ", lbl_comp_name: "کمپنی کا نام", lbl_comp_addr: "پتہ / ذیلی عنوان", lbl_comp_contact: "رابطہ نمبر", desc_branding: "یہ تفصیلات آپ کے PDF اور WhatsApp پیغامات پر ظاہر ہوں گی۔",
+                f_len: "لمبائی (mm)", f_wid: "چوڑائی (mm)", f_thk: "موٹائی (mm)", f_qty: "مقدار", f_type_plate: "قسم", f_opt_rect: "مستطیل", f_opt_circ: "گول",
+                f_type_hollow: "قسم", f_opt_cyl_shell: "سلنڈریکل شیل", f_opt_sq_tube: "مربع ٹیوب", f_opt_rect_tube: "مستطیل ٹیوب", f_type_solid: "قسم", f_opt_sq_bar: "مربع بار", f_opt_rect_bar: "مستطیل بار", f_opt_rnd_bar: "گول بار",
+                f_type_cone: "کون کی قسم", f_opt_trunc: "کٹا ہوا کون", f_opt_full: "مکمل کون", f_type_pyramid: "اہرام کی قسم", f_opt_trunc_pyr: "کٹا ہوا اہرام", f_opt_full_pyr: "مکمل اہرام",
+                f_base_dim: "بیس کی لمبائی (A)", f_base_w: "بیس کی چوڑائی (B)", f_base_l: "بیس کی لمبائی (A)", f_top_dim: "اوپری پیمائش (B)", f_top_od: "اوپری گول OD",
+                f_od: "بیرونی قطر (OD)", f_id: "اندرونی قطر (ID)", f_dia: "قطر (mm)", f_side_a: "سائیڈ A", f_side_b: "سائیڈ B", f_d1: "اوپری OD (D1)", f_d2: "نچلا OD (D2)", f_base_od: "بیس OD", f_h: "اونچائی", f_sf: "سیدھا چہرہ (SF)", f_h_sec: "گہرائی (h)", f_w_fl: "فلینج کی چوڑائی (b)", f_tw: "ویب کی موٹائی (tw)", f_tf: "فلینج کی موٹائی (tf)", f_leg_a: "لیگ A", f_leg_b: "لیگ B", f_bend_ang: "بینڈ اینگل (°)", f_bend_rad: "ریڈیس (R)", f_pieces: "ٹکڑے (N)"
+            },
+            as: {
+                app_name_part1: "MetrizFab", app_name_part2: "Fabrication Assistant", app_version: "VERSION 7.0 PWA",
+                nav_home: "হোম", nav_units: "একক ৰূপান্তৰকাৰী", nav_fab: "ফেব্ৰিকেচন BOM", nav_settings: "ছেটিংছ", btn_back: "ডেশবৰ্ডলৈ উভতি যাওক", btn_back_profiles: "প্ৰোফাইললৈ উভতি যাওক",
+                nav_ref: "ষ্টীল ৰেফাৰেন্স", desc_ref: "NB পাইপ, ISA, ISMC আৰু ISMB ৰ মানক আকাৰ।", title_ref: "মানক ষ্টীল ৰেফাৰেন্স",
+                tab_nb: "NB পাইপ", tab_ismb: "ISMB বীম", tab_ismc: "ISMC চেনেল", tab_isa: "ISA এংগেল",
+                welcome_title: "স্বাগতম", welcome_name: "স্বাগতম {name}", welcome_sub: "আৰম্ভ কৰিবলৈ তলৰ পৰা এটা মডিউল বাছক।",
+                desc_fab: "প্লেট, পাইপ আৰু প্ৰোফাইলৰ ওজন হিচাপ কৰক।", desc_unit: "দৈৰ্ঘ্য দ্ৰুতভাৱে ৰূপান্তৰ কৰক।", desc_settings: "এপৰ থীম আৰু ভাষা সলনি কৰক।",
+                lbl_mat_preset: "উপাদান প্ৰিছেট", lbl_density: "ঘনত্ব (kg/m³)", mat_cs: "কাৰ্বন ষ্টীল (7850)", mat_ss: "ষ্টেইনলেছ ষ্টীল (8000)", mat_al: "এলুমিনিয়াম (2700)", mat_cu: "তাম (8960)", mat_custom: "কাষ্টম ঘনত্ব",
+                title_converter: "দৈৰ্ঘ্য ৰূপান্তৰকাৰী", lbl_input_val: "ইনপুট মান", lbl_from_unit: "পৰা (একক)", lbl_to_unit: "লৈ (একক)", lbl_result_meas: "ফলাফল পৰিমাপ", lbl_fab_profiles: "ফেব্ৰিকেচন প্ৰোফাইল",
+                sh_plate: "প্লেট / ব্লেংক", sh_hollow: "ফোঁপোলা", sh_solid: "গোটা", sh_cone: "শংকু (Cone)", sh_pyramid: "পিৰামিড (Pyramid)", sh_sq2rnd: "হপাৰ", sh_miter: "মাইটৰ বেণ্ড", sh_dishend: "ডিছ এণ্ড", sh_ring: "ফ্লেঞ্জ / ৰিং", sh_ismb: "ISMB", sh_ismc: "ISMC", sh_isa: "ISA",
+                lbl_prof_ref: "প্ৰোফাইল ৰেফাৰেন্স", btn_calc: "হিচাপ কৰক", lbl_current_mass: "বৰ্তমান ওজন", lbl_bom: "উপাদানৰ তালিকা (BOM)", btn_clear: "সকলো মচি পেলাওক", btn_print: "PDF চেভ", btn_wa: "WhatsApp", th_shape: "আকাৰ", th_material: "উপাদান", th_qty: "পৰিমাণ", th_result: "মুঠ ওজন", lbl_total: "মুঠ এছেম্বলি:", msg_empty_bom: "BOM খালী। অনুগ্ৰহ কৰি প্ৰথমতে সামগ্ৰী যোগ কৰক।",
+                about_title: "এই প্ৰকল্পৰ বিষয়ে", about_desc: "<p>এই ফেব্ৰিকেচন টুলকিটটো <strong>সায়ন হাজৰা</strong> দ্বাৰা বিকশিত কৰা হৈছে।</p><p class='mt-3 text-brand font-bold'>ফেব্ৰিকেচন সম্প্ৰদায়ক সমৰ্থন কৰিবলৈ এইটো ১০০% বিনামূলীয়া এপ্লিকেচন।</p>", about_connect: "সংযোগ কৰক",
+                lbl_username: "আপোনাৰ নাম", lbl_theme: "এপ থীম", lbl_lang: "ভাষা", theme_system: "চিষ্টেম", theme_light: "লাইট", theme_dark: "ডাৰ্ক", btn_save_settings: "ছেটিংছ চেভ কৰক", msg_saved: "চেভ কৰা হ'ল!",
+                lbl_branding: "PDF আৰু এক্সপোৰ্ট ব্ৰেণ্ডিং", lbl_comp_name: "কোম্পানীৰ নাম", lbl_comp_addr: "ঠিকনা / উপশিৰোনাম", lbl_comp_contact: "যোগাযোগৰ নম্বৰ", desc_branding: "এই বিৱৰণবোৰ আপোনাৰ PDF আৰু WhatsApp মেছেজত দেখুওৱা হ'ব।",
+                f_len: "দৈৰ্ঘ্য (mm)", f_wid: "প্ৰস্থ (mm)", f_thk: "ডাঠ (mm)", f_qty: "পৰিমাণ", f_type_plate: "প্ৰকাৰ", f_opt_rect: "আয়তাকাৰ", f_opt_circ: "গোলাকাৰ",
+                f_type_hollow: "প্ৰকাৰ", f_opt_cyl_shell: "চিলিণ্ড্ৰিকেল শ্বেল", f_opt_sq_tube: "স্কোৱাৰ টিউব", f_opt_rect_tube: "আয়তাকাৰ টিউব", f_type_solid: "প্ৰকাৰ", f_opt_sq_bar: "স্কোৱাৰ বাৰ", f_opt_rect_bar: "আয়তাকাৰ বাৰ", f_opt_rnd_bar: "ৰাউণ্ড বাৰ",
+                f_type_cone: "শংকু প্ৰকাৰ", f_opt_trunc: "কটা শংকু", f_opt_full: "সম্পূৰ্ণ শংকু", f_type_pyramid: "পিৰামিড প্ৰকাৰ", f_opt_trunc_pyr: "কটা পিৰামিড", f_opt_full_pyr: "সম্পূৰ্ণ পিৰামিড",
+                f_base_dim: "বেচ দৈৰ্ঘ্য (A)", f_top_dim: "ওপৰৰ পৰিমাপ (B)", f_base_l: "বেচ দৈৰ্ঘ্য (A)", f_base_w: "বেচ প্ৰস্থ (B)", f_top_od: "ওপৰৰ ৰাউণ্ড OD",
+                f_od: "বাহিৰৰ ব্যাস (OD)", f_id: "ভিতৰৰ ব্যাস (ID)", f_dia: "ব্যাস (mm)", f_side_a: "কাষ A", f_side_b: "কাষ B", f_d1: "ওপৰৰ OD (D1)", f_d2: "তলৰ OD (D2)", f_base_od: "বেচ OD", f_h: "উচ্চতা (mm)", f_sf: "ষ্ট্ৰেইট ফেচ (SF)", f_h_sec: "গভীৰতা (h)", f_w_fl: "ফ্লেঞ্জ প্ৰস্থ (b)", f_tw: "ৱেব ডাঠ (tw)", f_tf: "ফ্লেঞ্জ ডাঠ (tf)", f_leg_a: "লেগ A", f_leg_b: "লেগ B", f_bend_ang: "বেণ্ড এংগেল (°)", f_bend_rad: "চেণ্টাৰলাইন ৰেডিয়াছ (R)", f_pieces: "মুঠ টুকুৰা (N)"
+            }
+        };
+
+        // Inject Dishend, Pyramid, Cheat Sheet & Hole Keys dynamically
+        const dishendTranslations = {
+            en: { f_dish_type: "Dishend Type", f_tori: "Torispherical", f_ellip: "Ellipsoidal", f_hemi: "Hemispherical", f_blank_dia: "Dish Blank Dia (mm)" },
+            bn: { f_dish_type: "ডিশএন্ডের ধরন", f_tori: "টোরিস্ফেরিক্যাল", f_ellip: "উপবৃত্তাকার (Ellipsoidal)", f_hemi: "অর্ধগোলাকার (Hemispherical)", f_blank_dia: "ডিশ ব্ল্যাঙ্ক ব্যাস (mm)" },
+            hi: { f_dish_type: "डिशएंड प्रकार", f_tori: "टोरिस्फेरिकल", f_ellip: "एलिप्सोइडल", f_hemi: "हेमिस्फेरिकल", f_blank_dia: "डिश ब्लैंक व्यास (mm)" }
+        };
+        const pyramidTranslations = {
+            en: { f_base_l: "Base Length (mm)", f_base_w: "Base Width (mm)", f_top_l: "Top Length (mm)", f_top_w: "Top Width (mm)" },
+            bn: { f_base_l: "বেস দৈর্ঘ্য (mm)", f_base_w: "বেস প্রস্থ (mm)", f_top_l: "শীর্ষ দৈর্ঘ্য (mm)", f_top_w: "শীর্ষ প্রস্থ (mm)" },
+            hi: { f_base_l: "बेस लंबाई (mm)", f_base_w: "बेस चौड़ाई (mm)", f_top_l: "शीर्ष लंबाई (mm)", f_top_w: "शीर्ष चौड़ाई (mm)" },
+            ta: { f_base_l: "அடிப்படை நீளம் (mm)", f_base_w: "அடிப்படை அகலம் (mm)", f_top_l: "மேல் நீளம் (mm)", f_top_w: "மேல் அகலம் (mm)" },
+            ml: { f_base_l: "ബേസ് നീളം (mm)", f_base_w: "ബേസ് വീതി (mm)", f_top_l: "മുകളിലെ നീളം (mm)", f_top_w: "മുകളിലെ വീതി (mm)" },
+            te: { f_base_l: "బేస్ పొడవు (mm)", f_base_w: "బేస్ వెడల్పు (mm)", f_top_l: "పై పొడవు (mm)", f_top_w: "పై వెడల్పు (mm)" },
+            or: { f_base_l: "ବେସ୍ ଲମ୍ବ (mm)", f_base_w: "ବେସ୍ ପ୍ରସ୍ଥ (mm)", f_top_l: "ଉପର ଲମ୍ବ (mm)", f_top_w: "ଉପର ପ୍ରସ୍ଥ (mm)" },
+            pa: { f_base_l: "ਬੇਸ ਲੰਬਾਈ (mm)", f_base_w: "ਬੇਸ ਚੌੜਾਈ (mm)", f_top_l: "ਉੱਪਰਲੀ ਲੰਬਾਈ (mm)", f_top_w: "ਉੱਪਰਲੀ ਚੌੜਾਈ (mm)" },
+            ur: { f_base_l: "بیس کی لمبائی (mm)", f_base_w: "بیس کی چوڑائی (mm)", f_top_l: "اوپری لمبائی (mm)", f_top_w: "اوپری چوڑائی (mm)" },
+            as: { f_base_l: "বেচ দৈৰ্ঘ্য (mm)", f_base_w: "বেচ প্ৰস্থ (mm)", f_top_l: "ওপৰৰ দৈৰ্ঘ্য (mm)", f_top_w: "ওপৰৰ প্ৰস্থ (mm)" }
+        };
+        const cheatTranslations = {
+            en: { title_cheat: "Fraction to Suto / mm Cheat Sheet", th_frac: "Fraction (\")", th_suto: "Suto (Soot)", th_mm: "Millimeters (mm)" },
+            bn: { title_cheat: "ভগ্নাংশ থেকে সুতো চার্ট", th_frac: "ভগ্নাংশ (\")", th_suto: "সুতো (Soot)", th_mm: "মিলিমিটার (mm)" },
+            hi: { title_cheat: "अंश से सूत चार्ट", th_frac: "अंश (\")", th_suto: "सूत (Soot)", th_mm: "मिलीमीटर (mm)" }
+        };
+        const holeTranslations = {
+            en: { f_hole_dia: "Hole Dia (mm)", f_no_holes: "No. of Holes" },
+            bn: { f_hole_dia: "ছিদ্রের ব্যাস (mm)", f_no_holes: "ছিদ্রের সংখ্যা" },
+            hi: { f_hole_dia: "छेद का व्यास (mm)", f_no_holes: "छेदों की संख्या" },
+            ta: { f_hole_dia: "துளை விட்டம் (mm)", f_no_holes: "துளைகளின் எண்ணிக்கை" },
+            ml: { f_hole_dia: "ദ്വാരത്തിന്റെ വ്യാസം (mm)", f_no_holes: "ദ്വാരങ്ങളുടെ എണ്ണം" },
+            te: { f_hole_dia: "రంధ్రం వ్యాసం (mm)", f_no_holes: "రంధ్రాల సంఖ్య" },
+            or: { f_hole_dia: "କଣା ବ୍ୟାସ (mm)", f_no_holes: "କଣା ସଂଖ୍ୟା" },
+            pa: { f_hole_dia: "ਛੇਕ ਦਾ ਵਿਆਸ (mm)", f_no_holes: "ਛੇਕ ਦੀ ਸੰਖਿਆ" },
+            ur: { f_hole_dia: "سوراخ کا قطر (mm)", f_no_holes: "سوراخوں کی تعداد" },
+            as: { f_hole_dia: "বিন্ধাৰ ব্যাস (mm)", f_no_holes: "বিন্ধাৰ সংখ্যা" }
+        };
+        
+        Object.keys(dict).forEach(lang => {
+            Object.assign(dict[lang], dishendTranslations[lang] || dishendTranslations['en'], pyramidTranslations[lang] || pyramidTranslations['en'], cheatTranslations[lang] || cheatTranslations['en'], holeTranslations[lang] || holeTranslations['en']);
+        });
+
+        let currentLang = 'en';
+        
+        function changeLanguage() {
+            const prefLangEl = document.getElementById('prefLang');
+            if(prefLangEl) currentLang = prefLangEl.value;
+            else currentLang = localStorage.getItem('salap_lang') || 'en';
+            
+            if(currentLang === 'ur') document.documentElement.setAttribute('dir', 'rtl');
+            else document.documentElement.setAttribute('dir', 'ltr');
+            
+            document.documentElement.lang = currentLang;
+            
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (dict[currentLang][key]) el.innerHTML = dict[currentLang][key];
+            });
+            
+            const lblTotal = document.getElementById('lbl_total');
+            if(lblTotal) lblTotal.innerHTML = dict[currentLang]['lbl_total'];
+            
+            updateGreeting();
+            
+            const shapeTitleEl = document.getElementById('shapeTitle');
+            if (shapeTitleEl && activeShape) {
+                shapeTitleEl.innerHTML = t('sh_' + activeShape);
+            }
+        }
+
+        function t(key) { return dict[currentLang][key] || key; }
+
+        function loadPreferencesIntoForm() {
+            const nameEl = document.getElementById('prefName');
+            const themeEl = document.getElementById('prefTheme');
+            const langEl = document.getElementById('prefLang');
+            const compNameEl = document.getElementById('prefCompName');
+            const compAddrEl = document.getElementById('prefCompAddr');
+            const compContactEl = document.getElementById('prefCompContact');
+            
+            if(nameEl) nameEl.value = localStorage.getItem('salap_user') || '';
+            if(themeEl) themeEl.value = localStorage.getItem('salap_theme_pref') || 'system';
+            if(langEl) langEl.value = localStorage.getItem('salap_lang') || 'en';
+            
+            if(compNameEl) compNameEl.value = localStorage.getItem('salap_comp_name') || '';
+            if(compAddrEl) compAddrEl.value = localStorage.getItem('salap_comp_addr') || '';
+            if(compContactEl) compContactEl.value = localStorage.getItem('salap_comp_contact') || '';
+        }
+
+        function savePreferences() {
+            const nameEl = document.getElementById('prefName');
+            const themeEl = document.getElementById('prefTheme');
+            const langEl = document.getElementById('prefLang');
+            const compNameEl = document.getElementById('prefCompName');
+            const compAddrEl = document.getElementById('prefCompAddr');
+            const compContactEl = document.getElementById('prefCompContact');
+            
+            if(nameEl) localStorage.setItem('salap_user', nameEl.value);
+            if(themeEl) localStorage.setItem('salap_theme_pref', themeEl.value);
+            if(langEl) localStorage.setItem('salap_lang', langEl.value);
+            
+            if(compNameEl) localStorage.setItem('salap_comp_name', compNameEl.value);
+            if(compAddrEl) localStorage.setItem('salap_comp_addr', compAddrEl.value);
+            if(compContactEl) localStorage.setItem('salap_comp_contact', compContactEl.value);
+            
+            if (langEl) currentLang = langEl.value;
+            
+            applyThemeLogic();
+            changeLanguage();
+            
+            const fb = document.getElementById('saveFeedback');
+            if(fb) {
+                fb.classList.remove('opacity-0');
+                setTimeout(() => fb.classList.add('opacity-0'), 3000);
+            }
+        }
+        
+        function updateGreeting() {
+            const name = localStorage.getItem('salap_user') || '';
+            const titleEl = document.getElementById('welcomeTitle');
+            if(titleEl) {
+                if(name.trim().length > 0) {
+                    const firstName = name.trim().split(' ')[0];
+                    titleEl.innerHTML = t('welcome_name').replace('{name}', firstName);
+                } else {
+                    titleEl.innerHTML = t('welcome_title');
+                }
+            }
+        }
+        
+        function applyThemeLogic() {
+            const pref = localStorage.getItem('salap_theme_pref') || 'system';
+            const themeEl = document.getElementById('prefTheme');
+            if(themeEl) themeEl.value = pref;
+            
+            let isDark = false;
+            if(pref === 'dark') isDark = true;
+            else if(pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) isDark = true;
+            
+            if(isDark) document.documentElement.classList.add('dark');
+            else document.documentElement.classList.remove('dark');
+        }
+
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+            if(localStorage.getItem('salap_theme_pref') === 'system') applyThemeLogic();
+        });
+
+        function updateDensity() {
+            const sel = document.getElementById('materialSelect');
+            const inp = document.getElementById('globalDensity');
+            if(sel.value !== 'custom') { inp.value = sel.value; inp.readOnly = true; } 
+            else { inp.readOnly = false; inp.focus(); }
+        }
+
+        function showProfileSelector() {
+            document.getElementById('weight-calculator').classList.add('hidden');
+            document.getElementById('weight-header-prof').classList.add('hidden');
+            
+            const selView = document.getElementById('weight-profile-selector');
+            selView.classList.remove('hidden');
+            selView.classList.remove('animate-tab');
+            void selView.offsetWidth;
+            selView.classList.add('animate-tab');
+            
+            document.getElementById('weight-header-dash').classList.remove('hidden');
+        }
+
+        function switchMainTab(tab) {
+            if(tab === 'settings') {
+                loadPreferencesIntoForm();
+            }
+
+            const sections = ['home', 'units', 'weight', 'settings', 'reference'];
+            sections.forEach(s => {
+                const el = document.getElementById(`section-${s}`);
+                if(el) {
+                    if(s === tab) {
+                        el.classList.remove('hidden');
+                        el.classList.remove('animate-tab');
+                        void el.offsetWidth; 
+                        el.classList.add('animate-tab');
+                    } else {
+                        el.classList.add('hidden');
+                    }
+                }
+            });
+            
+            document.querySelectorAll('[data-nav]').forEach(b => {
+                if (b.getAttribute('data-nav') === tab) b.setAttribute('aria-current', 'page');
+                else b.removeAttribute('aria-current');
+            });
+            window.scrollTo(0, 0);
+
+            const preSec = document.getElementById('material-preset-section');
+            if(preSec) preSec.classList.toggle('hidden', tab !== 'weight');
+            
+            if(tab === 'weight') showProfileSelector();
+            if(tab === 'reference') switchRefTab('nb');
+        }
+        
+        function switchRefTab(tab) {
+            ['nb', 'ismb', 'ismc', 'isa'].forEach(t => {
+                const el = document.getElementById(`ref-${t}`);
+                if(t === tab) {
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+            
+            document.querySelectorAll('[data-reftab]').forEach(b => {
+                b.setAttribute('aria-selected', b.getAttribute('data-reftab') === tab ? 'true' : 'false');
+            });
+
+            const selectEl = document.getElementById('refDropdown');
+            if (selectEl && selectEl.value !== tab) {
+                selectEl.value = tab;
+            }
+        }
+
+        const factors = { mm: 1, cm: 10, m: 1000, in: 25.4, ft: 304.8 };
+        function convert() {
+            const val = parseFloat(document.getElementById('uInput').value) || 0;
+            const res = (val * factors[document.getElementById('uFrom').value]) / factors[document.getElementById('uTo').value];
+            document.getElementById('uOutput').innerText = res.toLocaleString(undefined, {maximumFractionDigits: 4});
+        }
+        
+        function generateCheatSheet() {
+            const tbody = document.getElementById('cheatSheetBody');
+            if(!tbody) return;
+            let html = '';
+            for(let i=1; i<=64; i++) {
+                let num = i;
+                let den = 64;
+                while(num % 2 === 0 && den > 2) {
+                    num /= 2;
+                    den /= 2;
+                }
+                const fraction = `${num}/${den}"`;
+                
+                let suto = (i / 8).toString();
+                
+                const mm = (i / 64 * 25.4).toFixed(3);
+                
+                html += `<tr class="hover:bg-slate-100/50 dark:hover:bg-slate-700/50 transition-colors">
+                    <td class="font-bold border-b border-slate-200 dark:border-slate-700 px-4 py-2">${i === 64 ? '1"' : fraction}</td>
+                    <td class="border-b border-slate-200 dark:border-slate-700 px-4 py-2 text-slate-600 dark:text-slate-400 font-bold">${suto}</td>
+                    <td class="font-mono font-bold text-brand border-b border-slate-200 dark:border-slate-700 px-4 py-2">${mm}</td>
+                </tr>`;
+            }
+            tbody.innerHTML = html;
+        }
+
+        function getVal(id) { const v = document.getElementById(id)?.value; return v ? parseFloat(v) : null; }
+        
+        function hideError(boxId, gridId) {
+            const b = document.getElementById(boxId);
+            if(b) b.classList.add('hidden');
+            document.querySelectorAll(`#${gridId} input`).forEach(inp => inp.classList.remove('error-border'));
+        }
+        function showError(msg, errorElementIds, boxId, gridId) {
+            const box = document.getElementById(boxId);
+            if(box) {
+                box.innerHTML = `⚠️ ${msg}`;
+                box.classList.remove('hidden');
+            }
+            document.querySelectorAll(`#${gridId} input`).forEach(inp => inp.classList.remove('error-border'));
+            errorElementIds.forEach(id => { const el = document.getElementById(id); if(el) el.classList.add('error-border'); });
+        }
+
+        let totalAssemblyWeight = 0;
+        let activeShape = 'plate';
+        let currentDishType = 'tori';
+
+        function setDishType(type) {
+            currentDishType = type;
+            const btns = ['tori', 'ellip', 'hemi'];
+            btns.forEach(b => {
+                const el = document.getElementById('dt_' + b);
+                if(el) {
+                    if(b === type) {
+                        el.className = 'flex-1 py-2 px-1 text-xs font-semibold rounded-md bg-white dark:bg-slate-600 shadow text-brand dark:text-white transition-all';
+                    } else {
+                        el.className = 'flex-1 py-2 px-1 text-xs font-semibold rounded-md text-slate-500 hover:text-slate-700 dark:text-slate-400 transition-all cursor-pointer';
+                    }
+                }
+            });
+            updateDishBlank();
+        }
+
+        function updateDishBlank() {
+            if(activeShape !== 'dishend') return;
+            const OD = parseFloat(document.getElementById('inp_OD')?.value) || 0;
+            const SF = parseFloat(document.getElementById('inp_SF')?.value) || 0;
+            let blankDia = 0;
+
+            if (OD > 0) {
+                if (currentDishType === 'tori') {
+                    blankDia = (1.12 * OD) + (2 * SF);
+                } else if (currentDishType === 'ellip') {
+                    blankDia = (1.16 * OD) + (2 * SF); 
+                } else if (currentDishType === 'hemi') {
+                    blankDia = (1.57 * OD) + (2 * SF); 
+                }
+            }
+            
+            const blankInp = document.getElementById('inp_BlankDia');
+            if (blankInp) {
+                if (OD > 0) {
+                    blankInp.value = Math.ceil(blankDia);
+                } else {
+                    blankInp.value = '';
+                }
+            }
+        }
+
+        function togglePlateInputs() {
+            const type = document.getElementById('inp_plate_type').value;
+            document.getElementById('wrap_L').style.display = type === 'rect' ? 'flex' : 'none';
+            document.getElementById('wrap_W').style.display = type === 'rect' ? 'flex' : 'none';
+            document.getElementById('wrap_OD').style.display = type === 'circle' ? 'flex' : 'none';
+            document.getElementById('diagramBox').innerHTML = `<img src="${type === 'rect' ? 'plate-ref.jpg' : 'circle-ref.jpg'}" class="max-w-full max-h-full object-contain mix-blend-multiply dark:mix-blend-lighten">`;
+        }
+
+        function toggleHollowInputs() {
+            const type = document.getElementById('inp_hollow_type').value;
+            document.getElementById('wrap_hollow_OD').style.display = type === 'cyl' ? 'flex' : 'none';
+            document.getElementById('wrap_hollow_A').style.display = type !== 'cyl' ? 'flex' : 'none';
+            document.getElementById('wrap_hollow_B').style.display = type === 'rect' ? 'flex' : 'none';
+            
+            let imgName = 'shell-ref.jpg';
+            if(type === 'sq') imgName = 'sq_tube-ref.jpg';
+            if(type === 'rect') imgName = 'rect_tube-ref.jpg';
+            document.getElementById('diagramBox').innerHTML = `<img src="${imgName}" class="max-w-full max-h-full object-contain mix-blend-multiply dark:mix-blend-lighten">`;
+        }
+
+        function toggleSolidInputs() {
+            const type = document.getElementById('inp_solid_type').value;
+            document.getElementById('wrap_solid_OD').style.display = type === 'rnd' ? 'flex' : 'none';
+            document.getElementById('wrap_solid_A').style.display = type !== 'rnd' ? 'flex' : 'none';
+            document.getElementById('wrap_solid_B').style.display = type === 'rect' ? 'flex' : 'none';
+            
+            let imgName = 'sq_bar-ref.jpg';
+            if(type === 'rect') imgName = 'rect_bar-ref.jpg';
+            if(type === 'rnd') imgName = 'rnd_bar-ref.jpg';
+            document.getElementById('diagramBox').innerHTML = `<img src="${imgName}" class="max-w-full max-h-full object-contain mix-blend-multiply dark:mix-blend-lighten">`;
+        }
+        
+        function toggleConeInputs() {
+            const type = document.getElementById('inp_cone_type').value;
+            document.getElementById('wrap_D2').style.display = type === 'truncated' ? 'flex' : 'none';
+            document.getElementById('lbl_D1').innerText = type === 'truncated' ? t('f_d1') : t('f_base_od');
+            document.getElementById('diagramBox').innerHTML = `<img src="${type === 'truncated' ? 'frustum-ref.jpg' : 'roof_cone-ref.jpg'}" class="max-w-full max-h-full object-contain mix-blend-multiply dark:mix-blend-lighten">`;
+        }
+
+        function togglePyramidInputs() {
+            const type = document.getElementById('inp_pyramid_type').value;
+            document.getElementById('wrap_pyr_L2').style.display = type === 'truncated' ? 'flex' : 'none';
+            document.getElementById('wrap_pyr_W2').style.display = type === 'truncated' ? 'flex' : 'none';
+            document.getElementById('diagramBox').innerHTML = `<img src="${type === 'truncated' ? 'trunc_pyr-ref.jpg' : 'full_pyr-ref.jpg'}" class="max-w-full max-h-full object-contain mix-blend-multiply dark:mix-blend-lighten">`;
+        }
+
+        function loadShape(shape) {
+            activeShape = shape;
+            
+            document.getElementById('weight-profile-selector').classList.add('hidden');
+            document.getElementById('weight-header-dash').classList.add('hidden');
+            
+            const calcView = document.getElementById('weight-calculator');
+            calcView.classList.remove('hidden');
+            calcView.classList.remove('animate-tab');
+            void calcView.offsetWidth; 
+            calcView.classList.add('animate-tab');
+            
+            document.getElementById('weight-header-prof').classList.remove('hidden');
+
+            const shapeTitleEl = document.getElementById('shapeTitle');
+            if (shapeTitleEl) {
+                shapeTitleEl.setAttribute('data-i18n', 'sh_' + shape);
+                shapeTitleEl.innerHTML = t('sh_' + shape);
+            }
+
+            const grid = document.getElementById('inputGrid');
+            hideError('errorBox', 'inputGrid');
+            
+            document.querySelectorAll('.shape-item').forEach(btn => {
+                btn.classList.remove('shape-btn-active');
+                if(btn.getAttribute('onclick').includes(`('${shape}')`)) btn.classList.add('shape-btn-active');
+            });
+
+            if (!['plate', 'cone', 'pyramid', 'sq2rnd', 'hollow', 'solid'].includes(shape)) {
+                document.getElementById('diagramBox').innerHTML = `<img src="${shape}-ref.jpg" class="max-w-full max-h-full object-contain mix-blend-multiply dark:mix-blend-lighten">`;
+            }
+
+            let html = '';
+            const L = `<div class="input-group"><label>${t('f_len')}</label><input type="number" id="inp_L" min="0"></div>`;
+            const Qty = `<div class="input-group"><label>${t('f_qty')}</label><input type="number" id="inp_Qty" value="1" min="1"></div>`;
+
+            if(shape === 'plate') {
+                html = `<div class="input-group col-span-2 sm:col-span-full"><label>${t('f_type_plate')}</label><select id="inp_plate_type" onchange="togglePlateInputs()"><option value="rect">${t('f_opt_rect')}</option><option value="circle">${t('f_opt_circ')}</option></select></div><div class="input-group"><label>${t('f_thk')}</label><input type="number" id="inp_T" min="0"></div><div id="wrap_L" class="input-group"><label>${t('f_len')}</label><input type="number" id="inp_L" min="0"></div><div id="wrap_W" class="input-group"><label>${t('f_wid')}</label><input type="number" id="inp_W" min="0"></div><div id="wrap_OD" class="input-group" style="display:none;"><label>${t('f_dia')}</label><input type="number" id="inp_OD" min="0"></div>` + Qty;
+                setTimeout(togglePlateInputs, 10);
+            } 
+            else if(shape === 'hollow') {
+                html = `<div class="input-group col-span-2 sm:col-span-full"><label>${t('f_type_hollow')}</label><select id="inp_hollow_type" onchange="toggleHollowInputs()"><option value="cyl">${t('f_opt_cyl_shell')}</option><option value="sq">${t('f_opt_sq_tube')}</option><option value="rect">${t('f_opt_rect_tube')}</option></select></div><div id="wrap_hollow_OD" class="input-group"><label>${t('f_od')}</label><input type="number" id="inp_hollow_OD" min="0"></div><div id="wrap_hollow_A" class="input-group" style="display:none;"><label>${t('f_side_a')}</label><input type="number" id="inp_hollow_A" min="0"></div><div id="wrap_hollow_B" class="input-group" style="display:none;"><label>${t('f_side_b')}</label><input type="number" id="inp_hollow_B" min="0"></div><div class="input-group"><label>${t('f_thk')}</label><input type="number" id="inp_T" min="0"></div><div class="input-group"><label>${t('f_len')}</label><input type="number" id="inp_L" min="0"></div>` + Qty;
+                setTimeout(toggleHollowInputs, 10);
+            }
+            else if(shape === 'solid') {
+                html = `<div class="input-group col-span-2 sm:col-span-full"><label>${t('f_type_solid')}</label><select id="inp_solid_type" onchange="toggleSolidInputs()"><option value="sq">${t('f_opt_sq_bar')}</option><option value="rect">${t('f_opt_rect_bar')}</option><option value="rnd">${t('f_opt_rnd_bar')}</option></select></div><div id="wrap_solid_OD" class="input-group" style="display:none;"><label>${t('f_dia')}</label><input type="number" id="inp_solid_OD" min="0"></div><div id="wrap_solid_A" class="input-group"><label>${t('f_side_a')}</label><input type="number" id="inp_solid_A" min="0"></div><div id="wrap_solid_B" class="input-group" style="display:none;"><label>${t('f_side_b')}</label><input type="number" id="inp_solid_B" min="0"></div><div class="input-group"><label>${t('f_len')}</label><input type="number" id="inp_L" min="0"></div>` + Qty;
+                setTimeout(toggleSolidInputs, 10);
+            }
+            else if(shape === 'cone') {
+                html = `<div class="input-group col-span-2 sm:col-span-full"><label>${t('f_type_cone')}</label><select id="inp_cone_type" onchange="toggleConeInputs()"><option value="truncated">${t('f_opt_trunc')}</option><option value="full">${t('f_opt_full')}</option></select></div><div class="input-group"><label id="lbl_D1">${t('f_d1')}</label><input type="number" id="inp_D1" min="0"></div><div id="wrap_D2" class="input-group"><label>${t('f_d2')}</label><input type="number" id="inp_D2" min="0"></div><div class="input-group"><label>${t('f_h')}</label><input type="number" id="inp_H" min="0"></div><div class="input-group"><label>${t('f_thk')}</label><input type="number" id="inp_T" min="0"></div>` + Qty;
+                setTimeout(toggleConeInputs, 10);
+            }
+            else if(shape === 'pyramid') {
+                html = `<div class="input-group col-span-2 sm:col-span-full"><label>${t('f_type_pyramid')}</label><select id="inp_pyramid_type" onchange="togglePyramidInputs()"><option value="truncated">${t('f_opt_trunc_pyr')}</option><option value="full">${t('f_opt_full_pyr')}</option></select></div><div class="input-group"><label>${t('f_base_l')}</label><input type="number" id="inp_pyr_L1" min="0"></div><div class="input-group"><label>${t('f_base_w')}</label><input type="number" id="inp_pyr_W1" min="0"></div><div id="wrap_pyr_L2" class="input-group"><label>${t('f_top_l')}</label><input type="number" id="inp_pyr_L2" min="0"></div><div id="wrap_pyr_W2" class="input-group"><label>${t('f_top_w')}</label><input type="number" id="inp_pyr_W2" min="0"></div><div class="input-group"><label>${t('f_h')}</label><input type="number" id="inp_H" min="0"></div><div class="input-group"><label>${t('f_thk')}</label><input type="number" id="inp_T" min="0"></div>` + Qty;
+                setTimeout(togglePyramidInputs, 10);
+            }
+            else if(shape === 'sq2rnd') {
+                html = `<div class="input-group"><label>${t('f_base_l')}</label><input type="number" id="inp_A" min="0"></div><div class="input-group"><label>${t('f_base_w')}</label><input type="number" id="inp_B" min="0"></div><div class="input-group"><label>${t('f_top_od')}</label><input type="number" id="inp_D" min="0"></div><div class="input-group"><label>${t('f_h')}</label><input type="number" id="inp_H" min="0"></div><div class="input-group col-span-2 sm:col-span-1"><label>${t('f_thk')}</label><input type="number" id="inp_T" min="0"></div>` + Qty;
+                document.getElementById('diagramBox').innerHTML = `<img src="sq2rnd-ref.jpg" class="max-w-full max-h-full object-contain mix-blend-multiply dark:mix-blend-lighten">`;
+            }
+            else if(shape === 'miter') {
+                html = `<div class="input-group"><label>${t('f_od')}</label><input type="number" id="inp_OD" min="0"></div><div class="input-group"><label>${t('f_thk')}</label><input type="number" id="inp_T" min="0"></div><div class="input-group"><label>${t('f_bend_rad')}</label><input type="number" id="inp_R" min="0"></div><div class="input-group"><label>${t('f_bend_ang')}</label><input type="number" id="inp_Ang" min="0"></div><div class="input-group col-span-2 sm:col-span-1"><label>${t('f_pieces')}</label><input type="number" id="inp_P" min="2"></div>` + Qty;
+            }
+            else if(shape === 'ring') { 
+                html = `<div class="input-group"><label>${t('f_od')}</label><input type="number" id="inp_OD" min="0"></div>
+                        <div class="input-group"><label>${t('f_id')}</label><input type="number" id="inp_ID" min="0"></div>
+                        <div class="input-group"><label>${t('f_thk')}</label><input type="number" id="inp_T" min="0"></div>
+                        <div class="input-group"><label>${t('f_hole_dia')}</label><input type="number" id="inp_HoleDia" min="0" placeholder="Optional"></div>
+                        <div class="input-group"><label>${t('f_no_holes')}</label><input type="number" id="inp_HoleCount" min="0" placeholder="Optional"></div>` + Qty; 
+            }
+            else if(shape === 'dishend') { 
+                html = `<div class="input-group"><label>${t('f_od')}</label><input type="number" id="inp_OD" min="0" oninput="updateDishBlank()"></div><div class="input-group"><label>${t('f_sf')}</label><input type="number" id="inp_SF" value="25" min="0" oninput="updateDishBlank()"></div><div class="input-group"><label>${t('f_thk')}</label><input type="number" id="inp_T" min="0"></div><div class="input-group col-span-2 sm:col-span-full"><label>${t('f_dish_type')}</label><div class="flex gap-1 bg-slate-200/60 dark:bg-slate-800/60 p-1 rounded-lg"><button id="dt_tori" class="flex-1 py-2 px-1 text-xs font-semibold rounded-md bg-white dark:bg-slate-600 shadow text-brand dark:text-white transition-all" onclick="setDishType('tori')">${t('f_tori')}</button><button id="dt_ellip" class="flex-1 py-2 px-1 text-xs font-semibold rounded-md text-slate-500 hover:text-slate-700 dark:text-slate-400 transition-all cursor-pointer" onclick="setDishType('ellip')">${t('f_ellip')}</button><button id="dt_hemi" class="flex-1 py-2 px-1 text-xs font-semibold rounded-md text-slate-500 hover:text-slate-700 dark:text-slate-400 transition-all cursor-pointer" onclick="setDishType('hemi')">${t('f_hemi')}</button></div></div><div class="input-group col-span-2 sm:col-span-full"><label>${t('f_blank_dia')}</label><input type="number" id="inp_BlankDia" min="0" class="bg-brand/10 font-semibold text-brand border-brand/40"></div>` + Qty; 
+                currentDishType = 'tori';
+            }
+            else if(['ismb','ismc'].includes(shape)) { html = `<div class="input-group"><label>${t('f_h_sec')}</label><input type="number" id="inp_H" min="0"></div><div class="input-group"><label>${t('f_w_fl')}</label><input type="number" id="inp_W" min="0"></div><div class="input-group"><label>${t('f_tw')}</label><input type="number" id="inp_tw" min="0"></div><div class="input-group"><label>${t('f_tf')}</label><input type="number" id="inp_tf" min="0"></div>` + L + Qty; }
+            else if(shape === 'isa') { html = `<div class="input-group"><label>${t('f_leg_a')}</label><input type="number" id="inp_H" min="0"></div><div class="input-group"><label>${t('f_leg_b')}</label><input type="number" id="inp_W" min="0"></div><div class="input-group"><label>${t('f_thk')}</label><input type="number" id="inp_T" min="0"></div>` + L + Qty; }
+            
+            grid.innerHTML = html;
+        }
+
+        function calcWeight() {
+            hideError('errorBox', 'inputGrid');
+            const density = parseFloat(document.getElementById('globalDensity').value) || 0;
+            if (density <= 0) return showError("Density must be > 0.", ['globalDensity'], 'errorBox', 'inputGrid');
+
+            const qty = getVal('inp_Qty') || 1;
+            let volume = 0; let name = activeShape;
+
+            if(activeShape === 'plate') {
+                const T = getVal('inp_T');
+                if (document.getElementById('inp_plate_type').value === 'rect') {
+                    const L = getVal('inp_L'), W = getVal('inp_W');
+                    if (!L || !W || !T) return showError("Fields missing.", ['inp_L','inp_W','inp_T'], 'errorBox', 'inputGrid');
+                    volume = L * W * T; name = "Rectangular Plate";
+                } else {
+                    const OD = getVal('inp_OD');
+                    if (!OD || !T) return showError("Fields missing.", ['inp_OD','inp_T'], 'errorBox', 'inputGrid');
+                    volume = (Math.PI / 4) * Math.pow(OD, 2) * T; name = "Circular Blank";
+                }
+            } 
+            else if(activeShape === 'hollow') {
+                const type = document.getElementById('inp_hollow_type').value;
+                const T = getVal('inp_T'), L = getVal('inp_L');
+                if (type === 'cyl') {
+                    const OD = getVal('inp_hollow_OD');
+                    if (!OD || !T || !L) return showError("Fields missing.", ['inp_hollow_OD','inp_T','inp_L'], 'errorBox', 'inputGrid');
+                    volume = Math.PI * (Math.pow(OD/2, 2) - Math.pow((OD - 2*T)/2, 2)) * L;
+                    name = "Cylindrical Shell";
+                } else if (type === 'sq') {
+                    const A = getVal('inp_hollow_A');
+                    if (!A || !T || !L) return showError("Fields missing.", ['inp_hollow_A','inp_T','inp_L'], 'errorBox', 'inputGrid');
+                    volume = (Math.pow(A, 2) - Math.pow(A - 2*T, 2)) * L;
+                    name = "Square Tube";
+                } else if (type === 'rect') {
+                    const A = getVal('inp_hollow_A'), B = getVal('inp_hollow_B');
+                    if (!A || !B || !T || !L) return showError("Fields missing.", ['inp_hollow_A','inp_hollow_B','inp_T','inp_L'], 'errorBox', 'inputGrid');
+                    volume = ((A * B) - ((A - 2*T) * (B - 2*T))) * L;
+                    name = "Rectangular Tube";
+                }
+            }
+            else if(activeShape === 'solid') {
+                const type = document.getElementById('inp_solid_type').value;
+                const L = getVal('inp_L');
+                if (type === 'sq') {
+                    const A = getVal('inp_solid_A');
+                    if (!A || !L) return showError("Fields missing.", ['inp_solid_A','inp_L'], 'errorBox', 'inputGrid');
+                    volume = Math.pow(A, 2) * L;
+                    name = "Square Bar";
+                } else if (type === 'rect') {
+                    const A = getVal('inp_solid_A'), B = getVal('inp_solid_B');
+                    if (!A || !B || !L) return showError("Fields missing.", ['inp_solid_A','inp_solid_B','inp_L'], 'errorBox', 'inputGrid');
+                    volume = A * B * L;
+                    name = "Rectangular Bar";
+                } else if (type === 'rnd') {
+                    const OD = getVal('inp_solid_OD');
+                    if (!OD || !L) return showError("Fields missing.", ['inp_solid_OD','inp_L'], 'errorBox', 'inputGrid');
+                    volume = Math.PI * Math.pow(OD/2, 2) * L;
+                    name = "Round Bar";
+                }
+            }
+            else if(activeShape === 'cone') {
+                const D1 = getVal('inp_D1'), H = getVal('inp_H'), T = getVal('inp_T');
+                if (document.getElementById('inp_cone_type').value === 'truncated') {
+                    const D2 = getVal('inp_D2');
+                    if (D1===null || D2===null || !H || !T) return showError("Fields missing.", ['inp_D1','inp_D2','inp_H','inp_T'], 'errorBox', 'inputGrid');
+                    const meanD1 = D1 > T ? D1 - T : D1;
+                    const meanD2 = D2 > T ? D2 - T : D2;
+                    volume = Math.PI * ((meanD1/2) + (meanD2/2)) * Math.sqrt(Math.pow((meanD1/2)-(meanD2/2), 2) + Math.pow(H, 2)) * T; 
+                    name = "Truncated Cone";
+                } else {
+                    if (D1===null || !H || !T) return showError("Fields missing.", ['inp_D1','inp_H','inp_T'], 'errorBox', 'inputGrid');
+                    const meanD1 = D1 > T ? D1 - T : D1;
+                    volume = Math.PI * (meanD1/2) * Math.sqrt(Math.pow(meanD1/2, 2) + Math.pow(H, 2)) * T; 
+                    name = "Full Cone";
+                }
+            }
+            else if(activeShape === 'pyramid') {
+                const type = document.getElementById('inp_pyramid_type').value;
+                const L1 = getVal('inp_pyr_L1'), W1 = getVal('inp_pyr_W1'), H = getVal('inp_H'), T = getVal('inp_T');
+                if (type === 'truncated') {
+                    const L2 = getVal('inp_pyr_L2'), W2 = getVal('inp_pyr_W2');
+                    if (L1===null || W1===null || L2===null || W2===null || !H || !T) return showError("Fields missing.", ['inp_pyr_L1','inp_pyr_W1','inp_pyr_L2','inp_pyr_W2','inp_H','inp_T'], 'errorBox', 'inputGrid');
+                    const meanL1 = L1 > T ? L1 - T : L1;
+                    const meanW1 = W1 > T ? W1 - T : W1;
+                    const meanL2 = L2 > T ? L2 - T : L2;
+                    const meanW2 = W2 > T ? W2 - T : W2;
+                    const slantHL = Math.sqrt(Math.pow((meanW1 - meanW2)/2, 2) + Math.pow(H, 2));
+                    const slantHW = Math.sqrt(Math.pow((meanL1 - meanL2)/2, 2) + Math.pow(H, 2));
+                    volume = ((meanL1 + meanL2) * slantHL + (meanW1 + meanW2) * slantHW) * T; 
+                    name = "Truncated Pyramid";
+                } else {
+                    if (L1===null || W1===null || !H || !T) return showError("Fields missing.", ['inp_pyr_L1','inp_pyr_W1','inp_H','inp_T'], 'errorBox', 'inputGrid');
+                    const meanL1 = L1 > T ? L1 - T : L1;
+                    const meanW1 = W1 > T ? W1 - T : W1;
+                    const slantHL = Math.sqrt(Math.pow(meanW1/2, 2) + Math.pow(H, 2));
+                    const slantHW = Math.sqrt(Math.pow(meanL1/2, 2) + Math.pow(H, 2));
+                    volume = (meanL1 * slantHL + meanW1 * slantHW) * T; 
+                    name = "Full Pyramid";
+                }
+            }
+            else if(activeShape === 'sq2rnd') {
+                const A = getVal('inp_A'), B = getVal('inp_B'), D = getVal('inp_D'), H = getVal('inp_H'), T = getVal('inp_T');
+                if (!A || !B || !D || !H || !T) return showError("Fields missing.", ['inp_A','inp_B','inp_D','inp_H','inp_T'], 'errorBox', 'inputGrid');
+                name = t('sh_sq2rnd');
+                const meanPerimeter = (2 * (A + B) + (Math.PI * D)) / 2;
+                const slantHeightApprox = Math.sqrt(Math.pow(H, 2) + Math.pow(((A+B)/2 - D)/2, 2));
+                volume = meanPerimeter * slantHeightApprox * T;
+            }
+            else if(activeShape === 'miter') {
+                const OD = getVal('inp_OD'), T = getVal('inp_T'), R = getVal('inp_R'), Ang = getVal('inp_Ang');
+                if (!OD || !T || !R || !Ang) return showError("Fields missing.", ['inp_OD','inp_T','inp_R','inp_Ang'], 'errorBox', 'inputGrid');
+                const centerlineLength = R * (Ang * (Math.PI / 180));
+                const crossArea = Math.PI * (Math.pow(OD/2, 2) - Math.pow((OD - 2*T)/2, 2));
+                volume = crossArea * centerlineLength;
+                name = "Miter Bend";
+            }
+            else if(activeShape === 'ring') {
+                const OD = getVal('inp_OD'), ID = getVal('inp_ID'), T = getVal('inp_T');
+                const HoleDia = getVal('inp_HoleDia') || 0;
+                const HoleCount = getVal('inp_HoleCount') || 0;
+
+                if (!OD || !ID || !T) return showError("Fields missing.", ['inp_OD','inp_ID','inp_T'], 'errorBox', 'inputGrid');
+                
+                volume = Math.PI * (Math.pow(OD/2, 2) - Math.pow(ID/2, 2)) * T;
+                
+                // Subtract holes if provided
+                if (HoleDia > 0 && HoleCount > 0) {
+                    const holeVolume = Math.PI * Math.pow(HoleDia/2, 2) * T * HoleCount;
+                    volume -= holeVolume;
+                }
+                
+                name = "Flange / Ring";
+            }
+            else if(activeShape === 'dishend') {
+                const BlankDia = getVal('inp_BlankDia'), T = getVal('inp_T');
+                if (!BlankDia || !T) return showError("Fields missing.", ['inp_BlankDia','inp_T'], 'errorBox', 'inputGrid');
+                volume = (Math.PI / 4) * Math.pow(BlankDia, 2) * T;
+                let typeName = "Torispherical Dish End";
+                if (currentDishType === 'ellip') typeName = "Ellipsoidal Dish End";
+                if (currentDishType === 'hemi') typeName = "Hemispherical Dish End";
+                name = typeName;
+            }
+            else if(['ismb','ismc'].includes(activeShape)) {
+                const H = getVal('inp_H'), W = getVal('inp_W'), tw = getVal('inp_tw'), tf = getVal('inp_tf'), L = getVal('inp_L');
+                if (!H || !W || !tw || !tf || !L) return showError("Fields missing.", ['inp_H','inp_W','inp_tw','inp_tf','inp_L'], 'errorBox', 'inputGrid');
+                volume = (((H - (2 * tf)) * tw) + (2 * W * tf)) * L; name = activeShape.toUpperCase();
+            }
+            else if(activeShape === 'isa') {
+                const H = getVal('inp_H'), W = getVal('inp_W'), T = getVal('inp_T'), L = getVal('inp_L');
+                if (!H || !W || !T || !L) return showError("Fields missing.", ['inp_H','inp_W','inp_T','inp_L'], 'errorBox', 'inputGrid');
+                volume = ((H * T) + ((W - T) * T)) * L; name = "ISA Angle";
+            }
+
+            const totalWeight = (volume / 1000000000) * density * qty;
+            document.getElementById('wResult').innerHTML = `${totalWeight.toFixed(3)} <span class="text-xl text-slate-400 font-sans">kg</span>`;
+            addToHistory(name, totalWeight, qty);
+        }
+
+        function addToHistory(n, w, q) {
+            const sel = document.getElementById('materialSelect');
+            const row = `<tr class="border-b border-slate-200/50 dark:border-slate-700/50 hover:bg-slate-100/50 dark:hover:bg-slate-800/50 transition">
+                <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-200">${n}</td><td class="px-4 py-3 text-slate-500 dark:text-slate-400">${sel.options[sel.selectedIndex].text}</td>
+                <td class="px-4 py-3 text-center text-slate-500 dark:text-slate-400 font-semibold">x${q}</td><td class="px-4 py-3 text-right font-bold text-brand">${w.toFixed(3)} kg</td></tr>`;
+            document.getElementById('historyBody').insertAdjacentHTML('afterbegin', row);
+            totalAssemblyWeight += w; document.getElementById('bomTotalWeight').innerText = `${totalAssemblyWeight.toFixed(3)} kg`;
+        }
+
+        function clearHistory() { 
+            document.getElementById('historyBody').innerHTML = ''; 
+            totalAssemblyWeight = 0; 
+            document.getElementById('bomTotalWeight').innerText = '0.000 kg'; 
+            document.getElementById('wResult').innerHTML = `0.000 <span class="text-xl text-slate-400 font-sans">kg</span>`; 
+        }
+
+        function exportToPDF() {
+            if (totalAssemblyWeight === 0) {
+                alert(t('msg_empty_bom'));
+                return;
+            }
+
+            const pdfBtnText = document.getElementById('pdfBtnText');
+            const originalText = pdfBtnText.innerText;
+            pdfBtnText.innerText = "..."; 
+
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF('p', 'pt', 'a4');
+
+                const compName = localStorage.getItem('salap_comp_name') || 'MetrizFab: Fabrication Assistant';
+                const compAddr = localStorage.getItem('salap_comp_addr') || '';
+                const compContact = localStorage.getItem('salap_comp_contact') || '';
+
+                let yPos = 40;
+                
+                doc.setFontSize(22);
+                doc.setFont("helvetica", "bold");
+                doc.setTextColor(15, 23, 42);
+                const pageWidth = doc.internal.pageSize.getWidth();
+                doc.text(compName.toUpperCase(), pageWidth / 2, yPos, { align: 'center' });
+                yPos += 20;
+
+                doc.setFontSize(10);
+                doc.setFont("helvetica", "normal");
+                doc.setTextColor(71, 85, 105);
+                
+                if (compAddr.trim() !== '') {
+                    doc.text(compAddr, pageWidth / 2, yPos, { align: 'center' });
+                    yPos += 14;
+                }
+                if (compContact.trim() !== '') {
+                    doc.text("Contact: " + compContact, pageWidth / 2, yPos, { align: 'center' });
+                    yPos += 14;
+                }
+
+                yPos += 10;
+                doc.setFontSize(12);
+                doc.setFont("helvetica", "bold");
+                doc.setTextColor(37, 99, 235);
+                doc.text("PROJECT BILL OF MATERIALS", pageWidth / 2, yPos, { align: 'center' });
+                yPos += 20;
+
+                const tableData = [];
+                const rows = document.querySelectorAll('#historyBody tr');
+                rows.forEach((row, index) => {
+                    const cols = row.querySelectorAll('td');
+                    tableData.push([
+                        index + 1,
+                        cols[0].innerText,
+                        cols[1].innerText,
+                        cols[2].innerText,
+                        cols[3].innerText
+                    ]);
+                });
+
+                doc.autoTable({
+                    startY: yPos,
+                    head: [['#', 'Shape', 'Material', 'Qty', 'Total Mass']],
+                    body: tableData,
+                    theme: 'striped',
+                    headStyles: { fillColor: [37, 99, 235], textColor: 255, fontStyle: 'bold', halign: 'center' },
+                    columnStyles: {
+                        0: { halign: 'center', cellWidth: 30 },
+                        1: { halign: 'left' },
+                        2: { halign: 'left' },
+                        3: { halign: 'center', cellWidth: 40 },
+                        4: { halign: 'right', fontStyle: 'bold', textColor: [37, 99, 235] }
+                    },
+                    foot: [['', '', '', 'TOTAL ASSEMBLY:', totalAssemblyWeight.toFixed(3) + ' kg']],
+                    footStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold', halign: 'right' }
+                });
+
+                doc.save('Fabrication_BOM.pdf');
+                pdfBtnText.innerText = originalText;
+
+            } catch(err) {
+                console.error("PDF Export Error: ", err);
+                alert("Failed to export PDF. Please ensure you are connected to the internet to load the PDF engine.");
+                pdfBtnText.innerText = originalText;
+            }
+        }
+
+        function shareWhatsApp() {
+            if (totalAssemblyWeight === 0) {
+                alert(t('msg_empty_bom'));
+                return;
+            }
+
+            const compName = localStorage.getItem('salap_comp_name');
+            const compContact = localStorage.getItem('salap_comp_contact');
+            
+            let header = compName && compName.trim() !== '' ? compName.trim() : 'Project';
+            let text = `*${header} BOM:*\n`;
+            if (compContact && compContact.trim() !== '') {
+                text += `Contact: ${compContact.trim()}\n\n`;
+            } else {
+                text += `\n`;
+            }
+
+            const rows = document.querySelectorAll('#historyBody tr');
+            rows.forEach((row, index) => {
+                const cols = row.querySelectorAll('td');
+                const shape = cols[0].innerText;
+                const mat = cols[1].innerText;
+                const qty = cols[2].innerText;
+                const weight = cols[3].innerText;
+                text += `${index + 1}. ${shape} | ${mat} | ${qty} | ${weight}\n`;
+            });
+
+            text += `\n*Total Weight:* ${totalAssemblyWeight.toFixed(3)} kg`;
+            const encodedText = encodeURIComponent(text);
+            window.open(`https://wa.me/?text=${encodedText}`, '_blank');
+        }
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                .then(reg => console.log('SW registered!', reg))
+                .catch(err => console.error('SW failed!', err));
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            applyThemeLogic();
+            generateCheatSheet();
+            
+            const savedLang = localStorage.getItem('salap_lang');
+            if (savedLang) {
+                currentLang = savedLang;
+            }
+            changeLanguage(); 
+            
+            switchMainTab('home');
+        });
+    </script>
+</body>
+</html>
