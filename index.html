@@ -5,9 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0a0d12" />
   <title>Metriz — Engineering & Fabrication Suite</title>
+
+  <!-- Link Preview (WhatsApp / Social) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://sayonhazra.github.io/" />
+  <meta property="og:title" content="Metriz — Engineering & Fabrication Suite" />
+  <meta property="og:description" content="Unified offline workspace for MetrizFab and MetrizCad." />
+  <meta property="og:image" content="https://sayonhazra.github.io/logo-512.png" />
+  <meta property="og:image:width" content="512" />
+  <meta property="og:image:height" content="512" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Metriz — Engineering & Fabrication Suite" />
+  <meta name="twitter:description" content="Unified offline workspace for MetrizFab and MetrizCad." />
+  <meta name="twitter:image" content="https://sayonhazra.github.io/logo-512.png" />
+
+  <!-- PWA & App Icons -->
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='24' fill='%23ffffff'/%3E%3Cg fill='none' stroke='%230D1F3C' stroke-linecap='butt'%3E%3Cpath d='M 26.84 82.37 A 40 40 0 0 1 82.37 26.84' stroke-width='9.5'/%3E%3Cpath d='M 93.16 37.63 A 40 40 0 0 1 37.63 93.16' stroke-width='9.5'/%3E%3Cpath d='M 23 60 L 36 60 M 60 23 L 60 36 M 33.84 33.84 L 42.32 42.32' stroke-width='4.5'/%3E%3Cpath d='M 25.82 45.84 L 33.21 48.90 M 45.84 25.82 L 48.90 33.21' stroke-width='3'/%3E%3C/g%3E%3Cpath d='M -58 0 L -11 -9.5 Q 0 -12 11 -9.5 L 58 0 L 11 9.5 Q 0 12 -11 9.5 Z M 4.8 0 A 4.8 4.8 0 1 0 -4.8 0 A 4.8 4.8 0 1 0 4.8 0 Z' fill='%2300C9BA' fill-rule='evenodd' transform='translate(60 60) rotate(-45)'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./logo-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./logo-512.png" />
   <link rel="apple-touch-icon" href="./logo-192.png" />
+
   <style>
     :root {
       --bg: #0a0d12;
@@ -464,15 +481,11 @@
   <svg style="display:none" aria-hidden="true">
     <symbol id="metriz-logo" viewBox="0 0 120 120">
       <g fill="none" stroke="var(--logo-ring)" stroke-linecap="butt">
-        <!-- Split Outer Gauge Ring -->
         <path d="M 26.84 82.37 A 40 40 0 0 1 82.37 26.84" stroke-width="9.5" />
         <path d="M 93.16 37.63 A 40 40 0 0 1 37.63 93.16" stroke-width="9.5" />
-        <!-- Major Ticks (9:00, 10:30, 12:00) -->
         <path d="M 23 60 L 36 60 M 60 23 L 60 36 M 33.84 33.84 L 42.32 42.32" stroke-width="4.5" />
-        <!-- Minor Ticks -->
         <path d="M 25.82 45.84 L 33.21 48.90 M 45.84 25.82 L 48.90 33.21" stroke-width="3" />
       </g>
-      <!-- Teal Diagonal Needle with Transparent Center Hole -->
       <path
         d="M -58 0 L -11 -9.5 Q 0 -12 11 -9.5 L 58 0 L 11 9.5 Q 0 12 -11 9.5 Z M 4.8 0 A 4.8 4.8 0 1 0 -4.8 0 A 4.8 4.8 0 1 0 4.8 0 Z"
         fill="var(--logo-needle)"
