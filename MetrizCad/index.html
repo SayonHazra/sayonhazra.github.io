@@ -557,6 +557,19 @@
     .acad-palette { position: absolute; top: 0; bottom: 0; left: 0; width: 240px; box-shadow: 0 0 14px rgba(0,0,0,.5); }
     .acad-palette.right { left: auto; right: 0; }
     body.focus #ribbon-body, body.focus #file-tabs-bar, body.focus #status-bar { display: none; }
+    #start-screen { position: absolute; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: #1b2128; cursor: default; overflow: auto; touch-action: auto; padding: 24px; }
+    .start-card { width: min(520px, 100%); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; margin: auto; }
+    .start-name { font-size: 34px; font-weight: 700; color: #f1f5f9; letter-spacing: .4px; margin-top: 6px; }
+    .start-tag { font-size: 14px; color: #38bdf8; }
+    .start-desc { font-size: 13px; line-height: 1.6; color: #a7b4c2; margin: 6px 0 12px; max-width: 440px; }
+    .start-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; width: 100%; }
+    .start-btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 150px; padding: 12px 22px; font-size: 15px; font-weight: 600; border-radius: 8px; border: 1px solid #3a4452; background: #2a323d; color: #e2e8f0; cursor: pointer; }
+    .start-btn:hover { background: #343e4b; }
+    .start-btn.primary { background: #0e7cc4; border-color: #0e7cc4; color: #fff; }
+    .start-btn.primary:hover { background: #1389d6; }
+    .start-hint { font-size: 12px; color: #6f7d8c; margin-top: 8px; }
+    /* Before a drawing is open the ribbon, command line and status bar are greyed out and inactive */
+    body.start-mode #ribbon-tabs-bar, body.start-mode #ribbon-body, body.start-mode #cmd-history, body.start-mode #cmd-bar, body.start-mode #status-bar { opacity: .4; filter: grayscale(1); }
     .file-tab { display: flex; align-items: center; max-width: 220px; }
     .file-tab .tab-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .file-tab .tab-x { margin-left: 8px; opacity: .55; padding: 0 3px; border-radius: 3px; }
@@ -610,7 +623,6 @@
     <!-- Crimson "A" Application Menu Dropdown -->
     <div id="app-menu-dropdown">
       <button class="app-menu-item" id="am-new">New Drawing <span class="shortcut">NEW</span></button>
-      <button class="app-menu-item" id="am-sample">Open demo.dwg <span class="shortcut">DEMO</span></button>
       <div class="app-menu-sep"></div>
       <button class="app-menu-item" id="am-open-json">Open Project (.JSON)</button>
       <button class="app-menu-item" id="am-import-dxf">Import DXF (.DXF) <span class="shortcut">IMPORT</span></button>
@@ -780,7 +792,6 @@
           </button>
           <div class="r-col">
             <button class="r-btn-sm" id="rib-extents">⛶ Zoom Extents</button>
-            <button class="r-btn-sm" id="rib-taper-quick" style="color:#38bdf8">⏢ Truncated Cone</button>
             <button class="r-btn-sm" id="rib-props-toggle">☰ Properties</button>
           </div>
         </div>
@@ -855,10 +866,6 @@
           <button class="r-btn-lg" id="ins-json" title="Open Project JSON">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="1.7"><path d="M3 6h6l2 2h10v11H3V6z"/></svg>
             <span>Open<br/>JSON</span>
-          </button>
-          <button class="r-btn-lg" id="ins-sample" title="Open demo.dwg">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>
-            <span>Demo<br/>Drawing</span>
           </button>
         </div>
         <div class="ribbon-panel-label">Import &amp; Reference</div>
@@ -1113,18 +1120,31 @@
     <div class="cad-modal-header"><span>3D Model — drag to rotate, scroll to zoom</span><button class="qat-btn" id="v3-close">✕</button></div>
     <div class="cad-modal-body" style="display:grid;gap:8px">
       <canvas id="v3-canvas" width="480" height="340" style="width:100%;background:#212830;touch-action:none;cursor:grab"></canvas>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">
-        <button class="cad-btn" data-v3="40,28">Isometric</button><button class="cad-btn" data-v3="0,0">Front</button><button class="cad-btn" data-v3="180,0">Back</button>
-        <button class="cad-btn" data-v3="-90,0">Left</button><button class="cad-btn" data-v3="90,0">Right</button><button class="cad-btn" data-v3="0,90">Top</button><button class="cad-btn" data-v3="0,-90">Bottom</button>
-      </div>
+      
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
         <button class="cad-btn" data-v3mode="rotate" id="v3-m-rotate">Rotate</button><button class="cad-btn" data-v3mode="pan">Pan</button><button class="cad-btn" data-v3mode="roll">Roll</button>
         <span style="flex:1"></span>
         <button class="cad-btn" id="v3-zout" title="Zoom out">−</button><button class="cad-btn" id="v3-zin" title="Zoom in">＋</button><button class="cad-btn" id="v3-reset">Reset</button>
       </div>
-      <div style="font-size:11px;opacity:.7">Drag with the chosen tool · Shift or right-drag pans · Ctrl or Alt-drag rolls · scroll or pinch zooms · two fingers pan, zoom and twist</div>
+      <div style="font-size:11px;opacity:.7">Drag to rotate · Shift or right-drag pans · Ctrl or Alt-drag rolls · scroll or pinch zooms · two fingers pan, zoom and twist</div>
     </div>
     <div class="cad-modal-footer"><button class="cad-btn primary" id="v3-use">Use this view when plotting 3D</button></div>
+  </div>
+</div>
+
+<!-- Start screen (moved into the drawing area at startup) -->
+<div id="start-screen" role="dialog" aria-label="Start">
+  <div class="start-card">
+    <img src="logo-192.png" width="96" height="96" alt="MetrizCad logo" onerror="this.style.display='none'"/>
+    <div class="start-name">MetrizCad</div>
+    <div class="start-tag">Drafting and flat-pattern layout for fabricators</div>
+    <p class="start-desc">Draw and edit 2D drawings, open and save DXF files, and generate dimensioned flat patterns for cones, pipes and mitre bends, with 3D previews and vector PDF plots.</p>
+    <input type="file" id="start-file-input" accept=".dxf" style="display:none"/>
+    <div class="start-actions">
+      <button class="start-btn primary" id="start-open"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h6l2 2h10v11H3V6z"/></svg>Open</button>
+      <button class="start-btn" id="start-new"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h8l4 4v14H6z"/><path d="M12 10v7M8.5 13.5h7"/></svg>New</button>
+    </div>
+    <div class="start-hint">Open a DXF file from this device, or start with an empty drawing.</div>
   </div>
 </div>
 
@@ -1134,20 +1154,9 @@
     <div class="cad-modal-header"><span>Select objects to plot</span><button class="qat-btn" id="sm-close">✕</button></div>
     <div class="cad-modal-body" style="display:grid;gap:8px">
       <div>How do you want to select?</div>
-      <button class="cad-btn" data-sm="box">Click or drag a box (window / crossing)</button>
-      <button class="cad-btn" data-sm="wp">Window polygon: click points, objects fully inside</button>
-      <button class="cad-btn" data-sm="cp">Crossing polygon: click points, objects inside or touching</button>
-      <button class="cad-btn" data-sm="fence">Fence: click points, objects the line crosses</button>
+      <button class="cad-btn" data-sm="box">Click objects or drag a box</button>
+      <button class="cad-btn" data-sm="win">Window: click two opposite corners, everything inside is selected</button>
     </div>
-  </div>
-</div>
-
-<!-- New Drawing Modal -->
-<div class="modal-backdrop" id="modal-new">
-  <div class="cad-modal" style="width:360px">
-    <div class="cad-modal-header"><span>New drawing</span><button class="qat-btn" id="new-close">✕</button></div>
-    <div class="cad-modal-body">Start with the demo flange drawing or an empty file?</div>
-    <div class="cad-modal-footer"><button class="cad-btn" id="new-empty">Empty file</button><button class="cad-btn primary" id="new-demo">Open demo.dwg</button></div>
   </div>
 </div>
 
@@ -2627,13 +2636,12 @@
   }
 
   // ---- Selecting by connecting points (AutoCAD WP / CP / Fence) ----
-  const SEL_NAMES = { box: 'Box', wp: 'Window polygon', cp: 'Crossing polygon', fence: 'Fence' };
+  const SEL_NAMES = { box: 'Click / drag box', win: 'Window (two corners)' };
   function plotSelPrompt(method) {
     cmd.data.method = method; cmd.pts = [];
-    const text = method === 'box' ? 'Click objects or drag a box. Right-click when done.'
-      : `${SEL_NAMES[method]}: click points, then right-click or Enter to finish.`;
-    setPrompt('PLOT', text, [...['box', 'wp', 'cp', 'fence'].filter(m => m !== method).map(m => ({ label: SEL_NAMES[m], fn: () => plotSelPrompt(m) })),
-      { label: 'Done', fn: () => confirmModifySelection() }]);
+    const text = method === 'box' ? 'Click objects or drag a box. Right-click when done.' : 'Window: click the first corner, then the opposite corner.';
+    const other = method === 'box' ? 'win' : 'box';
+    setPrompt('PLOT', text, [{ label: SEL_NAMES[other], fn: () => plotSelPrompt(other) }, { label: 'Done', fn: () => confirmModifySelection() }]);
   }
 
   const pointInPoly = (x, y, poly) => {
@@ -2734,12 +2742,7 @@
   function confirmModifySelection() {
     if (cmd.active === 'PLOTSEL') {
       const m = cmd.data.method || 'box';
-      if (m !== 'box' && cmd.pts.length) {
-        if (cmd.pts.length < (m === 'fence' ? 2 : 3)) { showToast(m === 'fence' ? 'A fence needs at least 2 points' : 'A polygon needs at least 3 points'); return; }
-        const n = selectInPoly(cmd.pts, m);
-        renderProperties(); showToast(`${n} object(s) added. Select more, or right-click again to return.`);
-        plotSelPrompt('box'); return;
-      }
+      if (m === 'win' && cmd.pts.length) { cmd.pts = []; return; }   // drop a half-made window
       plotIds = new Set(selectedIds);
       cancelCommand();
       if (plotIds.size) document.getElementById('plot-area').value = 'selected';
@@ -3666,7 +3669,17 @@
     document.getElementById('app-menu-dropdown').classList.remove('open');
     if (e.button === 1 || (e.button === 0 && spaceDown)) { spaceDragged = true; mouse.pan = true; mouse.panStart = { x: mouse.sx, y: mouse.sy }; return; }
     if (e.button === 0) {
-      if (cmd.active === 'PLOTSEL' && cmd.data.method && cmd.data.method !== 'box') { cmd.pts.push(computeActivePoint(mouse.wx, mouse.wy)); return; }
+      if (cmd.active === 'PLOTSEL' && cmd.data.method === 'win') {
+        cmd.pts.push(computeActivePoint(mouse.wx, mouse.wy));
+        if (cmd.pts.length === 2) {
+          const [a, b] = cmd.pts, rect = [{ x: a.x, y: a.y }, { x: b.x, y: a.y }, { x: b.x, y: b.y }, { x: a.x, y: b.y }];
+          const n = selectInPoly(rect, 'wp');
+          cmd.pts = []; renderProperties();
+          showToast(n ? `${n} object(s) inside the window` : 'Nothing is fully inside that window');
+          confirmModifySelection();
+        }
+        return;
+      }
       if (!cmd.active || cmd.phase === 'SELECT') mouse.selBox = { x1: mouse.sx, y1: mouse.sy, x2: mouse.sx, y2: mouse.sy };
       else handleCanvasClick(getDynamicPoint(computeActivePoint(mouse.wx, mouse.wy)));
     }
@@ -4103,15 +4116,10 @@
 
     drawGrips();
 
-    if (cmd.active === 'PLOTSEL' && cmd.data.method !== 'box' && cmd.pts.length) {
-      const m = cmd.data.method, pts = [...cmd.pts, ap].map(q => worldToScreen(q.x, q.y));
-      ctx.save(); ctx.lineWidth = 1.4;
-      ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y));
-      if (m !== 'fence') {
-        ctx.closePath(); ctx.fillStyle = m === 'wp' ? 'rgba(56,189,248,.14)' : 'rgba(74,222,128,.14)'; ctx.fill();
-        ctx.strokeStyle = m === 'wp' ? '#38bdf8' : '#4ade80'; ctx.setLineDash(m === 'wp' ? [] : [6, 4]);
-      } else { ctx.strokeStyle = '#fbbf24'; ctx.setLineDash([6, 4]); }
-      ctx.stroke(); ctx.restore();
+    if (cmd.active === 'PLOTSEL' && cmd.data.method === 'win' && cmd.pts.length === 1) {
+      const p0 = worldToScreen(cmd.pts[0].x, cmd.pts[0].y), p1 = worldToScreen(ap.x, ap.y);
+      ctx.save(); ctx.fillStyle = 'rgba(56,189,248,.14)'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.4;
+      ctx.fillRect(p0.x, p0.y, p1.x - p0.x, p1.y - p0.y); ctx.strokeRect(p0.x, p0.y, p1.x - p0.x, p1.y - p0.y); ctx.restore();
     }
 
     if (ap.snap) {
@@ -4145,7 +4153,7 @@
     ctx.moveTo(mouse.sx - 28, mouse.sy); ctx.lineTo(mouse.sx + 28, mouse.sy);
     ctx.moveTo(mouse.sx, mouse.sy - 28); ctx.lineTo(mouse.sx, mouse.sy + 28);
     ctx.stroke();
-    if (!cmd.active || cmd.phase === 'SELECT') ctx.strokeRect(mouse.sx - 4, mouse.sy - 4, 8, 8);
+    if ((!cmd.active || cmd.phase === 'SELECT') && !(cmd.active === 'PLOTSEL' && cmd.data.method === 'win')) ctx.strokeRect(mouse.sx - 4, mouse.sy - 4, 8, 8);
     ctx.restore();
 
     // 7. Dynamic Input HUD Tooltip
@@ -4285,25 +4293,8 @@
   }
 
   // =========================================================================
-  // SAMPLE FLANGE & TAPER CONE FABRICATION GENERATOR
+  // TAPER CONE FABRICATION GENERATOR
   // =========================================================================
-  function loadSampleFlange() {
-    entities = []; selectedIds.clear(); nextId = 1;
-    entities.push({ id: nextId++, type: 'circle', layer: 'OUTLINE', color: 'BYLAYER', cx: 0, cy: 0, r: 60 });
-    entities.push({ id: nextId++, type: 'circle', layer: 'OUTLINE', color: 'BYLAYER', cx: 0, cy: 0, r: 28 });
-    entities.push({ id: nextId++, type: 'circle', layer: 'CENTER', color: 'BYLAYER', cx: 0, cy: 0, r: 44 });
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      entities.push({ id: nextId++, type: 'circle', layer: 'OUTLINE', color: 'BYLAYER', cx: 44 * Math.cos(a), cy: 44 * Math.sin(a), r: 6 });
-    }
-    entities.push({ id: nextId++, type: 'line', layer: 'CENTER', color: 'BYLAYER', x1: -72, y1: 0, x2: 72, y2: 0 });
-    entities.push({ id: nextId++, type: 'line', layer: 'CENTER', color: 'BYLAYER', x1: 0, y1: -72, x2: 0, y2: 72 });
-    entities.push({ id: nextId++, type: 'dim', layer: 'DIM', color: 'BYLAYER', x1: -60, y1: 0, x2: 60, y2: 0, px: 0, py: 76 });
-    entities.push({ id: nextId++, type: 'dim_rad', layer: 'DIM', color: 'BYLAYER', cx: 0, cy: 0, r: 28, px: -36, py: -36, isDia: true });
-    entities.push({ id: nextId++, type: 'text', layer: 'TEXT', color: 'BYLAYER', x: -58, y: -80, text: 'FLANGE OD120 / BORE56 / 6xØ12 ON PCD88', height: 5 });
-    renderLayers(); renderProperties(); zoomExtents();
-    logCmd('Opened demo.dwg.', 'ok');
-  }
 
   let coneMode = 'truncated';
 
@@ -4707,7 +4698,6 @@
   document.getElementById('v3-zout').onclick = () => zoomBy(0.8);
   document.getElementById('v3-reset').onclick = () => { v3.B = viewBasis(40, 28); v3.zoom = 1; v3.px = v3.py = 0; drawViewer(); };
   document.querySelectorAll('[data-v3mode]').forEach(b => b.onclick = () => setMode(b.dataset.v3mode));
-  document.querySelectorAll('[data-v3]').forEach(b => b.onclick = () => { const [az, el] = b.dataset.v3.split(',').map(Number); v3.B = viewBasis(az, el); v3.px = v3.py = 0; drawViewer(); });
   window.addEventListener('keydown', e => {
     if (e.key === 'Escape' && document.getElementById('modal-3d').classList.contains('open')) {
       e.stopImmediatePropagation(); document.getElementById('modal-3d').classList.remove('open');
@@ -5457,6 +5447,13 @@
     return out;
   }
 
+  function openImportedFile(name, ents) {
+    openDoc(name);
+    entities.push(...ents);
+    renderLayers(); renderProperties(); zoomExtents(); hideStart();
+    logCmd(`Opened ${name} (${ents.length} objects).`, 'ok');
+  }
+
   // PDF vector paths and text become CAD entities (PDF points -> mm); pages sit side by side
   const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
   let pdfjsReady = null;
@@ -5549,12 +5546,13 @@
     return out;
   }
 
-  async function handleCADFileImport(file) {
+  async function handleCADFileImport(file, opts = {}) {
     const ext = file.name.split('.').pop().toLowerCase();
     if (ext === 'pdf') {
       showToast('Converting PDF…');
       try {
         const ents = await convertPdf(file);
+        if (opts.direct) { openImportedFile(file.name, ents); return; }
         pendingImport = { name: file.name, ents };
         document.getElementById('imp-title').textContent = `Import PDF — ${file.name}`;
         document.getElementById('imp-info').textContent = `Converted to ${ents.length} editable CAD objects (lines and text). Use Export DXF afterwards to save as DXF.`;
@@ -5564,6 +5562,7 @@
     } else if (ext === 'dxf') {
       const txt = await file.text();
       const ents = parseDXF(txt);
+      if (opts.direct) { openImportedFile(file.name, ents); return; }
       pendingImport = { name: file.name, ents };
       document.getElementById('imp-title').textContent = `Import DXF — ${file.name}`;
       document.getElementById('imp-info').textContent = `Parsed ${ents.length} entities.`;
@@ -5641,7 +5640,6 @@
   document.getElementById('btn-app-menu').onclick = (e) => { e.stopPropagation(); appMenu.classList.toggle('open'); };
   document.addEventListener('click', () => appMenu.classList.remove('open'));
 
-  const newModal = document.getElementById('modal-new');
   const DEFAULT_LAYERS = JSON.stringify(layers);
   const freshState = () => ({ entities: [], layers: JSON.parse(DEFAULT_LAYERS), activeLayer: 'OUTLINE', nextId: 1, camera: { x: 0, y: 0, zoom: 3 }, undoStack: [], redoStack: [] });
   const snapshot = () => ({ entities, layers, activeLayer, nextId, camera, undoStack, redoStack });
@@ -5677,7 +5675,7 @@
     const has = i === activeDoc ? entities.length : docs[i].snap?.entities.length;
     if (has && !confirm(`Close ${docs[i].name}? Unsaved changes will be lost.`)) return;
     cancelCommand();
-    if (docs.length === 1) { loadSnap(freshState()); setDocName('Untitled.dwg'); askNewDrawing(); return; }
+    if (docs.length === 1) { loadSnap(freshState()); setDocName('Untitled.dwg'); showStart(); return; }
     docs.splice(i, 1);
     if (i === activeDoc) { activeDoc = Math.min(i, docs.length - 1); loadSnap(docs[activeDoc].snap); }
     else if (i < activeDoc) activeDoc--;
@@ -5686,6 +5684,7 @@
 
   document.getElementById('file-tabs-bar').addEventListener('click', e => {
     if (e.target.closest('#ftab-new')) { askNewDrawing(); return; }
+    if (e.target.closest('#ftab-start')) { showStart(); return; }
     const x = e.target.closest('[data-x]');
     if (x) { closeDoc(+x.dataset.x); return; }
     const tab = e.target.closest('[data-i]');
@@ -5696,12 +5695,8 @@
     if (tab && e.button === 1) closeDoc(+tab.dataset.i);
   });
 
-  const askNewDrawing = () => { cancelCommand(); newModal.classList.add('open'); };
-  const closeNew = () => newModal.classList.remove('open');
-
   // A new drawing gets its own tab; a lone, untouched tab is reused instead
-  function openDoc(name, demo) {
-    closeNew();
+  function openDoc(name) {
     const reuse = docs.length === 1 && !entities.length && !undoStack.length;
     if (!reuse) {
       docs[activeDoc].snap = snapshot();
@@ -5709,20 +5704,29 @@
       activeDoc = docs.length - 1;
       loadSnap(freshState());
     }
-    if (demo) { loadSampleFlange(); entities = explodeAll(entities); }
-    else { zoomExtents(); logCmd('New blank drawing created.', 'info'); }
+    zoomExtents();
     setDocName(uniqueName(name));
   }
-  const openDemo = () => openDoc('demo.dwg', true);
-  const openEmpty = () => openDoc(`Drawing${++drawingNo}.dwg`, false);
+  const openEmpty = () => { openDoc(`Drawing${++drawingNo}.dwg`); hideStart(); logCmd('New blank drawing created.', 'info'); };
+  const askNewDrawing = () => { cancelCommand(); openEmpty(); };
   document.getElementById('qat-new').onclick = document.getElementById('am-new').onclick = askNewDrawing;
-  document.getElementById('new-demo').onclick = document.getElementById('am-sample').onclick = document.getElementById('ins-sample').onclick = openDemo;
-  document.getElementById('new-empty').onclick = openEmpty;
-  document.getElementById('new-close').onclick = closeNew;
+
+  // ---- Start screen: sits over the drawing area while the rest of the app is greyed out ----
+  const startEl = document.getElementById('start-screen');
+  container.appendChild(startEl);
+  const lockUI = on => {
+    document.body.classList.toggle('start-mode', on);
+    ['#ribbon-tabs-bar', '#ribbon-body', '#cmd-history', '#cmd-bar', '#status-bar'].forEach(sel => { const el = document.querySelector(sel); if (el) el.inert = on; });
+  };
+  const showStart = () => { cancelCommand(); startEl.style.display = 'flex'; lockUI(true); };
+  const hideStart = () => { startEl.style.display = 'none'; lockUI(false); };
+  lockUI(true);
+  document.getElementById('start-new').onclick = openEmpty;
+  document.getElementById('start-open').onclick = () => document.getElementById('start-file-input').click();
+  document.getElementById('start-file-input').onchange = e => { if (e.target.files[0]) handleCADFileImport(e.target.files[0], { direct: true }); e.target.value = ''; };
   window.addEventListener('keydown', e => {
-    if (!newModal.classList.contains('open')) return;
-    if (e.key === 'Escape') closeNew();
-    if (e.key !== 'Tab' && e.key !== 'Enter' && e.key !== ' ') e.stopImmediatePropagation();
+    if (startEl.style.display === 'none' || startEl.contains(e.target)) return;
+    e.stopImmediatePropagation(); e.preventDefault();
   }, true);
   document.getElementById('qat-open').onclick = document.getElementById('am-import-dxf').onclick = document.getElementById('ins-dxf').onclick = () => document.getElementById('dxf-file-input').click();
   document.getElementById('am-import-dwf').onclick = document.getElementById('ins-dwf').onclick = () => document.getElementById('dwf-file-input').click();
@@ -5737,7 +5741,6 @@
   document.getElementById('qat-undo').onclick = undo;
   document.getElementById('qat-redo').onclick = redo;
   document.getElementById('qat-extents').onclick = document.getElementById('rib-extents').onclick = document.getElementById('vw-extents').onclick = document.getElementById('nav-ext').onclick = document.getElementById('viewcube').onclick = document.getElementById('vp-top').onclick = zoomExtents;
-  document.getElementById('rib-taper-quick').onclick = () => openTaperConeModal('truncated');
 
   // View & Nav buttons
   document.getElementById('vw-zin').onclick = document.getElementById('nav-zin').onclick = () => { camera.zoom = clampZoom(camera.zoom * 1.25); };
@@ -6105,7 +6108,6 @@
   new ResizeObserver(resizeCanvas).observe(container);
   resizeCanvas();
   setDocName('Untitled.dwg');
-  askNewDrawing();
   requestAnimationFrame(renderLoop);
 })();
 </script>
