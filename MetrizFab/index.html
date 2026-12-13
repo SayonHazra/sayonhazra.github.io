@@ -86,15 +86,6 @@
         .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
 
         .topbar { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--panel) 92%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0px); }
-        .navtab { position: relative; height: 56px; padding: 0 14px; font-size: 14px; font-weight: 500; color: var(--muted); transition: color .15s; }
-        .navtab:hover { color: var(--ink); }
-        .navtab[aria-current="page"] { color: var(--ink); }
-        .navtab[aria-current="page"]::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: -1px; height: 2px; background: rgb(var(--brand-rgb)); }
-
-        .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--panel); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
-        .tabbar button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 9px 2px 8px; font-size: 11px; justify-content: flex-start; font-weight: 500; color: var(--muted); min-width: 0; }
-        .tabbar button span { max-width: 100%; text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
-        .tabbar button[aria-current="page"] { color: rgb(var(--brand-rgb)); }
 
         /* ---------- Home ---------- */
         .hero { position: relative; overflow: hidden; text-align: left; color: #fff; background-color: var(--hero); border: 1px solid rgba(255,255,255,.08); border-radius: 20px;
@@ -117,6 +108,10 @@
         .btn-danger-link { font-size: 14px; font-weight: 600; color: #dc2626; padding: 0 6px; height: 40px; }
         html.dark .btn-danger-link { color: #f87171; }
         .btn-danger-link:hover { text-decoration: underline; }
+
+        .btn-row-del { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; color: var(--muted); transition: color .15s, background-color .15s; }
+        .btn-row-del:hover { color: #dc2626; background: #fef2f2; }
+        html.dark .btn-row-del:hover { color: #f87171; background: rgba(127,29,29,.25); }
 
         .seg { display: inline-flex; gap: 2px; padding: 4px; background: var(--soft); border-radius: 12px; }
         .seg-btn { padding: 8px 16px; font-size: 14px; font-weight: 500; color: var(--muted); border-radius: 9px; white-space: nowrap; }
@@ -169,13 +164,13 @@
 
         @media print {
             body { background: #fff; color: #000; }
-            .topbar, .tabbar { display: none !important; }
+            .topbar { display: none !important; }
         }
     </style>
 </head>
 <body class="min-h-screen font-sans text-base">
 
-    <!-- Top bar -->
+    <!-- Top bar (brand only; all modules live on Home) -->
     <header class="topbar print:hidden">
         <div class="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4 md:px-8">
             <button onclick="switchMainTab('home')" class="flex items-center gap-3" title="MetrizFab">
@@ -185,41 +180,10 @@
                     <span class="t-muted hidden text-[13px] sm:inline" data-i18n="app_name_part2">Fabrication Assistant</span>
                 </span>
             </button>
-            <nav class="hidden md:flex" aria-label="Main">
-                <button class="navtab" data-nav="home" onclick="switchMainTab('home')" data-i18n="nav_home">Home</button>
-                <button class="navtab" data-nav="weight" onclick="switchMainTab('weight')" data-i18n="nav_fab">Fabrication BOM</button>
-                <button class="navtab" data-nav="reference" onclick="switchMainTab('reference')" data-i18n="nav_ref">Steel Reference</button>
-                <button class="navtab" data-nav="units" onclick="switchMainTab('units')" data-i18n="nav_units">Unit Converter</button>
-                <button class="navtab" data-nav="settings" onclick="switchMainTab('settings')" data-i18n="nav_settings">Settings</button>
-            </nav>
         </div>
     </header>
 
-    <!-- Bottom tab bar (phones) -->
-    <nav class="tabbar grid grid-cols-5 md:hidden print:hidden" aria-label="Main">
-        <button data-nav="home" onclick="switchMainTab('home')">
-            <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>
-            <span data-i18n="nav_home">Home</span>
-        </button>
-        <button data-nav="weight" onclick="switchMainTab('weight')">
-            <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg>
-            <span data-i18n="nav_fab">Fabrication BOM</span>
-        </button>
-        <button data-nav="reference" onclick="switchMainTab('reference')">
-            <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2V5zM4 19a2 2 0 012-2h13"/></svg>
-            <span data-i18n="nav_ref">Steel Reference</span>
-        </button>
-        <button data-nav="units" onclick="switchMainTab('units')">
-            <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M7 7h11m0 0l-3-3m3 3l-3 3M17 17H6m0 0l3-3m-3 3l3 3"/></svg>
-            <span data-i18n="nav_units">Unit Converter</span>
-        </button>
-        <button data-nav="settings" onclick="switchMainTab('settings')">
-            <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 6h8M16 6h4M4 12h2M10 12h10M4 18h10M18 18h2"/><circle cx="14" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg>
-            <span data-i18n="nav_settings">Settings</span>
-        </button>
-    </nav>
-
-    <main class="mx-auto w-full max-w-5xl px-4 pb-28 pt-6 text-[15px] md:px-8 md:pb-14 md:pt-10">
+    <main class="mx-auto w-full max-w-5xl px-4 pb-14 pt-6 text-[15px] md:px-8 md:pt-10">
 
         <!-- HOME -->
         <section id="section-home" class="print:hidden animate-tab">
@@ -228,8 +192,8 @@
                 <p class="t-muted mt-3 text-base" data-i18n="welcome_sub">Select a module below to get started.</p>
             </div>
 
-            <div class="grid gap-4 md:grid-cols-2">
-                <button onclick="switchMainTab('weight')" class="hero md:col-span-2 p-6 sm:p-8">
+            <div class="grid gap-4 md:grid-cols-3">
+                <button onclick="switchMainTab('weight')" class="hero md:col-span-3 p-6 sm:p-8">
                     <svg class="pointer-events-none absolute bottom-5 right-8 hidden opacity-60 sm:block" width="230" height="150" viewBox="0 0 230 150" fill="none" stroke="rgba(255,255,255,.42)" stroke-width="1.5" aria-hidden="true">
                         <path d="M50 12h26v88h110v26H50z"/>
                         <path d="M26 12v114M20 12h12M20 126h12M50 142h136M50 136v12M186 136v12"/>
@@ -256,6 +220,15 @@
                     <span class="min-w-0 flex-1">
                         <span class="block text-base font-semibold" data-i18n="nav_units">Unit Converter</span>
                         <span class="t-muted mt-0.5 block text-sm" data-i18n="desc_unit">Convert length measurements quickly.</span>
+                    </span>
+                    <svg class="t-muted flex-none rtl:-scale-x-100" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+                </button>
+
+                <button onclick="switchMainTab('settings')" class="tool">
+                    <span class="tool-icon"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 6h8M16 6h4M4 12h2M10 12h10M4 18h10M18 18h2"/><circle cx="14" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg></span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-base font-semibold" data-i18n="nav_settings">Settings</span>
+                        <span class="t-muted mt-0.5 block text-sm" data-i18n="desc_settings">Customize app theme and preferences.</span>
                     </span>
                     <svg class="t-muted flex-none rtl:-scale-x-100" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
                 </button>
@@ -401,6 +374,7 @@
                                 <th data-i18n="th_material">Material</th>
                                 <th class="text-center" data-i18n="th_qty">Qty</th>
                                 <th class="text-right" data-i18n="th_result">Result Mass</th>
+                                <th class="w-10 print:hidden"></th>
                             </tr>
                         </thead>
                         <tbody id="historyBody" class="print:text-black"></tbody>
@@ -408,6 +382,7 @@
                             <tr style="background:var(--soft)">
                                 <td colspan="3" class="px-4 py-4 text-right text-sm font-semibold" id="lbl_total">Total assembly</td>
                                 <td class="px-4 py-4 text-right"><span id="bomTotalWeight" class="num text-lg">0.000 kg</span></td>
+                                <td class="print:hidden"></td>
                             </tr>
                         </tfoot>
                     </table>
@@ -494,80 +469,80 @@
 
                 <div id="ref-nb" class="tbl-wrap">
                     <table class="data whitespace-nowrap">
-                            <thead>
-                                <tr><th>Size (NB / Inch)</th><th>Outer Diameter (mm)</th></tr>
-                            </thead>
-                            <tbody>
-                                <tr><td>15 NB (½")</td><td class="num">21.3</td></tr>
-                                <tr><td>20 NB (¾")</td><td class="num">26.7</td></tr>
-                                <tr><td>25 NB (1")</td><td class="num">33.4</td></tr>
-                                <tr><td>32 NB (1¼")</td><td class="num">42.4</td></tr>
-                                <tr><td>40 NB (1½")</td><td class="num">48.3</td></tr>
-                                <tr><td>50 NB (2")</td><td class="num">60.3</td></tr>
-                                <tr><td>65 NB (2½")</td><td class="num">73.0</td></tr>
-                                <tr><td>80 NB (3")</td><td class="num">88.9</td></tr>
-                                <tr><td>100 NB (4")</td><td class="num">114.3</td></tr>
-                                <tr><td>125 NB (5")</td><td class="num">141.3</td></tr>
-                                <tr><td>150 NB (6")</td><td class="num">168.3</td></tr>
-                                <tr><td>200 NB (8")</td><td class="num">219.1</td></tr>
-                                <tr><td>250 NB (10")</td><td class="num">273.0</td></tr>
-                                <tr><td>300 NB (12")</td><td class="num">323.8</td></tr>
-                                <tr><td>350 NB (14")</td><td class="num">355.6</td></tr>
-                                <tr><td>400 NB (16")</td><td class="num">406.4</td></tr>
-                            </tbody>
-                        </table>
+                        <thead>
+                            <tr><th>Size (NB / Inch)</th><th>Outer Diameter (mm)</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>15 NB (½")</td><td class="num">21.3</td></tr>
+                            <tr><td>20 NB (¾")</td><td class="num">26.7</td></tr>
+                            <tr><td>25 NB (1")</td><td class="num">33.4</td></tr>
+                            <tr><td>32 NB (1¼")</td><td class="num">42.4</td></tr>
+                            <tr><td>40 NB (1½")</td><td class="num">48.3</td></tr>
+                            <tr><td>50 NB (2")</td><td class="num">60.3</td></tr>
+                            <tr><td>65 NB (2½")</td><td class="num">73.0</td></tr>
+                            <tr><td>80 NB (3")</td><td class="num">88.9</td></tr>
+                            <tr><td>100 NB (4")</td><td class="num">114.3</td></tr>
+                            <tr><td>125 NB (5")</td><td class="num">141.3</td></tr>
+                            <tr><td>150 NB (6")</td><td class="num">168.3</td></tr>
+                            <tr><td>200 NB (8")</td><td class="num">219.1</td></tr>
+                            <tr><td>250 NB (10")</td><td class="num">273.0</td></tr>
+                            <tr><td>300 NB (12")</td><td class="num">323.8</td></tr>
+                            <tr><td>350 NB (14")</td><td class="num">355.6</td></tr>
+                            <tr><td>400 NB (16")</td><td class="num">406.4</td></tr>
+                        </tbody>
+                    </table>
                 </div>
 
                 <div id="ref-ismb" class="tbl-wrap hidden">
                     <table class="data whitespace-nowrap">
-                            <thead>
-                                <tr><th>Profile (h x b)</th><th>Thk (web /flange)</th><th>Weight (kg/m)</th></tr>
-                            </thead>
-                            <tbody>
-                                <tr><td class="font-semibold">ISMB 100 x 50</td><td>4.0 / 7.0</td><td class="num">11.5</td></tr>
-                                <tr><td class="font-semibold">ISMB 150 x 75</td><td>4.8 / 5.4</td><td class="num">14.9</td></tr>
-                                <tr><td class="font-semibold">ISMB 200 x 100</td><td>5.7 / 10.8</td><td class="num">25.4</td></tr>
-                                <tr><td class="font-semibold">ISMB 250 x 125</td><td>6.9 / 12.5</td><td class="num">37.3</td></tr>
-                                <tr><td class="font-semibold">ISMB 300 x 140</td><td>7.5 / 12.4</td><td class="num">44.2</td></tr>
-                                <tr><td class="font-semibold">ISMB 400 x 140</td><td>8.9 / 16.0</td><td class="num">61.6</td></tr>
-                                <tr><td class="font-semibold">ISMB 500 x 180</td><td>10.2 / 17.2</td><td class="num">86.9</td></tr>
-                                <tr><td class="font-semibold">ISMB 600 x 210</td><td>12.0 / 20.8</td><td class="num">122.6</td></tr>
-                            </tbody>
-                        </table>
+                        <thead>
+                            <tr><th>Profile (h x b)</th><th>Thk (web /flange)</th><th>Weight (kg/m)</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td class="font-semibold">ISMB 100 x 50</td><td>4.0 / 7.0</td><td class="num">11.5</td></tr>
+                            <tr><td class="font-semibold">ISMB 150 x 75</td><td>4.8 / 5.4</td><td class="num">14.9</td></tr>
+                            <tr><td class="font-semibold">ISMB 200 x 100</td><td>5.7 / 10.8</td><td class="num">25.4</td></tr>
+                            <tr><td class="font-semibold">ISMB 250 x 125</td><td>6.9 / 12.5</td><td class="num">37.3</td></tr>
+                            <tr><td class="font-semibold">ISMB 300 x 140</td><td>7.5 / 12.4</td><td class="num">44.2</td></tr>
+                            <tr><td class="font-semibold">ISMB 400 x 140</td><td>8.9 / 16.0</td><td class="num">61.6</td></tr>
+                            <tr><td class="font-semibold">ISMB 500 x 180</td><td>10.2 / 17.2</td><td class="num">86.9</td></tr>
+                            <tr><td class="font-semibold">ISMB 600 x 210</td><td>12.0 / 20.8</td><td class="num">122.6</td></tr>
+                        </tbody>
+                    </table>
                 </div>
 
                 <div id="ref-ismc" class="tbl-wrap hidden">
                     <table class="data whitespace-nowrap">
-                            <thead>
-                                <tr><th>Profile (h x b)</th><th>Thk (web /flange)</th><th>Weight (kg/m)</th></tr>
-                            </thead>
-                            <tbody>
-                                <tr><td class="font-semibold">ISMC 75 x 40</td><td>4.8 / 7.5</td><td class="num">7.14</td></tr>
-                                <tr><td class="font-semibold">ISMC 100 x 50</td><td>4.7 / 7.5</td><td class="num">9.56</td></tr>
-                                <tr><td class="font-semibold">ISMC 150 x 75</td><td>5.4 / 9.0</td><td class="num">16.8</td></tr>
-                                <tr><td class="font-semibold">ISMC 200 x 75</td><td>6.1 / 11.4</td><td class="num">22.3</td></tr>
-                                <tr><td class="font-semibold">ISMC 250 x 80</td><td>7.1 / 14.1</td><td class="num">34.2</td></tr>
-                                <tr><td class="font-semibold">ISMC 300 x 90</td><td>7.6 / 13.6</td><td class="num">35.8</td></tr>
-                                <tr><td class="font-semibold">ISMC 400 x 100</td><td>8.6 / 15.3</td><td class="num">49.4</td></tr>
-                            </tbody>
-                        </table>
+                        <thead>
+                            <tr><th>Profile (h x b)</th><th>Thk (web /flange)</th><th>Weight (kg/m)</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td class="font-semibold">ISMC 75 x 40</td><td>4.8 / 7.5</td><td class="num">7.14</td></tr>
+                            <tr><td class="font-semibold">ISMC 100 x 50</td><td>4.7 / 7.5</td><td class="num">9.56</td></tr>
+                            <tr><td class="font-semibold">ISMC 150 x 75</td><td>5.4 / 9.0</td><td class="num">16.8</td></tr>
+                            <tr><td class="font-semibold">ISMC 200 x 75</td><td>6.1 / 11.4</td><td class="num">22.3</td></tr>
+                            <tr><td class="font-semibold">ISMC 250 x 80</td><td>7.1 / 14.1</td><td class="num">34.2</td></tr>
+                            <tr><td class="font-semibold">ISMC 300 x 90</td><td>7.6 / 13.6</td><td class="num">35.8</td></tr>
+                            <tr><td class="font-semibold">ISMC 400 x 100</td><td>8.6 / 15.3</td><td class="num">49.4</td></tr>
+                        </tbody>
+                    </table>
                 </div>
 
                 <div id="ref-isa" class="tbl-wrap hidden">
                     <table class="data whitespace-nowrap">
-                            <thead>
-                                <tr><th>Profile (A x B)</th><th>Thickness (mm)</th><th>Weight (kg/m)</th></tr>
-                            </thead>
-                            <tbody>
-                                <tr><td class="font-semibold">ISA 25 x 25</td><td>3 / 5</td><td class="num">1.1 / 1.8</td></tr>
-                                <tr><td class="font-semibold">ISA 40 x 40</td><td>5 / 6</td><td class="num">3.0 / 3.5</td></tr>
-                                <tr><td class="font-semibold">ISA 50 x 50</td><td>5 / 6</td><td class="num">3.8 / 4.5</td></tr>
-                                <tr><td class="font-semibold">ISA 65 x 65</td><td>6 / 8</td><td class="num">5.8 / 7.7</td></tr>
-                                <tr><td class="font-semibold">ISA 75 x 75</td><td>6 / 8</td><td class="num">6.8 / 8.9</td></tr>
-                                <tr><td class="font-semibold">ISA 100 x 100</td><td>8 / 10</td><td class="num">12.1 / 14.9</td></tr>
-                                <tr><td class="font-semibold">ISA 150 x 150</td><td>10 / 12</td><td class="num">22.8 / 27.3</td></tr>
-                            </tbody>
-                        </table>
+                        <thead>
+                            <tr><th>Profile (A x B)</th><th>Thickness (mm)</th><th>Weight (kg/m)</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td class="font-semibold">ISA 25 x 25</td><td>3 / 5</td><td class="num">1.1 / 1.8</td></tr>
+                            <tr><td class="font-semibold">ISA 40 x 40</td><td>5 / 6</td><td class="num">3.0 / 3.5</td></tr>
+                            <tr><td class="font-semibold">ISA 50 x 50</td><td>5 / 6</td><td class="num">3.8 / 4.5</td></tr>
+                            <tr><td class="font-semibold">ISA 65 x 65</td><td>6 / 8</td><td class="num">5.8 / 7.7</td></tr>
+                            <tr><td class="font-semibold">ISA 75 x 75</td><td>6 / 8</td><td class="num">6.8 / 8.9</td></tr>
+                            <tr><td class="font-semibold">ISA 100 x 100</td><td>8 / 10</td><td class="num">12.1 / 14.9</td></tr>
+                            <tr><td class="font-semibold">ISA 150 x 150</td><td>10 / 12</td><td class="num">22.8 / 27.3</td></tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </section>
@@ -654,8 +629,7 @@
         </section>
 
     </main>
-
-    <script>
+<script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('sw.js').catch(err => console.log('SW registration failed: ', err));
@@ -710,7 +684,7 @@
                 tab_nb: "एनबी पाइप", tab_ismb: "ISMB बीम", tab_ismc: "ISMC चैनल", tab_isa: "ISA एंगल",
                 welcome_title: "टूलकिट में आपका स्वागत है", welcome_name: "स्वागत है {name}", welcome_sub: "आरंभ करने के लिए नीचे से एक मॉड्यूल चुनें।",
                 desc_fab: "प्लेट, पाइप और प्रोफाइल के वजन की गणना करें।", desc_unit: "लंबाई को जल्दी से बदलें।", desc_settings: "ऐप थीम और प्राथमिकताओं को कस्टमाइज़ करें।",
-                lbl_mat_preset: "सामग्री प्रीसेट", lbl_density: "घनত্ব (kg/m³)", mat_cs: "कार्बन स्टील (7850)", mat_ss: "स्टेनलेस स्टील (8000)", mat_al: "एल्युमिनियम (2700)", mat_cu: "तांबा (8960)", mat_custom: "कस्टम घनत्व",
+                lbl_mat_preset: "सामग्री प्रीसेट", lbl_density: "घनत्व (kg/m³)", mat_cs: "कार्बन स्टील (7850)", mat_ss: "स्टेनलेस स्टील (8000)", mat_al: "एल्युमिनियम (2700)", mat_cu: "तांबा (8960)", mat_custom: "कस्टम घनत्व",
                 title_converter: "सटीक लंबाई कनवर्टर", lbl_input_val: "इनपुट मान", lbl_from_unit: "से (इकाई)", lbl_to_unit: "तक (इकाई)", lbl_result_meas: "परिणाम", lbl_fab_profiles: "फैब्रिकेशन प्रोफाइल",
                 sh_plate: "प्लेट / ब्लैंक", sh_hollow: "खोखला", sh_solid: "ठोस", sh_cone: "शंकु", sh_pyramid: "पिरामिड", sh_sq2rnd: "हॉपर", sh_miter: "माइटर बेंड", sh_dishend: "डिश एंड", sh_ring: "फ्लैंज / रिंग", sh_ismb: "ISMB", sh_ismc: "ISMC", sh_isa: "ISA",
                 lbl_prof_ref: "प्रोफाइल संदर्भ", btn_calc: "गणना करें और जोड़ें", lbl_current_mass: "वर्तमान भाग का वजन", lbl_bom: "सामग्री का बिल (BOM)", btn_clear: "सभी मिटाएं", btn_print: "PDF सहेजें", btn_wa: "WhatsApp", th_shape: "आकार", th_material: "सामग्री", th_qty: "मात्रा", th_result: "कुल वजन", lbl_total: "कुल असेंबली:", msg_empty_bom: "BOM खाली है। कृपया पहले आइटम जोड़ें।",
@@ -772,7 +746,7 @@
                 desc_fab: "ప్లేట్లు, పైపులు మరియు ప్రొఫైల్స్ బరువు లెక్కించండి.", desc_unit: "పొడవులను త్వరగా మార్చండి.", desc_settings: "యాప్ థీమ్ మరియు ప్రాధాన్యతలను అనుకూలీకరించండి.",
                 lbl_mat_preset: "మెటీరియల్ ప్రీసెట్", lbl_density: "సాంద్రత (kg/m³)", mat_cs: "కార్బన్ స్టీల్ (7850)", mat_ss: "స్టెయిన్లెస్ స్టీల్ (8000)", mat_al: "అల్యూమినియం (2700)", mat_cu: "రాగి (8960)", mat_custom: "కస్టమ్ సాంద్రత",
                 title_converter: "ఖచ్చితమైన పొడవు కన్వర్టర్", lbl_input_val: "ఇన్‌పుట్ విలువ", lbl_from_unit: "నుండి (యూనిట్)", lbl_to_unit: "వరకు (యూనిట్)", lbl_result_meas: "ఫలితం", lbl_fab_profiles: "ఫ్యాబ్రికేషన్ ప్రొఫైల్స్",
-                sh_plate: "ప్లేట్ / బ్లాంక్", sh_hollow: "హాలో", sh_solid: "ఘన", sh_cone: "కోన్", sh_pyramid: "పిരమిడ్", sh_sq2rnd: "హాపర్", sh_miter: "మైటర్ బెండ్", sh_dishend: "డిష్ ఎండ్", sh_ring: "ఫ్లాంజ్ / రింగ్", sh_ismb: "ISMB", sh_ismc: "ISMC", sh_isa: "ISA యాంగిల్",
+                sh_plate: "ప్లేట్ / బ్లాంక్", sh_hollow: "హాలో", sh_solid: "ఘన", sh_cone: "కోన్", sh_pyramid: "పిరమిడ్", sh_sq2rnd: "హాపర్", sh_miter: "మైటర్ బెండ్", sh_dishend: "డిష్ ఎండ్", sh_ring: "ఫ్లాంజ్ / రింగ్", sh_ismb: "ISMB", sh_ismc: "ISMC", sh_isa: "ISA యాంగిల్",
                 lbl_prof_ref: "ప్రొఫైల్ రిఫరెన్స్", btn_calc: "లెక్కించి జోడించండి", lbl_current_mass: "ప్రస్తుత భాగం బరువు", lbl_bom: "మెటీరియల్స్ జాబితా (BOM)", btn_clear: "అన్నింటినీ క్లియర్ చేయి", btn_print: "PDF సేవ్ చేయి", btn_wa: "WhatsApp", th_shape: "ఆకారం", th_material: "మెటీరియల్", th_qty: "పరిమాణం", th_result: "మొత్తం బరువు", lbl_total: "మొత్తం అసెంబ్లీ:", msg_empty_bom: "BOM ఖాళీగా ఉంది. దయచేసి ముందుగా అంశాలను జోడించండి.",
                 about_title: "ఈ ప్రాజెక్ట్ గురించి", about_desc: "<p>ఈ టూల్‌కిట్ <strong>సాయోన్ హజ్రా</strong>చే అభివృద్ధి చేయబడింది.</p><p class='mt-3 text-brand font-bold'>ఇది ఫ్యాబ్రికేషన్ కమ్యూనిటీకి మద్దతు ఇవ్వడానికి రూపొందించబడిన 100% ఉచిత అప్లికేషన్.</p>", about_connect: "సంప్రదించండి",
                 lbl_username: "మీ పేరు", lbl_theme: "యాప్ థీమ్", lbl_lang: "భాష", theme_system: "సిస్టమ్", theme_light: "లైట్ మోడ్", theme_dark: "డార్క్ మోడ్", btn_save_settings: "సెట్టింగులను సేవ్ చేయండి", msg_saved: "సేవ్ చేయబడింది!",
@@ -900,33 +874,33 @@
             ur: { f_hole_dia: "سوراخ کا قطر (mm)", f_no_holes: "سوراخوں کی تعداد" },
             as: { f_hole_dia: "বিন্ধাৰ ব্যাস (mm)", f_no_holes: "বিন্ধাৰ সংখ্যা" }
         };
-        
+
         Object.keys(dict).forEach(lang => {
             Object.assign(dict[lang], dishendTranslations[lang] || dishendTranslations['en'], pyramidTranslations[lang] || pyramidTranslations['en'], cheatTranslations[lang] || cheatTranslations['en'], holeTranslations[lang] || holeTranslations['en']);
         });
 
         let currentLang = 'en';
-        
+
         function changeLanguage() {
             const prefLangEl = document.getElementById('prefLang');
-            if(prefLangEl) currentLang = prefLangEl.value;
+            if (prefLangEl) currentLang = prefLangEl.value;
             else currentLang = localStorage.getItem('salap_lang') || 'en';
-            
-            if(currentLang === 'ur') document.documentElement.setAttribute('dir', 'rtl');
+
+            if (currentLang === 'ur') document.documentElement.setAttribute('dir', 'rtl');
             else document.documentElement.setAttribute('dir', 'ltr');
-            
+
             document.documentElement.lang = currentLang;
-            
+
             document.querySelectorAll('[data-i18n]').forEach(el => {
                 const key = el.getAttribute('data-i18n');
                 if (dict[currentLang][key]) el.innerHTML = dict[currentLang][key];
             });
-            
+
             const lblTotal = document.getElementById('lbl_total');
-            if(lblTotal) lblTotal.innerHTML = dict[currentLang]['lbl_total'];
-            
+            if (lblTotal) lblTotal.innerHTML = dict[currentLang]['lbl_total'];
+
             updateGreeting();
-            
+
             const shapeTitleEl = document.getElementById('shapeTitle');
             if (shapeTitleEl && activeShape) {
                 shapeTitleEl.innerHTML = t('sh_' + activeShape);
@@ -942,14 +916,14 @@
             const compNameEl = document.getElementById('prefCompName');
             const compAddrEl = document.getElementById('prefCompAddr');
             const compContactEl = document.getElementById('prefCompContact');
-            
-            if(nameEl) nameEl.value = localStorage.getItem('salap_user') || '';
-            if(themeEl) themeEl.value = localStorage.getItem('salap_theme_pref') || 'system';
-            if(langEl) langEl.value = localStorage.getItem('salap_lang') || 'en';
-            
-            if(compNameEl) compNameEl.value = localStorage.getItem('salap_comp_name') || '';
-            if(compAddrEl) compAddrEl.value = localStorage.getItem('salap_comp_addr') || '';
-            if(compContactEl) compContactEl.value = localStorage.getItem('salap_comp_contact') || '';
+
+            if (nameEl) nameEl.value = localStorage.getItem('salap_user') || '';
+            if (themeEl) themeEl.value = localStorage.getItem('salap_theme_pref') || 'system';
+            if (langEl) langEl.value = localStorage.getItem('salap_lang') || 'en';
+
+            if (compNameEl) compNameEl.value = localStorage.getItem('salap_comp_name') || '';
+            if (compAddrEl) compAddrEl.value = localStorage.getItem('salap_comp_addr') || '';
+            if (compContactEl) compContactEl.value = localStorage.getItem('salap_comp_contact') || '';
         }
 
         function savePreferences() {
@@ -959,32 +933,32 @@
             const compNameEl = document.getElementById('prefCompName');
             const compAddrEl = document.getElementById('prefCompAddr');
             const compContactEl = document.getElementById('prefCompContact');
-            
-            if(nameEl) localStorage.setItem('salap_user', nameEl.value);
-            if(themeEl) localStorage.setItem('salap_theme_pref', themeEl.value);
-            if(langEl) localStorage.setItem('salap_lang', langEl.value);
-            
-            if(compNameEl) localStorage.setItem('salap_comp_name', compNameEl.value);
-            if(compAddrEl) localStorage.setItem('salap_comp_addr', compAddrEl.value);
-            if(compContactEl) localStorage.setItem('salap_comp_contact', compContactEl.value);
-            
+
+            if (nameEl) localStorage.setItem('salap_user', nameEl.value);
+            if (themeEl) localStorage.setItem('salap_theme_pref', themeEl.value);
+            if (langEl) localStorage.setItem('salap_lang', langEl.value);
+
+            if (compNameEl) localStorage.setItem('salap_comp_name', compNameEl.value);
+            if (compAddrEl) localStorage.setItem('salap_comp_addr', compAddrEl.value);
+            if (compContactEl) localStorage.setItem('salap_comp_contact', compContactEl.value);
+
             if (langEl) currentLang = langEl.value;
-            
+
             applyThemeLogic();
             changeLanguage();
-            
+
             const fb = document.getElementById('saveFeedback');
-            if(fb) {
+            if (fb) {
                 fb.classList.remove('opacity-0');
                 setTimeout(() => fb.classList.add('opacity-0'), 3000);
             }
         }
-        
+
         function updateGreeting() {
             const name = localStorage.getItem('salap_user') || '';
             const titleEl = document.getElementById('welcomeTitle');
-            if(titleEl) {
-                if(name.trim().length > 0) {
+            if (titleEl) {
+                if (name.trim().length > 0) {
                     const firstName = name.trim().split(' ')[0];
                     titleEl.innerHTML = t('welcome_name').replace('{name}', firstName);
                 } else {
@@ -992,121 +966,107 @@
                 }
             }
         }
-        
+
         function applyThemeLogic() {
             const pref = localStorage.getItem('salap_theme_pref') || 'system';
             const themeEl = document.getElementById('prefTheme');
-            if(themeEl) themeEl.value = pref;
-            
+            if (themeEl) themeEl.value = pref;
+
             let isDark = false;
-            if(pref === 'dark') isDark = true;
-            else if(pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) isDark = true;
-            
-            if(isDark) document.documentElement.classList.add('dark');
+            if (pref === 'dark') isDark = true;
+            else if (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) isDark = true;
+
+            if (isDark) document.documentElement.classList.add('dark');
             else document.documentElement.classList.remove('dark');
         }
 
-        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
-            if(localStorage.getItem('salap_theme_pref') === 'system') applyThemeLogic();
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+            if (localStorage.getItem('salap_theme_pref') === 'system') applyThemeLogic();
         });
 
         function updateDensity() {
             const sel = document.getElementById('materialSelect');
             const inp = document.getElementById('globalDensity');
-            if(sel.value !== 'custom') { inp.value = sel.value; inp.readOnly = true; } 
+            if (sel.value !== 'custom') { inp.value = sel.value; inp.readOnly = true; }
             else { inp.readOnly = false; inp.focus(); }
         }
 
         function showProfileSelector() {
             document.getElementById('weight-calculator').classList.add('hidden');
             document.getElementById('weight-header-prof').classList.add('hidden');
-            
+
             const selView = document.getElementById('weight-profile-selector');
             selView.classList.remove('hidden');
             selView.classList.remove('animate-tab');
             void selView.offsetWidth;
             selView.classList.add('animate-tab');
-            
+
             document.getElementById('weight-header-dash').classList.remove('hidden');
         }
 
         function switchMainTab(tab) {
-            if(tab === 'settings') {
+            if (tab === 'settings') {
                 loadPreferencesIntoForm();
             }
 
             const sections = ['home', 'units', 'weight', 'settings', 'reference'];
             sections.forEach(s => {
                 const el = document.getElementById(`section-${s}`);
-                if(el) {
-                    if(s === tab) {
+                if (el) {
+                    if (s === tab) {
                         el.classList.remove('hidden');
                         el.classList.remove('animate-tab');
-                        void el.offsetWidth; 
+                        void el.offsetWidth;
                         el.classList.add('animate-tab');
                     } else {
                         el.classList.add('hidden');
                     }
                 }
             });
-            
-            document.querySelectorAll('[data-nav]').forEach(b => {
-                if (b.getAttribute('data-nav') === tab) b.setAttribute('aria-current', 'page');
-                else b.removeAttribute('aria-current');
-            });
+
             window.scrollTo(0, 0);
 
             const preSec = document.getElementById('material-preset-section');
-            if(preSec) preSec.classList.toggle('hidden', tab !== 'weight');
-            
-            if(tab === 'weight') showProfileSelector();
-            if(tab === 'reference') switchRefTab('nb');
+            if (preSec) preSec.classList.toggle('hidden', tab !== 'weight');
+
+            if (tab === 'weight') showProfileSelector();
+            if (tab === 'reference') switchRefTab('nb');
         }
-        
+
         function switchRefTab(tab) {
             ['nb', 'ismb', 'ismc', 'isa'].forEach(t => {
                 const el = document.getElementById(`ref-${t}`);
-                if(t === tab) {
-                    el.classList.remove('hidden');
-                } else {
-                    el.classList.add('hidden');
-                }
+                if (t === tab) el.classList.remove('hidden');
+                else el.classList.add('hidden');
             });
-            
+
             document.querySelectorAll('[data-reftab]').forEach(b => {
                 b.setAttribute('aria-selected', b.getAttribute('data-reftab') === tab ? 'true' : 'false');
             });
-
-            const selectEl = document.getElementById('refDropdown');
-            if (selectEl && selectEl.value !== tab) {
-                selectEl.value = tab;
-            }
         }
 
         const factors = { mm: 1, cm: 10, m: 1000, in: 25.4, ft: 304.8 };
         function convert() {
             const val = parseFloat(document.getElementById('uInput').value) || 0;
             const res = (val * factors[document.getElementById('uFrom').value]) / factors[document.getElementById('uTo').value];
-            document.getElementById('uOutput').innerText = res.toLocaleString(undefined, {maximumFractionDigits: 4});
+            document.getElementById('uOutput').innerText = res.toLocaleString(undefined, { maximumFractionDigits: 4 });
         }
-        
+
         function generateCheatSheet() {
             const tbody = document.getElementById('cheatSheetBody');
-            if(!tbody) return;
+            if (!tbody) return;
             let html = '';
-            for(let i=1; i<=64; i++) {
+            for (let i = 1; i <= 64; i++) {
                 let num = i;
                 let den = 64;
-                while(num % 2 === 0 && den > 2) {
+                while (num % 2 === 0 && den > 2) {
                     num /= 2;
                     den /= 2;
                 }
                 const fraction = `${num}/${den}"`;
-                
                 let suto = (i / 8).toString();
-                
                 const mm = (i / 64 * 25.4).toFixed(3);
-                
+
                 html += `<tr class="hover:bg-slate-100/50 dark:hover:bg-slate-700/50 transition-colors">
                     <td class="font-bold border-b border-slate-200 dark:border-slate-700 px-4 py-2">${i === 64 ? '1"' : fraction}</td>
                     <td class="border-b border-slate-200 dark:border-slate-700 px-4 py-2 text-slate-600 dark:text-slate-400 font-bold">${suto}</td>
@@ -1116,23 +1076,29 @@
             tbody.innerHTML = html;
         }
 
-        function getVal(id) { const v = document.getElementById(id)?.value; return v ? parseFloat(v) : null; }
-        
+        function getVal(id) {
+            const v = document.getElementById(id)?.value;
+            return v !== '' && v !== undefined ? parseFloat(v) : null;
+        }
+
         function hideError(boxId, gridId) {
             const b = document.getElementById(boxId);
-            if(b) b.classList.add('hidden');
+            if (b) b.classList.add('hidden');
             document.querySelectorAll(`#${gridId} input`).forEach(inp => inp.classList.remove('error-border'));
         }
+
         function showError(msg, errorElementIds, boxId, gridId) {
             const box = document.getElementById(boxId);
-            if(box) {
+            if (box) {
                 box.innerHTML = `⚠️ ${msg}`;
                 box.classList.remove('hidden');
             }
             document.querySelectorAll(`#${gridId} input`).forEach(inp => inp.classList.remove('error-border'));
-            errorElementIds.forEach(id => { const el = document.getElementById(id); if(el) el.classList.add('error-border'); });
+            errorElementIds.forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('error-border'); });
         }
 
+        const BOM_STORAGE_KEY = 'salap_bom_items';
+        let bomItems = [];
         let totalAssemblyWeight = 0;
         let activeShape = 'plate';
         let currentDishType = 'tori';
@@ -1142,8 +1108,8 @@
             const btns = ['tori', 'ellip', 'hemi'];
             btns.forEach(b => {
                 const el = document.getElementById('dt_' + b);
-                if(el) {
-                    if(b === type) {
+                if (el) {
+                    if (b === type) {
                         el.className = 'flex-1 py-2 px-1 text-xs font-semibold rounded-md bg-white dark:bg-slate-600 shadow text-brand dark:text-white transition-all';
                     } else {
                         el.className = 'flex-1 py-2 px-1 text-xs font-semibold rounded-md text-slate-500 hover:text-slate-700 dark:text-slate-400 transition-all cursor-pointer';
@@ -1154,28 +1120,20 @@
         }
 
         function updateDishBlank() {
-            if(activeShape !== 'dishend') return;
+            if (activeShape !== 'dishend') return;
             const OD = parseFloat(document.getElementById('inp_OD')?.value) || 0;
             const SF = parseFloat(document.getElementById('inp_SF')?.value) || 0;
             let blankDia = 0;
 
             if (OD > 0) {
-                if (currentDishType === 'tori') {
-                    blankDia = (1.12 * OD) + (2 * SF);
-                } else if (currentDishType === 'ellip') {
-                    blankDia = (1.16 * OD) + (2 * SF); 
-                } else if (currentDishType === 'hemi') {
-                    blankDia = (1.57 * OD) + (2 * SF); 
-                }
+                if (currentDishType === 'tori') blankDia = (1.12 * OD) + (2 * SF);
+                else if (currentDishType === 'ellip') blankDia = (1.16 * OD) + (2 * SF);
+                else if (currentDishType === 'hemi') blankDia = (1.57 * OD) + (2 * SF);
             }
-            
+
             const blankInp = document.getElementById('inp_BlankDia');
             if (blankInp) {
-                if (OD > 0) {
-                    blankInp.value = Math.ceil(blankDia);
-                } else {
-                    blankInp.value = '';
-                }
+                blankInp.value = OD > 0 ? Math.ceil(blankDia) : '';
             }
         }
 
@@ -1192,10 +1150,10 @@
             document.getElementById('wrap_hollow_OD').style.display = type === 'cyl' ? 'flex' : 'none';
             document.getElementById('wrap_hollow_A').style.display = type !== 'cyl' ? 'flex' : 'none';
             document.getElementById('wrap_hollow_B').style.display = type === 'rect' ? 'flex' : 'none';
-            
+
             let imgName = 'shell-ref.jpg';
-            if(type === 'sq') imgName = 'sq_tube-ref.jpg';
-            if(type === 'rect') imgName = 'rect_tube-ref.jpg';
+            if (type === 'sq') imgName = 'sq_tube-ref.jpg';
+            if (type === 'rect') imgName = 'rect_tube-ref.jpg';
             document.getElementById('diagramBox').innerHTML = `<img src="${imgName}" class="max-w-full max-h-full object-contain mix-blend-multiply dark:mix-blend-lighten">`;
         }
 
@@ -1204,13 +1162,13 @@
             document.getElementById('wrap_solid_OD').style.display = type === 'rnd' ? 'flex' : 'none';
             document.getElementById('wrap_solid_A').style.display = type !== 'rnd' ? 'flex' : 'none';
             document.getElementById('wrap_solid_B').style.display = type === 'rect' ? 'flex' : 'none';
-            
+
             let imgName = 'sq_bar-ref.jpg';
-            if(type === 'rect') imgName = 'rect_bar-ref.jpg';
-            if(type === 'rnd') imgName = 'rnd_bar-ref.jpg';
+            if (type === 'rect') imgName = 'rect_bar-ref.jpg';
+            if (type === 'rnd') imgName = 'rnd_bar-ref.jpg';
             document.getElementById('diagramBox').innerHTML = `<img src="${imgName}" class="max-w-full max-h-full object-contain mix-blend-multiply dark:mix-blend-lighten">`;
         }
-        
+
         function toggleConeInputs() {
             const type = document.getElementById('inp_cone_type').value;
             document.getElementById('wrap_D2').style.display = type === 'truncated' ? 'flex' : 'none';
@@ -1227,16 +1185,16 @@
 
         function loadShape(shape) {
             activeShape = shape;
-            
+
             document.getElementById('weight-profile-selector').classList.add('hidden');
             document.getElementById('weight-header-dash').classList.add('hidden');
-            
+
             const calcView = document.getElementById('weight-calculator');
             calcView.classList.remove('hidden');
             calcView.classList.remove('animate-tab');
-            void calcView.offsetWidth; 
+            void calcView.offsetWidth;
             calcView.classList.add('animate-tab');
-            
+
             document.getElementById('weight-header-prof').classList.remove('hidden');
 
             const shapeTitleEl = document.getElementById('shapeTitle');
@@ -1247,10 +1205,10 @@
 
             const grid = document.getElementById('inputGrid');
             hideError('errorBox', 'inputGrid');
-            
+
             document.querySelectorAll('.shape-item').forEach(btn => {
                 btn.classList.remove('shape-btn-active');
-                if(btn.getAttribute('onclick').includes(`('${shape}')`)) btn.classList.add('shape-btn-active');
+                if (btn.getAttribute('onclick').includes(`('${shape}')`)) btn.classList.add('shape-btn-active');
             });
 
             if (!['plate', 'cone', 'pyramid', 'sq2rnd', 'hollow', 'solid'].includes(shape)) {
@@ -1261,201 +1219,221 @@
             const L = `<div class="input-group"><label>${t('f_len')}</label><input type="number" id="inp_L" min="0"></div>`;
             const Qty = `<div class="input-group"><label>${t('f_qty')}</label><input type="number" id="inp_Qty" value="1" min="1"></div>`;
 
-            if(shape === 'plate') {
+            if (shape === 'plate') {
                 html = `<div class="input-group col-span-2 sm:col-span-full"><label>${t('f_type_plate')}</label><select id="inp_plate_type" onchange="togglePlateInputs()"><option value="rect">${t('f_opt_rect')}</option><option value="circle">${t('f_opt_circ')}</option></select></div><div class="input-group"><label>${t('f_thk')}</label><input type="number" id="inp_T" min="0"></div><div id="wrap_L" class="input-group"><label>${t('f_len')}</label><input type="number" id="inp_L" min="0"></div><div id="wrap_W" class="input-group"><label>${t('f_wid')}</label><input type="number" id="inp_W" min="0"></div><div id="wrap_OD" class="input-group" style="display:none;"><label>${t('f_dia')}</label><input type="number" id="inp_OD" min="0"></div>` + Qty;
                 setTimeout(togglePlateInputs, 10);
-            } 
-            else if(shape === 'hollow') {
+            }
+            else if (shape === 'hollow') {
                 html = `<div class="input-group col-span-2 sm:col-span-full"><label>${t('f_type_hollow')}</label><select id="inp_hollow_type" onchange="toggleHollowInputs()"><option value="cyl">${t('f_opt_cyl_shell')}</option><option value="sq">${t('f_opt_sq_tube')}</option><option value="rect">${t('f_opt_rect_tube')}</option></select></div><div id="wrap_hollow_OD" class="input-group"><label>${t('f_od')}</label><input type="number" id="inp_hollow_OD" min="0"></div><div id="wrap_hollow_A" class="input-group" style="display:none;"><label>${t('f_side_a')}</label><input type="number" id="inp_hollow_A" min="0"></div><div id="wrap_hollow_B" class="input-group" style="display:none;"><label>${t('f_side_b')}</label><input type="number" id="inp_hollow_B" min="0"></div><div class="input-group"><label>${t('f_thk')}</label><input type="number" id="inp_T" min="0"></div><div class="input-group"><label>${t('f_len')}</label><input type="number" id="inp_L" min="0"></div>` + Qty;
                 setTimeout(toggleHollowInputs, 10);
             }
-            else if(shape === 'solid') {
+            else if (shape === 'solid') {
                 html = `<div class="input-group col-span-2 sm:col-span-full"><label>${t('f_type_solid')}</label><select id="inp_solid_type" onchange="toggleSolidInputs()"><option value="sq">${t('f_opt_sq_bar')}</option><option value="rect">${t('f_opt_rect_bar')}</option><option value="rnd">${t('f_opt_rnd_bar')}</option></select></div><div id="wrap_solid_OD" class="input-group" style="display:none;"><label>${t('f_dia')}</label><input type="number" id="inp_solid_OD" min="0"></div><div id="wrap_solid_A" class="input-group"><label>${t('f_side_a')}</label><input type="number" id="inp_solid_A" min="0"></div><div id="wrap_solid_B" class="input-group" style="display:none;"><label>${t('f_side_b')}</label><input type="number" id="inp_solid_B" min="0"></div><div class="input-group"><label>${t('f_len')}</label><input type="number" id="inp_L" min="0"></div>` + Qty;
                 setTimeout(toggleSolidInputs, 10);
             }
-            else if(shape === 'cone') {
+            else if (shape === 'cone') {
                 html = `<div class="input-group col-span-2 sm:col-span-full"><label>${t('f_type_cone')}</label><select id="inp_cone_type" onchange="toggleConeInputs()"><option value="truncated">${t('f_opt_trunc')}</option><option value="full">${t('f_opt_full')}</option></select></div><div class="input-group"><label id="lbl_D1">${t('f_d1')}</label><input type="number" id="inp_D1" min="0"></div><div id="wrap_D2" class="input-group"><label>${t('f_d2')}</label><input type="number" id="inp_D2" min="0"></div><div class="input-group"><label>${t('f_h')}</label><input type="number" id="inp_H" min="0"></div><div class="input-group"><label>${t('f_thk')}</label><input type="number" id="inp_T" min="0"></div>` + Qty;
                 setTimeout(toggleConeInputs, 10);
             }
-            else if(shape === 'pyramid') {
+            else if (shape === 'pyramid') {
                 html = `<div class="input-group col-span-2 sm:col-span-full"><label>${t('f_type_pyramid')}</label><select id="inp_pyramid_type" onchange="togglePyramidInputs()"><option value="truncated">${t('f_opt_trunc_pyr')}</option><option value="full">${t('f_opt_full_pyr')}</option></select></div><div class="input-group"><label>${t('f_base_l')}</label><input type="number" id="inp_pyr_L1" min="0"></div><div class="input-group"><label>${t('f_base_w')}</label><input type="number" id="inp_pyr_W1" min="0"></div><div id="wrap_pyr_L2" class="input-group"><label>${t('f_top_l')}</label><input type="number" id="inp_pyr_L2" min="0"></div><div id="wrap_pyr_W2" class="input-group"><label>${t('f_top_w')}</label><input type="number" id="inp_pyr_W2" min="0"></div><div class="input-group"><label>${t('f_h')}</label><input type="number" id="inp_H" min="0"></div><div class="input-group"><label>${t('f_thk')}</label><input type="number" id="inp_T" min="0"></div>` + Qty;
                 setTimeout(togglePyramidInputs, 10);
             }
-            else if(shape === 'sq2rnd') {
+            else if (shape === 'sq2rnd') {
                 html = `<div class="input-group"><label>${t('f_base_l')}</label><input type="number" id="inp_A" min="0"></div><div class="input-group"><label>${t('f_base_w')}</label><input type="number" id="inp_B" min="0"></div><div class="input-group"><label>${t('f_top_od')}</label><input type="number" id="inp_D" min="0"></div><div class="input-group"><label>${t('f_h')}</label><input type="number" id="inp_H" min="0"></div><div class="input-group col-span-2 sm:col-span-1"><label>${t('f_thk')}</label><input type="number" id="inp_T" min="0"></div>` + Qty;
                 document.getElementById('diagramBox').innerHTML = `<img src="sq2rnd-ref.jpg" class="max-w-full max-h-full object-contain mix-blend-multiply dark:mix-blend-lighten">`;
             }
-            else if(shape === 'miter') {
+            else if (shape === 'miter') {
                 html = `<div class="input-group"><label>${t('f_od')}</label><input type="number" id="inp_OD" min="0"></div><div class="input-group"><label>${t('f_thk')}</label><input type="number" id="inp_T" min="0"></div><div class="input-group"><label>${t('f_bend_rad')}</label><input type="number" id="inp_R" min="0"></div><div class="input-group"><label>${t('f_bend_ang')}</label><input type="number" id="inp_Ang" min="0"></div><div class="input-group col-span-2 sm:col-span-1"><label>${t('f_pieces')}</label><input type="number" id="inp_P" min="2"></div>` + Qty;
             }
-            else if(shape === 'ring') { 
+            else if (shape === 'ring') {
                 html = `<div class="input-group"><label>${t('f_od')}</label><input type="number" id="inp_OD" min="0"></div>
                         <div class="input-group"><label>${t('f_id')}</label><input type="number" id="inp_ID" min="0"></div>
                         <div class="input-group"><label>${t('f_thk')}</label><input type="number" id="inp_T" min="0"></div>
                         <div class="input-group"><label>${t('f_hole_dia')}</label><input type="number" id="inp_HoleDia" min="0" placeholder="Optional"></div>
-                        <div class="input-group"><label>${t('f_no_holes')}</label><input type="number" id="inp_HoleCount" min="0" placeholder="Optional"></div>` + Qty; 
+                        <div class="input-group"><label>${t('f_no_holes')}</label><input type="number" id="inp_HoleCount" min="0" placeholder="Optional"></div>` + Qty;
             }
-            else if(shape === 'dishend') { 
-                html = `<div class="input-group"><label>${t('f_od')}</label><input type="number" id="inp_OD" min="0" oninput="updateDishBlank()"></div><div class="input-group"><label>${t('f_sf')}</label><input type="number" id="inp_SF" value="25" min="0" oninput="updateDishBlank()"></div><div class="input-group"><label>${t('f_thk')}</label><input type="number" id="inp_T" min="0"></div><div class="input-group col-span-2 sm:col-span-full"><label>${t('f_dish_type')}</label><div class="flex gap-1 bg-slate-200/60 dark:bg-slate-800/60 p-1 rounded-lg"><button id="dt_tori" class="flex-1 py-2 px-1 text-xs font-semibold rounded-md bg-white dark:bg-slate-600 shadow text-brand dark:text-white transition-all" onclick="setDishType('tori')">${t('f_tori')}</button><button id="dt_ellip" class="flex-1 py-2 px-1 text-xs font-semibold rounded-md text-slate-500 hover:text-slate-700 dark:text-slate-400 transition-all cursor-pointer" onclick="setDishType('ellip')">${t('f_ellip')}</button><button id="dt_hemi" class="flex-1 py-2 px-1 text-xs font-semibold rounded-md text-slate-500 hover:text-slate-700 dark:text-slate-400 transition-all cursor-pointer" onclick="setDishType('hemi')">${t('f_hemi')}</button></div></div><div class="input-group col-span-2 sm:col-span-full"><label>${t('f_blank_dia')}</label><input type="number" id="inp_BlankDia" min="0" class="bg-brand/10 font-semibold text-brand border-brand/40"></div>` + Qty; 
+            else if (shape === 'dishend') {
+                html = `<div class="input-group"><label>${t('f_od')}</label><input type="number" id="inp_OD" min="0" oninput="updateDishBlank()"></div><div class="input-group"><label>${t('f_sf')}</label><input type="number" id="inp_SF" value="25" min="0" oninput="updateDishBlank()"></div><div class="input-group"><label>${t('f_thk')}</label><input type="number" id="inp_T" min="0"></div><div class="input-group col-span-2 sm:col-span-full"><label>${t('f_dish_type')}</label><div class="flex gap-1 bg-slate-200/60 dark:bg-slate-800/60 p-1 rounded-lg"><button id="dt_tori" class="flex-1 py-2 px-1 text-xs font-semibold rounded-md bg-white dark:bg-slate-600 shadow text-brand dark:text-white transition-all" onclick="setDishType('tori')">${t('f_tori')}</button><button id="dt_ellip" class="flex-1 py-2 px-1 text-xs font-semibold rounded-md text-slate-500 hover:text-slate-700 dark:text-slate-400 transition-all cursor-pointer" onclick="setDishType('ellip')">${t('f_ellip')}</button><button id="dt_hemi" class="flex-1 py-2 px-1 text-xs font-semibold rounded-md text-slate-500 hover:text-slate-700 dark:text-slate-400 transition-all cursor-pointer" onclick="setDishType('hemi')">${t('f_hemi')}</button></div></div><div class="input-group col-span-2 sm:col-span-full"><label>${t('f_blank_dia')}</label><input type="number" id="inp_BlankDia" min="0" class="bg-brand/10 font-semibold text-brand border-brand/40"></div>` + Qty;
                 currentDishType = 'tori';
             }
-            else if(['ismb','ismc'].includes(shape)) { html = `<div class="input-group"><label>${t('f_h_sec')}</label><input type="number" id="inp_H" min="0"></div><div class="input-group"><label>${t('f_w_fl')}</label><input type="number" id="inp_W" min="0"></div><div class="input-group"><label>${t('f_tw')}</label><input type="number" id="inp_tw" min="0"></div><div class="input-group"><label>${t('f_tf')}</label><input type="number" id="inp_tf" min="0"></div>` + L + Qty; }
-            else if(shape === 'isa') { html = `<div class="input-group"><label>${t('f_leg_a')}</label><input type="number" id="inp_H" min="0"></div><div class="input-group"><label>${t('f_leg_b')}</label><input type="number" id="inp_W" min="0"></div><div class="input-group"><label>${t('f_thk')}</label><input type="number" id="inp_T" min="0"></div>` + L + Qty; }
-            
+            else if (['ismb', 'ismc'].includes(shape)) {
+                html = `<div class="input-group"><label>${t('f_h_sec')}</label><input type="number" id="inp_H" min="0"></div><div class="input-group"><label>${t('f_w_fl')}</label><input type="number" id="inp_W" min="0"></div><div class="input-group"><label>${t('f_tw')}</label><input type="number" id="inp_tw" min="0"></div><div class="input-group"><label>${t('f_tf')}</label><input type="number" id="inp_tf" min="0"></div>` + L + Qty;
+            }
+            else if (shape === 'isa') {
+                html = `<div class="input-group"><label>${t('f_leg_a')}</label><input type="number" id="inp_H" min="0"></div><div class="input-group"><label>${t('f_leg_b')}</label><input type="number" id="inp_W" min="0"></div><div class="input-group"><label>${t('f_thk')}</label><input type="number" id="inp_T" min="0"></div>` + L + Qty;
+            }
+
             grid.innerHTML = html;
         }
 
         function calcWeight() {
             hideError('errorBox', 'inputGrid');
             const density = parseFloat(document.getElementById('globalDensity').value) || 0;
-            if (density <= 0) return showError("Density must be > 0.", ['globalDensity'], 'errorBox', 'inputGrid');
+            if (density <= 0) return showError("Density must be greater than 0.", ['globalDensity'], 'errorBox', 'inputGrid');
 
             const qty = getVal('inp_Qty') || 1;
-            let volume = 0; let name = activeShape;
+            if (qty <= 0) return showError("Quantity must be at least 1.", ['inp_Qty'], 'errorBox', 'inputGrid');
 
-            if(activeShape === 'plate') {
+            let volume = 0;
+            let name = activeShape;
+
+            if (activeShape === 'plate') {
                 const T = getVal('inp_T');
                 if (document.getElementById('inp_plate_type').value === 'rect') {
                     const L = getVal('inp_L'), W = getVal('inp_W');
-                    if (!L || !W || !T) return showError("Fields missing.", ['inp_L','inp_W','inp_T'], 'errorBox', 'inputGrid');
+                    if (!L || !W || !T || L <= 0 || W <= 0 || T <= 0) return showError("Please enter valid positive values.", ['inp_L', 'inp_W', 'inp_T'], 'errorBox', 'inputGrid');
                     volume = L * W * T; name = "Rectangular Plate";
                 } else {
                     const OD = getVal('inp_OD');
-                    if (!OD || !T) return showError("Fields missing.", ['inp_OD','inp_T'], 'errorBox', 'inputGrid');
+                    if (!OD || !T || OD <= 0 || T <= 0) return showError("Please enter valid positive values.", ['inp_OD', 'inp_T'], 'errorBox', 'inputGrid');
                     volume = (Math.PI / 4) * Math.pow(OD, 2) * T; name = "Circular Blank";
                 }
-            } 
-            else if(activeShape === 'hollow') {
+            }
+            else if (activeShape === 'hollow') {
                 const type = document.getElementById('inp_hollow_type').value;
                 const T = getVal('inp_T'), L = getVal('inp_L');
                 if (type === 'cyl') {
                     const OD = getVal('inp_hollow_OD');
-                    if (!OD || !T || !L) return showError("Fields missing.", ['inp_hollow_OD','inp_T','inp_L'], 'errorBox', 'inputGrid');
-                    volume = Math.PI * (Math.pow(OD/2, 2) - Math.pow((OD - 2*T)/2, 2)) * L;
+                    if (!OD || !T || !L || OD <= 0 || T <= 0 || L <= 0) return showError("Fields missing or invalid.", ['inp_hollow_OD', 'inp_T', 'inp_L'], 'errorBox', 'inputGrid');
+                    if (2 * T >= OD) return showError("Wall thickness (2 × T) must be less than Outer Diameter (OD).", ['inp_hollow_OD', 'inp_T'], 'errorBox', 'inputGrid');
+                    volume = Math.PI * (Math.pow(OD / 2, 2) - Math.pow((OD - 2 * T) / 2, 2)) * L;
                     name = "Cylindrical Shell";
                 } else if (type === 'sq') {
                     const A = getVal('inp_hollow_A');
-                    if (!A || !T || !L) return showError("Fields missing.", ['inp_hollow_A','inp_T','inp_L'], 'errorBox', 'inputGrid');
-                    volume = (Math.pow(A, 2) - Math.pow(A - 2*T, 2)) * L;
+                    if (!A || !T || !L || A <= 0 || T <= 0 || L <= 0) return showError("Fields missing or invalid.", ['inp_hollow_A', 'inp_T', 'inp_L'], 'errorBox', 'inputGrid');
+                    if (2 * T >= A) return showError("Wall thickness (2 × T) must be less than Side A.", ['inp_hollow_A', 'inp_T'], 'errorBox', 'inputGrid');
+                    volume = (Math.pow(A, 2) - Math.pow(A - 2 * T, 2)) * L;
                     name = "Square Tube";
                 } else if (type === 'rect') {
                     const A = getVal('inp_hollow_A'), B = getVal('inp_hollow_B');
-                    if (!A || !B || !T || !L) return showError("Fields missing.", ['inp_hollow_A','inp_hollow_B','inp_T','inp_L'], 'errorBox', 'inputGrid');
-                    volume = ((A * B) - ((A - 2*T) * (B - 2*T))) * L;
+                    if (!A || !B || !T || !L || A <= 0 || B <= 0 || T <= 0 || L <= 0) return showError("Fields missing or invalid.", ['inp_hollow_A', 'inp_hollow_B', 'inp_T', 'inp_L'], 'errorBox', 'inputGrid');
+                    if (2 * T >= A || 2 * T >= B) return showError("Wall thickness (2 × T) must be less than both Side A and Side B.", ['inp_hollow_A', 'inp_hollow_B', 'inp_T'], 'errorBox', 'inputGrid');
+                    volume = ((A * B) - ((A - 2 * T) * (B - 2 * T))) * L;
                     name = "Rectangular Tube";
                 }
             }
-            else if(activeShape === 'solid') {
+            else if (activeShape === 'solid') {
                 const type = document.getElementById('inp_solid_type').value;
                 const L = getVal('inp_L');
                 if (type === 'sq') {
                     const A = getVal('inp_solid_A');
-                    if (!A || !L) return showError("Fields missing.", ['inp_solid_A','inp_L'], 'errorBox', 'inputGrid');
+                    if (!A || !L || A <= 0 || L <= 0) return showError("Fields missing.", ['inp_solid_A', 'inp_L'], 'errorBox', 'inputGrid');
                     volume = Math.pow(A, 2) * L;
                     name = "Square Bar";
                 } else if (type === 'rect') {
                     const A = getVal('inp_solid_A'), B = getVal('inp_solid_B');
-                    if (!A || !B || !L) return showError("Fields missing.", ['inp_solid_A','inp_solid_B','inp_L'], 'errorBox', 'inputGrid');
+                    if (!A || !B || !L || A <= 0 || B <= 0 || L <= 0) return showError("Fields missing.", ['inp_solid_A', 'inp_solid_B', 'inp_L'], 'errorBox', 'inputGrid');
                     volume = A * B * L;
                     name = "Rectangular Bar";
                 } else if (type === 'rnd') {
                     const OD = getVal('inp_solid_OD');
-                    if (!OD || !L) return showError("Fields missing.", ['inp_solid_OD','inp_L'], 'errorBox', 'inputGrid');
-                    volume = Math.PI * Math.pow(OD/2, 2) * L;
+                    if (!OD || !L || OD <= 0 || L <= 0) return showError("Fields missing.", ['inp_solid_OD', 'inp_L'], 'errorBox', 'inputGrid');
+                    volume = Math.PI * Math.pow(OD / 2, 2) * L;
                     name = "Round Bar";
                 }
             }
-            else if(activeShape === 'cone') {
+            else if (activeShape === 'cone') {
                 const D1 = getVal('inp_D1'), H = getVal('inp_H'), T = getVal('inp_T');
                 if (document.getElementById('inp_cone_type').value === 'truncated') {
                     const D2 = getVal('inp_D2');
-                    if (D1===null || D2===null || !H || !T) return showError("Fields missing.", ['inp_D1','inp_D2','inp_H','inp_T'], 'errorBox', 'inputGrid');
+                    if (D1 === null || D2 === null || !H || !T) return showError("Fields missing.", ['inp_D1', 'inp_D2', 'inp_H', 'inp_T'], 'errorBox', 'inputGrid');
                     const meanD1 = D1 > T ? D1 - T : D1;
                     const meanD2 = D2 > T ? D2 - T : D2;
-                    volume = Math.PI * ((meanD1/2) + (meanD2/2)) * Math.sqrt(Math.pow((meanD1/2)-(meanD2/2), 2) + Math.pow(H, 2)) * T; 
+                    volume = Math.PI * ((meanD1 / 2) + (meanD2 / 2)) * Math.sqrt(Math.pow((meanD1 / 2) - (meanD2 / 2), 2) + Math.pow(H, 2)) * T;
                     name = "Truncated Cone";
                 } else {
-                    if (D1===null || !H || !T) return showError("Fields missing.", ['inp_D1','inp_H','inp_T'], 'errorBox', 'inputGrid');
+                    if (D1 === null || !H || !T) return showError("Fields missing.", ['inp_D1', 'inp_H', 'inp_T'], 'errorBox', 'inputGrid');
                     const meanD1 = D1 > T ? D1 - T : D1;
-                    volume = Math.PI * (meanD1/2) * Math.sqrt(Math.pow(meanD1/2, 2) + Math.pow(H, 2)) * T; 
+                    volume = Math.PI * (meanD1 / 2) * Math.sqrt(Math.pow(meanD1 / 2, 2) + Math.pow(H, 2)) * T;
                     name = "Full Cone";
                 }
             }
-            else if(activeShape === 'pyramid') {
+            else if (activeShape === 'pyramid') {
                 const type = document.getElementById('inp_pyramid_type').value;
                 const L1 = getVal('inp_pyr_L1'), W1 = getVal('inp_pyr_W1'), H = getVal('inp_H'), T = getVal('inp_T');
                 if (type === 'truncated') {
                     const L2 = getVal('inp_pyr_L2'), W2 = getVal('inp_pyr_W2');
-                    if (L1===null || W1===null || L2===null || W2===null || !H || !T) return showError("Fields missing.", ['inp_pyr_L1','inp_pyr_W1','inp_pyr_L2','inp_pyr_W2','inp_H','inp_T'], 'errorBox', 'inputGrid');
+                    if (L1 === null || W1 === null || L2 === null || W2 === null || !H || !T) return showError("Fields missing.", ['inp_pyr_L1', 'inp_pyr_W1', 'inp_pyr_L2', 'inp_pyr_W2', 'inp_H', 'inp_T'], 'errorBox', 'inputGrid');
                     const meanL1 = L1 > T ? L1 - T : L1;
                     const meanW1 = W1 > T ? W1 - T : W1;
                     const meanL2 = L2 > T ? L2 - T : L2;
                     const meanW2 = W2 > T ? W2 - T : W2;
-                    const slantHL = Math.sqrt(Math.pow((meanW1 - meanW2)/2, 2) + Math.pow(H, 2));
-                    const slantHW = Math.sqrt(Math.pow((meanL1 - meanL2)/2, 2) + Math.pow(H, 2));
-                    volume = ((meanL1 + meanL2) * slantHL + (meanW1 + meanW2) * slantHW) * T; 
+                    const slantHL = Math.sqrt(Math.pow((meanW1 - meanW2) / 2, 2) + Math.pow(H, 2));
+                    const slantHW = Math.sqrt(Math.pow((meanL1 - meanL2) / 2, 2) + Math.pow(H, 2));
+                    volume = ((meanL1 + meanL2) * slantHL + (meanW1 + meanW2) * slantHW) * T;
                     name = "Truncated Pyramid";
                 } else {
-                    if (L1===null || W1===null || !H || !T) return showError("Fields missing.", ['inp_pyr_L1','inp_pyr_W1','inp_H','inp_T'], 'errorBox', 'inputGrid');
+                    if (L1 === null || W1 === null || !H || !T) return showError("Fields missing.", ['inp_pyr_L1', 'inp_pyr_W1', 'inp_H', 'inp_T'], 'errorBox', 'inputGrid');
                     const meanL1 = L1 > T ? L1 - T : L1;
                     const meanW1 = W1 > T ? W1 - T : W1;
-                    const slantHL = Math.sqrt(Math.pow(meanW1/2, 2) + Math.pow(H, 2));
-                    const slantHW = Math.sqrt(Math.pow(meanL1/2, 2) + Math.pow(H, 2));
-                    volume = (meanL1 * slantHL + meanW1 * slantHW) * T; 
+                    const slantHL = Math.sqrt(Math.pow(meanW1 / 2, 2) + Math.pow(H, 2));
+                    const slantHW = Math.sqrt(Math.pow(meanL1 / 2, 2) + Math.pow(H, 2));
+                    volume = (meanL1 * slantHL + meanW1 * slantHW) * T;
                     name = "Full Pyramid";
                 }
             }
-            else if(activeShape === 'sq2rnd') {
+            else if (activeShape === 'sq2rnd') {
                 const A = getVal('inp_A'), B = getVal('inp_B'), D = getVal('inp_D'), H = getVal('inp_H'), T = getVal('inp_T');
-                if (!A || !B || !D || !H || !T) return showError("Fields missing.", ['inp_A','inp_B','inp_D','inp_H','inp_T'], 'errorBox', 'inputGrid');
+                if (!A || !B || !D || !H || !T) return showError("Fields missing.", ['inp_A', 'inp_B', 'inp_D', 'inp_H', 'inp_T'], 'errorBox', 'inputGrid');
                 name = t('sh_sq2rnd');
                 const meanPerimeter = (2 * (A + B) + (Math.PI * D)) / 2;
-                const slantHeightApprox = Math.sqrt(Math.pow(H, 2) + Math.pow(((A+B)/2 - D)/2, 2));
+                const slantHeightApprox = Math.sqrt(Math.pow(H, 2) + Math.pow(((A + B) / 2 - D) / 2, 2));
                 volume = meanPerimeter * slantHeightApprox * T;
             }
-            else if(activeShape === 'miter') {
+            else if (activeShape === 'miter') {
                 const OD = getVal('inp_OD'), T = getVal('inp_T'), R = getVal('inp_R'), Ang = getVal('inp_Ang');
-                if (!OD || !T || !R || !Ang) return showError("Fields missing.", ['inp_OD','inp_T','inp_R','inp_Ang'], 'errorBox', 'inputGrid');
+                if (!OD || !T || !R || !Ang || OD <= 0 || T <= 0 || R <= 0 || Ang <= 0) return showError("Fields missing or invalid.", ['inp_OD', 'inp_T', 'inp_R', 'inp_Ang'], 'errorBox', 'inputGrid');
+                if (2 * T >= OD) return showError("Wall thickness (2 × T) must be less than Outer Diameter (OD).", ['inp_OD', 'inp_T'], 'errorBox', 'inputGrid');
                 const centerlineLength = R * (Ang * (Math.PI / 180));
-                const crossArea = Math.PI * (Math.pow(OD/2, 2) - Math.pow((OD - 2*T)/2, 2));
+                const crossArea = Math.PI * (Math.pow(OD / 2, 2) - Math.pow((OD - 2 * T) / 2, 2));
                 volume = crossArea * centerlineLength;
                 name = "Miter Bend";
             }
-            else if(activeShape === 'ring') {
+            else if (activeShape === 'ring') {
                 const OD = getVal('inp_OD'), ID = getVal('inp_ID'), T = getVal('inp_T');
                 const HoleDia = getVal('inp_HoleDia') || 0;
                 const HoleCount = getVal('inp_HoleCount') || 0;
 
-                if (!OD || !ID || !T) return showError("Fields missing.", ['inp_OD','inp_ID','inp_T'], 'errorBox', 'inputGrid');
-                
-                volume = Math.PI * (Math.pow(OD/2, 2) - Math.pow(ID/2, 2)) * T;
-                
-                // Subtract holes if provided
+                if (!OD || ID === null || !T || OD <= 0 || ID < 0 || T <= 0) return showError("Fields missing or invalid.", ['inp_OD', 'inp_ID', 'inp_T'], 'errorBox', 'inputGrid');
+                if (ID >= OD) return showError("Inner Diameter (ID) must be less than Outer Diameter (OD).", ['inp_OD', 'inp_ID'], 'errorBox', 'inputGrid');
+                if (HoleDia < 0 || HoleCount < 0) return showError("Hole values cannot be negative.", ['inp_HoleDia', 'inp_HoleCount'], 'errorBox', 'inputGrid');
+
+                const ringVolume = Math.PI * (Math.pow(OD / 2, 2) - Math.pow(ID / 2, 2)) * T;
+                let holeVolume = 0;
+
                 if (HoleDia > 0 && HoleCount > 0) {
-                    const holeVolume = Math.PI * Math.pow(HoleDia/2, 2) * T * HoleCount;
-                    volume -= holeVolume;
+                    holeVolume = Math.PI * Math.pow(HoleDia / 2, 2) * T * HoleCount;
+                    if (holeVolume >= ringVolume) {
+                        return showError("Total bolt-hole volume equals or exceeds the flange ring volume.", ['inp_HoleDia', 'inp_HoleCount'], 'errorBox', 'inputGrid');
+                    }
                 }
-                
+
+                volume = ringVolume - holeVolume;
                 name = "Flange / Ring";
             }
-            else if(activeShape === 'dishend') {
+            else if (activeShape === 'dishend') {
                 const BlankDia = getVal('inp_BlankDia'), T = getVal('inp_T');
-                if (!BlankDia || !T) return showError("Fields missing.", ['inp_BlankDia','inp_T'], 'errorBox', 'inputGrid');
+                if (!BlankDia || !T || BlankDia <= 0 || T <= 0) return showError("Fields missing.", ['inp_BlankDia', 'inp_T'], 'errorBox', 'inputGrid');
                 volume = (Math.PI / 4) * Math.pow(BlankDia, 2) * T;
                 let typeName = "Torispherical Dish End";
                 if (currentDishType === 'ellip') typeName = "Ellipsoidal Dish End";
                 if (currentDishType === 'hemi') typeName = "Hemispherical Dish End";
                 name = typeName;
             }
-            else if(['ismb','ismc'].includes(activeShape)) {
+            else if (['ismb', 'ismc'].includes(activeShape)) {
                 const H = getVal('inp_H'), W = getVal('inp_W'), tw = getVal('inp_tw'), tf = getVal('inp_tf'), L = getVal('inp_L');
-                if (!H || !W || !tw || !tf || !L) return showError("Fields missing.", ['inp_H','inp_W','inp_tw','inp_tf','inp_L'], 'errorBox', 'inputGrid');
+                if (!H || !W || !tw || !tf || !L) return showError("Fields missing.", ['inp_H', 'inp_W', 'inp_tw', 'inp_tf', 'inp_L'], 'errorBox', 'inputGrid');
                 volume = (((H - (2 * tf)) * tw) + (2 * W * tf)) * L; name = activeShape.toUpperCase();
             }
-            else if(activeShape === 'isa') {
+            else if (activeShape === 'isa') {
                 const H = getVal('inp_H'), W = getVal('inp_W'), T = getVal('inp_T'), L = getVal('inp_L');
-                if (!H || !W || !T || !L) return showError("Fields missing.", ['inp_H','inp_W','inp_T','inp_L'], 'errorBox', 'inputGrid');
+                if (!H || !W || !T || !L) return showError("Fields missing.", ['inp_H', 'inp_W', 'inp_T', 'inp_L'], 'errorBox', 'inputGrid');
                 volume = ((H * T) + ((W - T) * T)) * L; name = "ISA Angle";
+            }
+
+            if (volume <= 0 || !isFinite(volume)) {
+                return showError("Calculated volume is invalid. Check your dimensions.", [], 'errorBox', 'inputGrid');
             }
 
             const totalWeight = (volume / 1000000000) * density * qty;
@@ -1463,31 +1441,88 @@
             addToHistory(name, totalWeight, qty);
         }
 
-        function addToHistory(n, w, q) {
-            const sel = document.getElementById('materialSelect');
-            const row = `<tr class="border-b border-slate-200/50 dark:border-slate-700/50 hover:bg-slate-100/50 dark:hover:bg-slate-800/50 transition">
-                <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-200">${n}</td><td class="px-4 py-3 text-slate-500 dark:text-slate-400">${sel.options[sel.selectedIndex].text}</td>
-                <td class="px-4 py-3 text-center text-slate-500 dark:text-slate-400 font-semibold">x${q}</td><td class="px-4 py-3 text-right font-bold text-brand">${w.toFixed(3)} kg</td></tr>`;
-            document.getElementById('historyBody').insertAdjacentHTML('afterbegin', row);
-            totalAssemblyWeight += w; document.getElementById('bomTotalWeight').innerText = `${totalAssemblyWeight.toFixed(3)} kg`;
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
         }
 
-        function clearHistory() { 
-            document.getElementById('historyBody').innerHTML = ''; 
-            totalAssemblyWeight = 0; 
-            document.getElementById('bomTotalWeight').innerText = '0.000 kg'; 
-            document.getElementById('wResult').innerHTML = `0.000 <span class="text-xl text-slate-400 font-sans">kg</span>`; 
+        function saveBOM() {
+            try {
+                localStorage.setItem(BOM_STORAGE_KEY, JSON.stringify(bomItems));
+            } catch (e) {
+                console.warn('Could not save BOM to localStorage:', e);
+            }
+        }
+
+        function loadBOM() {
+            try {
+                const raw = localStorage.getItem(BOM_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) bomItems = parsed;
+                }
+            } catch (e) {
+                bomItems = [];
+            }
+            renderBOM();
+        }
+
+        function renderBOM() {
+            const tbody = document.getElementById('historyBody');
+            if (!tbody) return;
+
+            totalAssemblyWeight = 0;
+            let html = '';
+
+            bomItems.forEach(item => {
+                totalAssemblyWeight += Number(item.weight) || 0;
+                html += `<tr class="border-b border-slate-200/50 dark:border-slate-700/50 hover:bg-slate-100/50 dark:hover:bg-slate-800/50 transition">
+                    <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-200">${escapeHtml(item.name)}</td>
+                    <td class="px-4 py-3 text-slate-500 dark:text-slate-400">${escapeHtml(item.material)}</td>
+                    <td class="px-4 py-3 text-center text-slate-500 dark:text-slate-400 font-semibold">x${item.qty}</td>
+                    <td class="px-4 py-3 text-right font-bold text-brand">${Number(item.weight).toFixed(3)} kg</td>
+                    <td class="px-2 py-3 text-center print:hidden">
+                        <button onclick="deleteBomItem('${item.id}')" class="btn-row-del" title="Remove item" aria-label="Remove item">
+                            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>
+                        </button>
+                    </td>
+                </tr>`;
+            });
+
+            tbody.innerHTML = html;
+            document.getElementById('bomTotalWeight').innerText = `${totalAssemblyWeight.toFixed(3)} kg`;
+        }
+
+        function addToHistory(n, w, q) {
+            const sel = document.getElementById('materialSelect');
+            const matText = sel.options[sel.selectedIndex].text;
+            const id = String(Date.now()) + '_' + Math.random().toString(36).slice(2, 7);
+            bomItems.unshift({ id, name: n, material: matText, qty: q, weight: w });
+            saveBOM();
+            renderBOM();
+        }
+
+        function deleteBomItem(id) {
+            bomItems = bomItems.filter(item => String(item.id) !== String(id));
+            saveBOM();
+            renderBOM();
+        }
+
+        function clearHistory() {
+            bomItems = [];
+            saveBOM();
+            renderBOM();
+            document.getElementById('wResult').innerHTML = `0.000 <span class="text-xl text-slate-400 font-sans">kg</span>`;
         }
 
         function exportToPDF() {
-            if (totalAssemblyWeight === 0) {
+            if (bomItems.length === 0) {
                 alert(t('msg_empty_bom'));
                 return;
             }
 
             const pdfBtnText = document.getElementById('pdfBtnText');
             const originalText = pdfBtnText.innerText;
-            pdfBtnText.innerText = "..."; 
+            pdfBtnText.innerText = "...";
 
             try {
                 const { jsPDF } = window.jspdf;
@@ -1498,7 +1533,7 @@
                 const compContact = localStorage.getItem('salap_comp_contact') || '';
 
                 let yPos = 40;
-                
+
                 doc.setFontSize(22);
                 doc.setFont("helvetica", "bold");
                 doc.setTextColor(15, 23, 42);
@@ -1509,7 +1544,7 @@
                 doc.setFontSize(10);
                 doc.setFont("helvetica", "normal");
                 doc.setTextColor(71, 85, 105);
-                
+
                 if (compAddr.trim() !== '') {
                     doc.text(compAddr, pageWidth / 2, yPos, { align: 'center' });
                     yPos += 14;
@@ -1526,18 +1561,13 @@
                 doc.text("PROJECT BILL OF MATERIALS", pageWidth / 2, yPos, { align: 'center' });
                 yPos += 20;
 
-                const tableData = [];
-                const rows = document.querySelectorAll('#historyBody tr');
-                rows.forEach((row, index) => {
-                    const cols = row.querySelectorAll('td');
-                    tableData.push([
-                        index + 1,
-                        cols[0].innerText,
-                        cols[1].innerText,
-                        cols[2].innerText,
-                        cols[3].innerText
-                    ]);
-                });
+                const tableData = bomItems.map((item, index) => [
+                    index + 1,
+                    item.name,
+                    item.material,
+                    `x${item.qty}`,
+                    `${Number(item.weight).toFixed(3)} kg`
+                ]);
 
                 doc.autoTable({
                     startY: yPos,
@@ -1559,7 +1589,7 @@
                 doc.save('Fabrication_BOM.pdf');
                 pdfBtnText.innerText = originalText;
 
-            } catch(err) {
+            } catch (err) {
                 console.error("PDF Export Error: ", err);
                 alert("Failed to export PDF. Please ensure you are connected to the internet to load the PDF engine.");
                 pdfBtnText.innerText = originalText;
@@ -1567,14 +1597,14 @@
         }
 
         function shareWhatsApp() {
-            if (totalAssemblyWeight === 0) {
+            if (bomItems.length === 0) {
                 alert(t('msg_empty_bom'));
                 return;
             }
 
             const compName = localStorage.getItem('salap_comp_name');
             const compContact = localStorage.getItem('salap_comp_contact');
-            
+
             let header = compName && compName.trim() !== '' ? compName.trim() : 'Project';
             let text = `*${header} BOM:*\n`;
             if (compContact && compContact.trim() !== '') {
@@ -1583,14 +1613,8 @@
                 text += `\n`;
             }
 
-            const rows = document.querySelectorAll('#historyBody tr');
-            rows.forEach((row, index) => {
-                const cols = row.querySelectorAll('td');
-                const shape = cols[0].innerText;
-                const mat = cols[1].innerText;
-                const qty = cols[2].innerText;
-                const weight = cols[3].innerText;
-                text += `${index + 1}. ${shape} | ${mat} | ${qty} | ${weight}\n`;
+            bomItems.forEach((item, index) => {
+                text += `${index + 1}. ${item.name} | ${item.material} | x${item.qty} | ${Number(item.weight).toFixed(3)} kg\n`;
             });
 
             text += `\n*Total Weight:* ${totalAssemblyWeight.toFixed(3)} kg`;
@@ -1598,24 +1622,17 @@
             window.open(`https://wa.me/?text=${encodedText}`, '_blank');
         }
 
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('sw.js')
-                .then(reg => console.log('SW registered!', reg))
-                .catch(err => console.error('SW failed!', err));
-            });
-        }
-
         window.addEventListener('DOMContentLoaded', () => {
             applyThemeLogic();
             generateCheatSheet();
-            
+            loadBOM();
+
             const savedLang = localStorage.getItem('salap_lang');
             if (savedLang) {
                 currentLang = savedLang;
             }
-            changeLanguage(); 
-            
+            changeLanguage();
+
             switchMainTab('home');
         });
     </script>
