@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" dir="ltr" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -44,7 +44,7 @@
       --brand: #ffffff;
       --grid-line: rgba(148, 163, 184, 0.06);
       --shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.7);
-      --nav-height: 54px;
+      --nav-height: 56px;
     }
 
     [data-theme="light"] {
@@ -75,45 +75,63 @@
 
     html, body {
       height: 100%;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter,
+        "Noto Sans", "Noto Sans Bengali", "Noto Sans Devanagari", "Noto Sans Tamil",
+        "Noto Sans Malayalam", "Noto Sans Telugu", "Noto Sans Oriya",
+        "Noto Sans Gurmukhi", "Noto Nastaliq Urdu", sans-serif;
       background-color: var(--bg);
       color: var(--text);
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
     }
 
+    /* Extra vertical breathing room for Indic and Urdu scripts */
+    html:not([lang="en"]) .hero h1 {
+      line-height: 1.32;
+      letter-spacing: 0;
+    }
+
+    html:not([lang="en"]) .hero p,
+    html:not([lang="en"]) .card-body p {
+      line-height: 1.72;
+    }
+
+    html[lang="ur"] body {
+      line-height: 1.8;
+    }
+
     .topbar {
       position: fixed;
       top: 0;
-      left: 0;
-      right: 0;
+      inset-inline: 0;
       height: var(--nav-height);
       background: var(--bg-elevated);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 20px;
+      padding-inline: 18px;
       z-index: 100;
-      gap: 12px;
+      gap: 10px;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
       text-decoration: none;
       color: var(--brand);
       font-weight: 700;
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       letter-spacing: 0.14em;
       cursor: pointer;
       user-select: none;
+      flex-shrink: 0;
     }
 
     .brand-svg {
-      width: 32px;
-      height: 32px;
+      width: 30px;
+      height: 30px;
       display: block;
       flex-shrink: 0;
     }
@@ -126,20 +144,30 @@
       padding: 4px;
       border-radius: 9px;
       border: 1px solid var(--border);
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .nav-tabs::-webkit-scrollbar {
+      display: none;
     }
 
     .nav-tab {
       border: none;
       background: transparent;
       color: var(--text-muted);
-      font-size: 0.85rem;
+      font-family: inherit;
+      font-size: 0.84rem;
       font-weight: 500;
-      padding: 6px 14px;
+      padding: 6px 12px;
       border-radius: 6px;
       cursor: pointer;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 7px;
+      white-space: nowrap;
+      flex-shrink: 0;
       transition: background 0.15s, color 0.15s;
     }
 
@@ -157,6 +185,7 @@
       width: 7px;
       height: 7px;
       border-radius: 50%;
+      flex-shrink: 0;
     }
     .dot-fab { background: var(--accent-fab); }
     .dot-cad { background: var(--accent-cad); }
@@ -164,7 +193,8 @@
     .topbar-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
+      flex-shrink: 0;
     }
 
     .status-pill {
@@ -175,15 +205,59 @@
       background: rgba(245, 158, 11, 0.15);
       color: var(--accent-fab);
       border: 1px solid rgba(245, 158, 11, 0.35);
+      white-space: nowrap;
+    }
+
+    .lang-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .lang-icon {
+      position: absolute;
+      inset-inline-start: 9px;
+      pointer-events: none;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+    }
+
+    .lang-select {
+      height: 34px;
+      padding-inline: 28px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      outline: none;
+      max-width: 122px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .lang-select:hover,
+    .lang-select:focus {
+      border-color: var(--border-hover);
+      background: var(--bg-card);
+    }
+
+    .lang-select option {
+      background: var(--bg-elevated);
+      color: var(--text);
     }
 
     .icon-btn {
       height: 34px;
-      padding: 0 10px;
+      padding-inline: 10px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: transparent;
       color: var(--text-muted);
+      font-family: inherit;
       font-size: 0.8rem;
       font-weight: 500;
       cursor: pointer;
@@ -191,6 +265,7 @@
       align-items: center;
       gap: 6px;
       text-decoration: none;
+      white-space: nowrap;
       transition: border-color 0.15s, color 0.15s, background 0.15s;
     }
 
@@ -237,7 +312,7 @@
 
     .hero {
       text-align: center;
-      max-width: 640px;
+      max-width: 680px;
       margin: 0 auto 44px;
     }
 
@@ -259,20 +334,22 @@
       font-weight: 700;
       letter-spacing: 0.22em;
       color: var(--brand);
-      padding-left: 0.22em;
+      padding-inline-start: 0.22em;
+      direction: ltr;
     }
 
     .hero h1 {
-      font-size: clamp(1.9rem, 4vw, 2.8rem);
+      font-size: clamp(1.75rem, 3.8vw, 2.75rem);
       font-weight: 700;
       letter-spacing: -0.03em;
-      line-height: 1.14;
+      line-height: 1.18;
       margin-bottom: 14px;
+      overflow-wrap: break-word;
     }
 
     .hero p {
       font-size: 1.02rem;
-      line-height: 1.6;
+      line-height: 1.65;
       color: var(--text-muted);
     }
 
@@ -305,7 +382,7 @@
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
     }
 
     .app-icon {
@@ -315,6 +392,7 @@
       display: grid;
       place-items: center;
       overflow: hidden;
+      flex-shrink: 0;
     }
 
     .app-icon img {
@@ -335,14 +413,24 @@
     }
 
     .app-badge {
-      font-size: 0.72rem;
+      font-size: 0.74rem;
       font-weight: 600;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
       padding: 4px 10px;
       border-radius: 999px;
       border: 1px solid var(--border);
       color: var(--text-muted);
+      text-align: center;
+    }
+
+    html:not([lang="en"]) .app-badge {
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .card-body {
+      margin-top: 20px;
     }
 
     .card-body h2 {
@@ -355,7 +443,7 @@
     .card-body p {
       color: var(--text-muted);
       font-size: 0.94rem;
-      line-height: 1.55;
+      line-height: 1.6;
       margin-bottom: 18px;
     }
 
@@ -367,27 +455,30 @@
     }
 
     .feature-list li {
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       color: var(--text-muted);
       background: var(--bg);
       border: 1px solid var(--border);
-      padding: 4px 10px;
+      padding: 5px 11px;
       border-radius: 6px;
+      line-height: 1.35;
     }
 
     .card-actions {
       display: flex;
-      align-items: center;
+      align-items: stretch;
       gap: 10px;
-      padding-top: 8px;
+      padding-top: 12px;
       border-top: 1px solid var(--border);
     }
 
     .btn-primary {
       flex: 1;
-      height: 42px;
+      min-height: 44px;
+      padding: 8px 16px;
       border: none;
       border-radius: 10px;
+      font-family: inherit;
       font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
@@ -395,11 +486,22 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
+      text-align: center;
+      line-height: 1.3;
       transition: opacity 0.15s;
     }
 
     .btn-primary:hover {
       opacity: 0.92;
+    }
+
+    .btn-primary svg.arrow-icon {
+      flex-shrink: 0;
+      transition: transform 0.15s;
+    }
+
+    [dir="rtl"] .btn-primary svg.arrow-icon {
+      transform: scaleX(-1);
     }
 
     .btn-fab {
@@ -413,8 +515,8 @@
     }
 
     .btn-secondary {
-      height: 42px;
-      padding: 0 14px;
+      min-height: 44px;
+      padding-inline: 14px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: transparent;
@@ -423,6 +525,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
       transition: border-color 0.15s, color 0.15s;
     }
 
@@ -434,15 +537,15 @@
     .footer {
       margin-top: 48px;
       text-align: center;
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       color: var(--text-muted);
+      line-height: 1.6;
     }
 
     .workspace-view {
       position: fixed;
       top: var(--nav-height);
-      left: 0;
-      right: 0;
+      inset-inline: 0;
       bottom: 0;
       background: var(--bg);
     }
@@ -459,18 +562,40 @@
       display: block;
     }
 
-    @media (max-width: 760px) {
+    @media (max-width: 820px) {
       .apps-grid {
         grid-template-columns: 1fr;
       }
       .topbar {
-        padding: 0 12px;
+        padding-inline: 10px;
+        gap: 6px;
       }
       .icon-btn span {
         display: none;
       }
       .install-btn span {
         display: inline;
+      }
+      .lang-select {
+        max-width: 96px;
+        font-size: 0.76rem;
+        padding-inline: 25px 6px;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .brand span {
+        display: none;
+      }
+      .nav-tab {
+        padding: 6px 9px;
+        font-size: 0.78rem;
+      }
+      .home-view {
+        padding: calc(var(--nav-height) + 32px) 16px 48px;
+      }
+      .app-card {
+        padding: 22px;
       }
     }
   </style>
@@ -503,7 +628,7 @@
 
     <nav class="nav-tabs" aria-label="Metriz Applications">
       <button type="button" class="nav-tab active" data-view="home" onclick="openView('home')">
-        <span>Overview</span>
+        <span data-i18n="navOverview">Overview</span>
       </button>
       <button type="button" class="nav-tab" data-view="fab" onclick="openView('fab')">
         <span class="dot dot-fab"></span>
@@ -516,22 +641,40 @@
     </nav>
 
     <div class="topbar-actions">
-      <span id="offlineBadge" class="status-pill hidden">Offline</span>
+      <span id="offlineBadge" class="status-pill hidden" data-i18n="offline">Offline</span>
 
-      <button type="button" id="installBtn" class="icon-btn install-btn hidden" onclick="installApp()" title="Install Metriz on this device">
+      <button type="button" id="installBtn" class="icon-btn install-btn hidden" onclick="installApp()" title="Install Metriz">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        <span>Install</span>
+        <span data-i18n="install">Install</span>
       </button>
 
-      <button type="button" id="reloadBtn" class="icon-btn hidden" onclick="reloadActiveApp()" title="Reload current app">
+      <button type="button" id="reloadBtn" class="icon-btn hidden" onclick="reloadActiveApp()" title="Reload">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
-        <span>Reload</span>
+        <span data-i18n="reload">Reload</span>
       </button>
 
       <a id="popoutBtn" class="icon-btn hidden" href="#" target="_blank" rel="noopener" title="Open in new tab">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-        <span>New Tab</span>
+        <span data-i18n="newTab">New Tab</span>
       </a>
+
+      <div class="lang-wrap" title="Language">
+        <span class="lang-icon" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        </span>
+        <select id="langSelect" class="lang-select" aria-label="Select Language" onchange="setLanguage(this.value)">
+          <option value="en">English</option>
+          <option value="bn">বাংলা</option>
+          <option value="hi">हिन्दी</option>
+          <option value="ta">தமிழ்</option>
+          <option value="ml">മലയാളം</option>
+          <option value="te">తెలుగు</option>
+          <option value="or">ଓଡ଼ିଆ</option>
+          <option value="pa">ਪੰਜਾਬੀ</option>
+          <option value="ur">اردو</option>
+          <option value="as">অসমীয়া</option>
+        </select>
+      </div>
 
       <button type="button" id="themeBtn" class="icon-btn" onclick="toggleTheme()" title="Toggle Light/Dark Theme">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
@@ -546,8 +689,8 @@
           <svg aria-label="Metriz Logo"><use href="#metriz-logo"></use></svg>
           <span class="hero-wordmark">METRIZ</span>
         </div>
-        <h1>Precision tools for drafting and fabrication.</h1>
-        <p>Access both Metriz applications from one unified workspace. Install Metriz to your device and work completely offline.</p>
+        <h1 data-i18n="heroTitle">Precision tools for drafting and fabrication.</h1>
+        <p data-i18n="heroDesc">Access both Metriz applications from one unified workspace. Install Metriz to your device and work completely offline.</p>
       </section>
 
       <section class="apps-grid">
@@ -557,23 +700,23 @@
               <div class="app-icon fab">
                 <img src="./MetrizFab/logo-192.png" alt="MetrizFab" />
               </div>
-              <span class="app-badge">Fabrication</span>
+              <span class="app-badge" data-i18n="fabBadge">Fabrication</span>
             </div>
-            <div class="card-body" style="margin-top: 20px;">
+            <div class="card-body">
               <h2>MetrizFab</h2>
-              <p>Sheet metal and plate fabrication toolkit for fast shop-floor calculations, weight estimates, and steel references.</p>
+              <p data-i18n="fabDesc">Sheet metal and plate fabrication toolkit for fast shop-floor calculations, weight estimates, and steel references.</p>
               <ul class="feature-list">
-                <li>Weight Calculation</li>
-                <li>Steel Reference</li>
-                <li>Offline Ready</li>
+                <li data-i18n="fabFeat1">Weight Calculation</li>
+                <li data-i18n="fabFeat2">Steel Reference</li>
+                <li data-i18n="offlineReady">Offline Ready</li>
               </ul>
             </div>
           </div>
 
           <div class="card-actions">
             <button type="button" class="btn-primary btn-fab" onclick="openView('fab')">
-              Launch MetrizFab
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              <span data-i18n="fabLaunch">Launch MetrizFab</span>
+              <svg class="arrow-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </button>
             <a id="directFabLink" class="btn-secondary" href="./MetrizFab/index.html" target="_blank" rel="noopener" title="Open MetrizFab in new tab">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
@@ -587,23 +730,23 @@
               <div class="app-icon cad">
                 <img src="./MetrizCad/logo-192.png" alt="MetrizCad" />
               </div>
-              <span class="app-badge">2D Drafting</span>
+              <span class="app-badge" data-i18n="cadBadge">2D Drafting</span>
             </div>
-            <div class="card-body" style="margin-top: 20px;">
+            <div class="card-body">
               <h2>MetrizCad</h2>
-              <p>Browser-based 2D CAD environment for technical drawings, precision geometry, DXF workflows, and vector PDF plotting.</p>
+              <p data-i18n="cadDesc">Browser-based 2D CAD environment for technical drawings, precision geometry, DXF workflows, and vector PDF plotting.</p>
               <ul class="feature-list">
-                <li>2D Drafting</li>
-                <li>DXF / PDF Plot</li>
-                <li>Offline Ready</li>
+                <li data-i18n="cadFeat1">2D Drafting</li>
+                <li data-i18n="cadFeat2">DXF / PDF Plot</li>
+                <li data-i18n="offlineReady">Offline Ready</li>
               </ul>
             </div>
           </div>
 
           <div class="card-actions">
             <button type="button" class="btn-primary btn-cad" onclick="openView('cad')">
-              Launch MetrizCad
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              <span data-i18n="cadLaunch">Launch MetrizCad</span>
+              <svg class="arrow-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </button>
             <a id="directCadLink" class="btn-secondary" href="./MetrizCad/index.html" target="_blank" rel="noopener" title="Open MetrizCad in new tab">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
@@ -613,7 +756,7 @@
       </section>
 
       <footer class="footer">
-        &copy; <span id="year"></span> Metriz. Works online and offline once installed.
+        &copy; <span id="year"></span> <span data-i18n="footer">Metriz. Works online and offline once installed.</span>
       </footer>
     </div>
   </main>
@@ -635,8 +778,242 @@
       }
     };
 
+    const TRANSLATIONS = {
+      en: {
+        dir: "ltr",
+        docTitleHome: "Metriz — Engineering & Fabrication Suite",
+        navOverview: "Overview",
+        offline: "Offline",
+        install: "Install",
+        reload: "Reload",
+        newTab: "New Tab",
+        heroTitle: "Precision tools for drafting and fabrication.",
+        heroDesc: "Access both Metriz applications from one unified workspace. Install Metriz to your device and work completely offline.",
+        fabBadge: "Fabrication",
+        fabDesc: "Sheet metal and plate fabrication toolkit for fast shop-floor calculations, weight estimates, and steel references.",
+        fabFeat1: "Weight Calculation",
+        fabFeat2: "Steel Reference",
+        offlineReady: "Offline Ready",
+        fabLaunch: "Launch MetrizFab",
+        cadBadge: "2D Drafting",
+        cadDesc: "Browser-based 2D CAD environment for technical drawings, precision geometry, DXF workflows, and vector PDF plotting.",
+        cadFeat1: "2D Drafting",
+        cadFeat2: "DXF / PDF Plot",
+        cadLaunch: "Launch MetrizCad",
+        footer: "Metriz. Works online and offline once installed."
+      },
+      bn: {
+        dir: "ltr",
+        docTitleHome: "Metriz — ইঞ্জিনিয়ারিং ও ফ্যাব্রিকেশন স্যুট",
+        navOverview: "হোম",
+        offline: "অফলাইন",
+        install: "ইনস্টল",
+        reload: "রিলোড",
+        newTab: "নতুন ট্যাব",
+        heroTitle: "ড্রাফটিং এবং ফ্যাব্রিকেশনের জন্য নির্ভুল টুলস।",
+        heroDesc: "একই প্ল্যাটফর্ম থেকে উভয় Metriz অ্যাপ ব্যবহার করুন। আপনার ডিভাইসে Metriz ইনস্টল করুন এবং সম্পূর্ণ অফলাইনে কাজ করুন।",
+        fabBadge: "ফ্যাব্রিকেশন",
+        fabDesc: "শিট মেটাল ও প্লেট ফ্যাব্রিকেশনের দ্রুত হিসাব, ওজন নির্ণয় এবং স্টিল রেফারেন্সের নির্ভরযোগ্য টুলকিট।",
+        fabFeat1: "ওজন হিসাব",
+        fabFeat2: "স্টিল রেফারেন্স",
+        offlineReady: "অফলাইনে ব্যবহারযোগ্য",
+        fabLaunch: "MetrizFab খুলুন",
+        cadBadge: "২ডি ড্রাফটিং",
+        cadDesc: "টেকনিক্যাল ড্রয়িং, নির্ভুল জ্যামিতি, DXF ফাইল এবং ভেক্টর PDF প্লটিংয়ের জন্য ব্রাউজার-ভিত্তিক ২ডি CAD সফটওয়্যার।",
+        cadFeat1: "২ডি ড্রাফটিং",
+        cadFeat2: "DXF / PDF প্লট",
+        cadLaunch: "MetrizCad খুলুন",
+        footer: "Metriz। ইনস্টল করার পর অনলাইন ও অফলাইনে কাজ করে।"
+      },
+      hi: {
+        dir: "ltr",
+        docTitleHome: "Metriz — इंजीनियरिंग और फैब्रिकेशन सूट",
+        navOverview: "होम",
+        offline: "ऑफ़लाइन",
+        install: "इंस्टॉल",
+        reload: "रीलोड",
+        newTab: "नया टैब",
+        heroTitle: "ड्राफ्टिंग और फैब्रिकेशन के लिए सटीक टूल्स।",
+        heroDesc: "एक ही स्थान से दोनों Metriz ऐप का उपयोग करें। अपने डिवाइस पर Metriz इंस्टॉल करें और पूरी तरह ऑफ़लाइन काम करें।",
+        fabBadge: "फैब्रिकेशन",
+        fabDesc: "शीट मेटल और प्लेट फैब्रिकेशन के त्वरित शॉप-फ्लोर कैलकुलेशन, वजन अनुमान और स्टील रेफरेंस के लिए टूलकिट।",
+        fabFeat1: "वजन गणना",
+        fabFeat2: "स्टील रेफरेंस",
+        offlineReady: "ऑफ़लाइन तैयार",
+        fabLaunch: "MetrizFab खोलें",
+        cadBadge: "2D ड्राफ्टिंग",
+        cadDesc: "तकनीकी ड्राइंग, सटीक ज्यामिति, DXF वर्कफ़्लो और वेक्टर PDF प्लॉटिंग के लिए ब्राउज़र-आधारित 2D CAD टूल।",
+        cadFeat1: "2D ड्राफ्टिंग",
+        cadFeat2: "DXF / PDF प्लॉट",
+        cadLaunch: "MetrizCad खोलें",
+        footer: "Metriz। इंस्टॉल होने के बाद ऑनलाइन और ऑफ़लाइन दोनों में काम करता है।"
+      },
+      ta: {
+        dir: "ltr",
+        docTitleHome: "Metriz — பொறியியல் & ஃபேப்ரிகேஷன் தொகுப்பு",
+        navOverview: "முகப்பு",
+        offline: "ஆஃப்லைன்",
+        install: "நிறுவு",
+        reload: "மீண்டும் ஏற்று",
+        newTab: "புதிய தாவல்",
+        heroTitle: "வரைபடம் மற்றும் ஃபேப்ரிகேஷனுக்கான துல்லிய கருவிகள்.",
+        heroDesc: "ஒரே பணியிடத்திலிருந்து இரு Metriz செயலிகளையும் பயன்படுத்துங்கள். உங்கள் சாதனத்தில் நிறுவி முழுமையாக ஆஃப்லைனில் செயல்படுங்கள்.",
+        fabBadge: "ஃபேப்ரிகேஷன்",
+        fabDesc: "ஷீட் மெட்டல் மற்றும் பிளேட் வேலைகளுக்கான விரைவான கணக்கீடுகள், எடை மதிப்பீடு மற்றும் ஸ்டீல் குறிப்புக் கருவி.",
+        fabFeat1: "எடை கணக்கீடு",
+        fabFeat2: "ஸ்டீல் குறிப்பு",
+        offlineReady: "ஆஃப்லைன் தயார்",
+        fabLaunch: "MetrizFab திற",
+        cadBadge: "2D வரைபடம்",
+        cadDesc: "தொழில்நுட்ப வரைபடங்கள், துல்லிய வடிவியல், DXF கோப்புகள் மற்றும் வெக்டர் PDF அச்சுக்கான உலாவி 2D CAD சூழல்.",
+        cadFeat1: "2D வரைபடம்",
+        cadFeat2: "DXF / PDF அச்சு",
+        cadLaunch: "MetrizCad திற",
+        footer: "Metriz. நிறுவிய பிறகு ஆன்லைனிலும் ஆஃப்லைனிலும் செயல்படும்."
+      },
+      ml: {
+        dir: "ltr",
+        docTitleHome: "Metriz — എഞ്ചിനീയറിംഗ് & ഫാബ്രിക്കേഷൻ സ്യൂട്ട്",
+        navOverview: "ഹോം",
+        offline: "ഓഫ്‌ലൈൻ",
+        install: "ഇൻസ്റ്റാൾ",
+        reload: "റീലോഡ്",
+        newTab: "പുതിയ ടാബ്",
+        heroTitle: "ഡ്രാഫ്റ്റിംഗിനും ഫാബ്രിക്കേഷനുമുള്ള കൃത്യമായ ടൂളുകൾ.",
+        heroDesc: "ഒരൊറ്റ വർക്ക്‌സ്‌പേസിൽ നിന്ന് രണ്ട് Metriz ആപ്പുകളും ഉപയോഗിക്കൂ. നിങ്ങളുടെ ഉപകരണത്തിൽ ഇൻസ്റ്റാൾ ചെയ്ത് പൂർണ്ണമായും ഓഫ്‌ലൈനായി പ്രവർത്തിക്കൂ.",
+        fabBadge: "ഫാബ്രിക്കേഷൻ",
+        fabDesc: "ഷീറ്റ് മെറ്റൽ, പ്ലേറ്റ് ഫാബ്രിക്കേഷൻ കണക്കുകൾ, ഭാരം കണക്കാക്കൽ, സ്റ്റീൽ റഫറൻസുകൾ എന്നിവയ്ക്കുള്ള ടൂൾകിറ്റ്.",
+        fabFeat1: "ഭാരം കണക്കാക്കൽ",
+        fabFeat2: "സ്റ്റീൽ റഫറൻസ്",
+        offlineReady: "ഓഫ്‌ലൈൻ സജ്ജം",
+        fabLaunch: "MetrizFab തുറക്കുക",
+        cadBadge: "2D ഡ്രാഫ്റ്റിംഗ്",
+        cadDesc: "ടെക്നിക്കൽ ഡ്രോയിംഗുകൾ, കൃത്യമായ ജ്യാമിതി, DXF ഫയലുകൾ, വെക്റ്റർ PDF പ്ലോട്ടിംഗ് എന്നിവയ്ക്കുള്ള ബ്രൗസർ 2D CAD.",
+        cadFeat1: "2D ഡ്രാഫ്റ്റിംഗ്",
+        cadFeat2: "DXF / PDF പ്ലോട്ട്",
+        cadLaunch: "MetrizCad തുറക്കുക",
+        footer: "Metriz. ഇൻസ്റ്റാൾ ചെയ്തുകഴിഞ്ഞാൽ ഓൺലൈനിലും ഓഫ്‌ലൈനിലും പ്രവർത്തിക്കുന്നു."
+      },
+      te: {
+        dir: "ltr",
+        docTitleHome: "Metriz — ఇంజనీరింగ్ & ఫ్యాబ్రికేషన్ సూట్",
+        navOverview: "హోమ్",
+        offline: "ఆఫ్‌లైన్",
+        install: "ఇన్‌స్టాల్",
+        reload: "రీలోడ్",
+        newTab: "కొత్త ట్యాబ్",
+        heroTitle: "డ్రాఫ్టింగ్ మరియు ఫ్యాబ్రికేషన్ కోసం ఖచ్చితమైన టూల్స్.",
+        heroDesc: "ఒకే వర్క్‌స్పేస్ నుండి రెండు Metriz యాప్‌లను ఉపయోగించండి. మీ పరికరంలో Metriz ఇన్‌స్టాల్ చేసి పూర్తిగా ఆఫ్‌లైన్‌లో పని చేయండి.",
+        fabBadge: "ఫ్యాబ్రికేషన్",
+        fabDesc: "షీట్ మెటల్ మరియు ప్లేట్ ఫ్యాబ్రికేషన్ లెక్కలు, బరువు అంచనా మరియు స్టీల్ రిఫరెన్స్‌ల కోసం వేగవంతమైన టూల్‌కిట్.",
+        fabFeat1: "బరువు లెక్కింపు",
+        fabFeat2: "స్టీల్ రిఫరెన్స్",
+        offlineReady: "ఆఫ్‌లైన్ సిద్ధం",
+        fabLaunch: "MetrizFab తెరవండి",
+        cadBadge: "2D డ్రాఫ్టింగ్",
+        cadDesc: "టెక్నికల్ డ్రాయింగ్‌లు, ఖచ్చితమైన జ్యామితి, DXF వర్క్‌ఫ్లో మరియు వెక్టర్ PDF ప్లాటింగ్ కోసం బ్రౌజర్ ఆధారిత 2D CAD.",
+        cadFeat1: "2D డ్రాఫ్టింగ్",
+        cadFeat2: "DXF / PDF ప్లాట్",
+        cadLaunch: "MetrizCad తెరవండి",
+        footer: "Metriz. ఇన్‌స్టాల్ చేసిన తర్వాత ఆన్‌లైన్ మరియు ఆఫ్‌లైన్‌లో పని చేస్తుంది."
+      },
+      or: {
+        dir: "ltr",
+        docTitleHome: "Metriz — ଇଞ୍ଜିନିୟରିଂ ଓ ଫ୍ୟାବ୍ରିକେସନ୍ ସୁଟ୍",
+        navOverview: "ହୋମ୍",
+        offline: "ଅଫଲାଇନ୍",
+        install: "ଇନଷ୍ଟଲ୍",
+        reload: "ରିଲୋଡ୍",
+        newTab: "ନୂଆ ଟ୍ୟାବ୍",
+        heroTitle: "ଡ୍ରାଫ୍ଟିଂ ଏବଂ ଫ୍ୟାବ୍ରିକେସନ୍ ପାଇଁ ସଠିକ୍ ଟୁଲ୍ସ।",
+        heroDesc: "ଗୋଟିଏ ପ୍ଲାଟଫର୍ମରୁ ଉଭୟ Metriz ଆପ୍ ବ୍ୟବହାର କରନ୍ତୁ। ଆପଣଙ୍କ ଡିଭାଇସରେ Metriz ଇନଷ୍ଟଲ୍ କରନ୍ତୁ ଏବଂ ସମ୍ପୂର୍ଣ୍ଣ ଅଫଲାଇନରେ କାମ କରନ୍ତୁ।",
+        fabBadge: "ଫ୍ୟାବ୍ରିକେସନ୍",
+        fabDesc: "ସିଟ୍ ମେଟାଲ୍ ଓ ପ୍ଲେଟ୍ ଫ୍ୟାବ୍ରିକେସନ୍ ର ଦ୍ରୁତ ହିସାବ, ଓଜନ ଆକଳନ ଏବଂ ଷ୍ଟିଲ୍ ରେଫରେନ୍ସ ପାଇଁ ଟୁଲକିଟ୍।",
+        fabFeat1: "ଓଜନ ଗଣନା",
+        fabFeat2: "ଷ୍ଟିଲ୍ ରେଫରେନ୍ସ",
+        offlineReady: "ଅଫଲାଇନ୍ ପ୍ରସ୍ତୁତ",
+        fabLaunch: "MetrizFab ଖୋଲନ୍ତୁ",
+        cadBadge: "2D ଡ୍ରାଫ୍ଟିଂ",
+        cadDesc: "ଟେକ୍ନିକାଲ୍ ଡ୍ରଇଂ, ସଠିକ୍ ଜ୍ୟାମିତି, DXF ୱର୍କଫ୍ଲୋ ଏବଂ ଭେକ୍ଟର PDF ପ୍ଲଟିଂ ପାଇଁ ବ୍ରାଉଜର୍-ଆଧାରିତ 2D CAD।",
+        cadFeat1: "2D ଡ୍ରାଫ୍ଟିଂ",
+        cadFeat2: "DXF / PDF ପ୍ଲଟ୍",
+        cadLaunch: "MetrizCad ଖୋଲନ୍ତୁ",
+        footer: "Metriz। ଇନଷ୍ଟଲ୍ ହେବା ପରେ ଅନଲାଇନ୍ ଓ ଅଫଲାଇନରେ କାମ କରେ।"
+      },
+      pa: {
+        dir: "ltr",
+        docTitleHome: "Metriz — ਇੰਜੀਨੀਅਰਿੰਗ ਅਤੇ ਫੈਬਰੀਕੇਸ਼ਨ ਸੂਟ",
+        navOverview: "ਹੋਮ",
+        offline: "ਆਫ਼ਲਾਈਨ",
+        install: "ਇੰਸਟਾਲ",
+        reload: "ਰੀਲੋਡ",
+        newTab: "ਨਵੀਂ ਟੈਬ",
+        heroTitle: "ਡਰਾਫਟਿੰਗ ਅਤੇ ਫੈਬਰੀਕੇਸ਼ਨ ਲਈ ਸਟੀਕ ਟੂਲਜ਼।",
+        heroDesc: "ਇੱਕੋ ਵਰਕਸਪੇਸ ਤੋਂ ਦੋਵੇਂ Metriz ਐਪਸ ਵਰਤੋ। ਆਪਣੇ ਡਿਵਾਈਸ ਵਿੱਚ Metriz ਇੰਸਟਾਲ ਕਰੋ ਅਤੇ ਪੂਰੀ ਤਰ੍ਹਾਂ ਆਫ਼ਲਾਈਨ ਕੰਮ ਕਰੋ।",
+        fabBadge: "ਫੈਬਰੀਕੇਸ਼ਨ",
+        fabDesc: "ਸ਼ੀਟ ਮੈਟਲ ਅਤੇ ਪਲੇਟ ਫੈਬਰੀਕੇਸ਼ਨ ਦੀਆਂ ਤੇਜ਼ ਗਣਨਾਵਾਂ, ਭਾਰ ਅਨੁਮਾਨ ਅਤੇ ਸਟੀਲ ਰੈਫਰੈਂਸ ਲਈ ਟੂਲਕਿੱਟ।",
+        fabFeat1: "ਭਾਰ ਦੀ ਗਣਨਾ",
+        fabFeat2: "ਸਟੀਲ ਰੈਫਰੈਂਸ",
+        offlineReady: "ਆਫ਼ਲਾਈਨ ਤਿਆਰ",
+        fabLaunch: "MetrizFab ਖੋਲ੍ਹੋ",
+        cadBadge: "2D ਡਰਾਫਟਿੰਗ",
+        cadDesc: "ਤਕਨੀਕੀ ਡਰਾਇੰਗ, ਸਟੀਕ ਜਿਓਮੈਟਰੀ, DXF ਵਰਕਫਲੋ ਅਤੇ ਵੈਕਟਰ PDF ਪਲਾਟਿੰਗ ਲਈ ਬ੍ਰਾਊਜ਼ਰ-ਅਧਾਰਤ 2D CAD।",
+        cadFeat1: "2D ਡਰਾਫਟਿੰਗ",
+        cadFeat2: "DXF / PDF ਪਲਾਟ",
+        cadLaunch: "MetrizCad ਖੋਲ੍ਹੋ",
+        footer: "Metriz। ਇੰਸਟਾਲ ਹੋਣ ਤੋਂ ਬਾਅਦ ਆਨਲਾਈਨ ਅਤੇ ਆਫ਼ਲਾਈਨ ਦੋਵੇਂ ਕੰਮ ਕਰਦਾ ਹੈ।"
+      },
+      ur: {
+        dir: "rtl",
+        docTitleHome: "Metriz — انجینئرنگ اور فیبریکیشن سوٹ",
+        navOverview: "ہوم",
+        offline: "آف لائن",
+        install: "انسٹال",
+        reload: "ری لوڈ",
+        newTab: "نیا ٹیب",
+        heroTitle: "ڈرافٹنگ اور فیبریکیشن کے لیے درست ٹولز۔",
+        heroDesc: "ایک ہی ورک اسپیس سے دونوں Metriz ایپس تک رسائی حاصل کریں۔ اپنے آلے پر Metriz انسٹال کریں اور مکمل طور پر آف لائن کام کریں۔",
+        fabBadge: "فیبریکیشن",
+        fabDesc: "شیٹ میٹل اور پلیٹ فیبریکیشن کے تیز حساب، وزن کے اندازے اور اسٹیل ریفرنس کے لیے ٹول کٹ۔",
+        fabFeat1: "وزن کا حساب",
+        fabFeat2: "اسٹیل ریفرنس",
+        offlineReady: "آف لائن تیار",
+        fabLaunch: "MetrizFab کھولیں",
+        cadBadge: "2D ڈرافٹنگ",
+        cadDesc: "تکنیکی ڈرائنگ، درست جیومیٹری، DXF ورک فلو اور ویکٹر PDF پلاٹنگ کے لیے براؤزر پر مبنی 2D CAD۔",
+        cadFeat1: "2D ڈرافٹنگ",
+        cadFeat2: "DXF / PDF پلاٹ",
+        cadLaunch: "MetrizCad کھولیں",
+        footer: "Metriz۔ انسٹال ہونے کے بعد آن لائن اور آف لائن کام کرتا ہے۔"
+      },
+      as: {
+        dir: "ltr",
+        docTitleHome: "Metriz — ইঞ্জিনিয়াৰিং আৰু ফেব্ৰিকেচন চুইট",
+        navOverview: "হোম",
+        offline: "অফলাইন",
+        install: "ইনষ্টল",
+        reload: "ৰিলোড",
+        newTab: "নতুন টেব",
+        heroTitle: "ড্ৰাফটিং আৰু ফেব্ৰিকেচনৰ বাবে নিখুঁত সঁজুলি।",
+        heroDesc: "একেটা ৱৰ্কস্পেচৰ পৰা দুয়োটা Metriz এপ ব্যৱহাৰ কৰক। আপোনাৰ ডিভাইচত Metriz ইনষ্টল কৰক আৰু সম্পূৰ্ণ অফলাইনত কাম কৰক।",
+        fabBadge: "ফেব্ৰিকেচন",
+        fabDesc: "শ্বীট মেটেল আৰু প্লেট ফেব্ৰিকেচনৰ দ্ৰুত গণনা, ওজন নিৰ্ণয় আৰু ষ্টীল ৰেফাৰেন্সৰ বাবে টুলকিট।",
+        fabFeat1: "ওজন গণনা",
+        fabFeat2: "ষ্টীল ৰেফাৰেন্স",
+        offlineReady: "অফলাইন সাজু",
+        fabLaunch: "MetrizFab খোলক",
+        cadBadge: "2D ড্ৰাফটিং",
+        cadDesc: "টেকনিকেল ড্ৰয়িং, নিখুঁত জ্যামিতি, DXF ৱৰ্কফ্ল’ আৰু ভেক্টৰ PDF প্লটিঙৰ বাবে ব্ৰাউজাৰ-ভিত্তিক 2D CAD।",
+        cadFeat1: "2D ড্ৰাফটিং",
+        cadFeat2: "DXF / PDF প্লট",
+        cadLaunch: "MetrizCad খোলক",
+        footer: "Metriz। ইনষ্টল কৰাৰ পাছত অনলাইন আৰু অফলাইনত কাম কৰে।"
+      }
+    };
+
     const state = {
       activeView: "home",
+      lang: "en",
       loaded: { fab: false, cad: false }
     };
 
@@ -646,13 +1023,42 @@
     const popoutBtn = document.getElementById("popoutBtn");
     const installBtn = document.getElementById("installBtn");
     const offlineBadge = document.getElementById("offlineBadge");
+    const langSelect = document.getElementById("langSelect");
 
     document.getElementById("year").textContent = new Date().getFullYear();
     document.getElementById("directFabLink").href = APPS.fab.path;
     document.getElementById("directCadLink").href = APPS.cad.path;
 
+    function applyTranslations() {
+      const dict = TRANSLATIONS[state.lang] || TRANSLATIONS.en;
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = dict.dir || "ltr";
+
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key]) el.textContent = dict[key];
+      });
+
+      if (state.activeView === "home") {
+        document.title = dict.docTitleHome;
+      } else if (APPS[state.activeView]) {
+        document.title = `${APPS[state.activeView].name} — Metriz`;
+      }
+    }
+
+    function setLanguage(lang) {
+      if (!TRANSLATIONS[lang]) lang = "en";
+      state.lang = lang;
+      langSelect.value = lang;
+      applyTranslations();
+      try {
+        localStorage.setItem("metriz-lang", lang);
+      } catch (e) {}
+    }
+
     function openView(view) {
       state.activeView = view;
+      const dict = TRANSLATIONS[state.lang] || TRANSLATIONS.en;
 
       document.querySelectorAll(".nav-tab").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.view === view);
@@ -663,7 +1069,7 @@
         workspaceView.classList.add("hidden");
         reloadBtn.classList.add("hidden");
         popoutBtn.classList.add("hidden");
-        document.title = "Metriz — Engineering & Fabrication Suite";
+        document.title = dict.docTitleHome;
         return;
       }
 
@@ -704,12 +1110,20 @@
       } catch (e) {}
     }
 
+    // Restore saved theme & language
     try {
       const savedTheme = localStorage.getItem("metriz-theme");
       if (savedTheme) {
         document.documentElement.setAttribute("data-theme", savedTheme);
       }
+      const savedLang = localStorage.getItem("metriz-lang");
+      if (savedLang && TRANSLATIONS[savedLang]) {
+        state.lang = savedLang;
+      }
     } catch (e) {}
+
+    langSelect.value = state.lang;
+    applyTranslations();
 
     function syncFromHash() {
       const hash = window.location.hash.replace("#", "").toLowerCase();

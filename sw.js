@@ -1,4 +1,4 @@
-const CACHE_NAME = "metriz-suite-v6";
+const CACHE_NAME = "metriz-suite-v7";
 
 const PRECACHE_URLS = [
   "./",
