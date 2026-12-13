@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0a0d12" />
   <title>Metriz — Engineering & Fabrication Suite</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" href="./logo-192.png" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='24' fill='%23ffffff'/%3E%3Cg fill='none' stroke='%230D1F3C' stroke-linecap='butt'%3E%3Cpath d='M 26.84 82.37 A 40 40 0 0 1 82.37 26.84' stroke-width='9.5'/%3E%3Cpath d='M 93.16 37.63 A 40 40 0 0 1 37.63 93.16' stroke-width='9.5'/%3E%3Cpath d='M 23 60 L 36 60 M 60 23 L 60 36 M 33.84 33.84 L 42.32 42.32' stroke-width='4.5'/%3E%3Cpath d='M 25.82 45.84 L 33.21 48.90 M 45.84 25.82 L 48.90 33.21' stroke-width='3'/%3E%3C/g%3E%3Cpath d='M -58 0 L -11 -9.5 Q 0 -12 11 -9.5 L 58 0 L 11 9.5 Q 0 12 -11 9.5 Z M 4.8 0 A 4.8 4.8 0 1 0 -4.8 0 A 4.8 4.8 0 1 0 4.8 0 Z' fill='%2300C9BA' fill-rule='evenodd' transform='translate(60 60) rotate(-45)'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="./logo-192.png" />
   <style>
     :root {
@@ -18,6 +18,8 @@
       --border-hover: #3b4b66;
       --text: #f1f5f9;
       --text-muted: #94a3b8;
+      --logo-ring: #f1f5f9;
+      --logo-needle: #00c9ba;
       --accent-fab: #f59e0b;
       --accent-fab-soft: rgba(245, 158, 11, 0.12);
       --accent-cad: #38bdf8;
@@ -37,11 +39,13 @@
       --border-hover: #cbd5e1;
       --text: #0f172a;
       --text-muted: #475569;
+      --logo-ring: #0d1f3c;
+      --logo-needle: #00c9ba;
       --accent-fab: #d97706;
       --accent-fab-soft: rgba(217, 119, 6, 0.1);
       --accent-cad: #0284c7;
       --accent-cad-soft: rgba(2, 132, 199, 0.1);
-      --brand: #0f172a;
+      --brand: #0d1f3c;
       --grid-line: rgba(15, 23, 42, 0.045);
       --shadow: 0 18px 36px -18px rgba(15, 23, 42, 0.14);
     }
@@ -85,16 +89,16 @@
       color: var(--brand);
       font-weight: 700;
       font-size: 1.05rem;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.14em;
       cursor: pointer;
       user-select: none;
     }
 
-    .brand-logo {
-      width: 28px;
-      height: 28px;
-      border-radius: 7px;
-      object-fit: contain;
+    .brand-svg {
+      width: 32px;
+      height: 32px;
+      display: block;
+      flex-shrink: 0;
     }
 
     .nav-tabs {
@@ -198,7 +202,7 @@
 
     .home-view {
       min-height: 100vh;
-      padding: calc(var(--nav-height) + 56px) 24px 64px;
+      padding: calc(var(--nav-height) + 48px) 24px 64px;
       background-image:
         linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
         linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
@@ -217,30 +221,35 @@
     .hero {
       text-align: center;
       max-width: 640px;
-      margin: 0 auto 48px;
+      margin: 0 auto 44px;
     }
 
-    .eyebrow {
-      display: inline-flex;
+    .hero-logo {
+      display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 8px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      padding: 6px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--bg-elevated);
-      margin-bottom: 20px;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .hero-logo svg {
+      width: 72px;
+      height: 72px;
+    }
+
+    .hero-wordmark {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      color: var(--brand);
+      padding-left: 0.22em;
     }
 
     .hero h1 {
-      font-size: clamp(2rem, 4.2vw, 3rem);
+      font-size: clamp(1.9rem, 4vw, 2.8rem);
       font-weight: 700;
       letter-spacing: -0.03em;
-      line-height: 1.12;
+      line-height: 1.14;
       margin-bottom: 14px;
     }
 
@@ -451,9 +460,31 @@
 </head>
 <body>
 
+  <!-- Reusable Coded Metriz Logo Symbol -->
+  <svg style="display:none" aria-hidden="true">
+    <symbol id="metriz-logo" viewBox="0 0 120 120">
+      <g fill="none" stroke="var(--logo-ring)" stroke-linecap="butt">
+        <!-- Split Outer Gauge Ring -->
+        <path d="M 26.84 82.37 A 40 40 0 0 1 82.37 26.84" stroke-width="9.5" />
+        <path d="M 93.16 37.63 A 40 40 0 0 1 37.63 93.16" stroke-width="9.5" />
+        <!-- Major Ticks (9:00, 10:30, 12:00) -->
+        <path d="M 23 60 L 36 60 M 60 23 L 60 36 M 33.84 33.84 L 42.32 42.32" stroke-width="4.5" />
+        <!-- Minor Ticks -->
+        <path d="M 25.82 45.84 L 33.21 48.90 M 45.84 25.82 L 48.90 33.21" stroke-width="3" />
+      </g>
+      <!-- Teal Diagonal Needle with Transparent Center Hole -->
+      <path
+        d="M -58 0 L -11 -9.5 Q 0 -12 11 -9.5 L 58 0 L 11 9.5 Q 0 12 -11 9.5 Z M 4.8 0 A 4.8 4.8 0 1 0 -4.8 0 A 4.8 4.8 0 1 0 4.8 0 Z"
+        fill="var(--logo-needle)"
+        fill-rule="evenodd"
+        transform="translate(60 60) rotate(-45)"
+      />
+    </symbol>
+  </svg>
+
   <header class="topbar">
     <div class="brand" onclick="openView('home')" title="Metriz Home">
-      <img class="brand-logo" src="./logo-192.png" alt="Metriz" />
+      <svg class="brand-svg" aria-hidden="true"><use href="#metriz-logo"></use></svg>
       <span>METRIZ</span>
     </div>
 
@@ -498,7 +529,10 @@
   <main id="homeView" class="home-view">
     <div class="container">
       <section class="hero">
-        <div class="eyebrow">Metriz Software Suite</div>
+        <div class="hero-logo">
+          <svg aria-label="Metriz Logo"><use href="#metriz-logo"></use></svg>
+          <span class="hero-wordmark">METRIZ</span>
+        </div>
         <h1>Precision tools for drafting and fabrication.</h1>
         <p>Access both Metriz applications from one unified workspace. Install Metriz to your device and work completely offline.</p>
       </section>
@@ -514,10 +548,10 @@
             </div>
             <div class="card-body" style="margin-top: 20px;">
               <h2>MetrizFab</h2>
-              <p>Sheet metal and plate fabrication toolkit for fast shop-floor calculations, flat-pattern developments, and layout planning.</p>
+              <p>Sheet metal and plate fabrication toolkit for fast shop-floor calculations, weight estimates, and steel references.</p>
               <ul class="feature-list">
-                <li>Plate Layouts</li>
-                <li>Flat Patterns</li>
+                <li>Weight Calculation</li>
+                <li>Steel Reference</li>
                 <li>Offline Ready</li>
               </ul>
             </div>
