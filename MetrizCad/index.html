@@ -1218,12 +1218,12 @@
     <div class="start-name">MetrizCad</div>
     <div class="start-tag">Drafting and flat-pattern layout for fabricators</div>
     <p class="start-desc">Draw and edit 2D drawings, open and save DXF files, and generate dimensioned flat patterns for cones, pipes and mitre bends, with 3D previews and vector PDF plots.</p>
-    <input type="file" id="start-file-input" accept=".dxf" style="display:none"/>
+    <input type="file" id="start-file-input" accept=".dxf,.pdf,.dwf,.dwfx,.json" style="display:none"/>
     <div class="start-actions">
       <button class="start-btn primary" id="start-open"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h6l2 2h10v11H3V6z"/></svg>Open</button>
       <button class="start-btn" id="start-new"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h8l4 4v14H6z"/><path d="M12 10v7M8.5 13.5h7"/></svg>New</button>
     </div>
-    <div class="start-hint">Open a DXF file from this device, or start with an empty drawing.</div>
+    <div class="start-hint">Open a DXF, PDF, DWF/DWFx, or JSON file from this device, or start with an empty drawing.</div>
   </div>
 </div>
 
@@ -1308,8 +1308,8 @@
   <div class="cad-modal">
     <div class="cad-modal-header"><span>Insert Data Table (TB)</span><button class="qat-btn" id="tb-close">✕</button></div>
     <div class="cad-modal-body">
-      <div class="modal-row"><label>Rows</label><input type="text" inputmode="decimal" id="tb-rows" class="cad-input" value="3" min="1" max="15" style="width:80px"/></div>
-      <div class="modal-row"><label>Columns</label><input type="text" inputmode="decimal" id="tb-cols" class="cad-input" value="3" min="1" max="10" style="width:80px"/></div>
+      <div class="modal-row"><label>Rows</label><input type="text" inputmode="decimal" id="tb-rows" class="cad-input" value="3" min="1" max="30" style="width:80px"/></div>
+      <div class="modal-row"><label>Columns</label><input type="text" inputmode="decimal" id="tb-cols" class="cad-input" value="3" min="1" max="20" style="width:80px"/></div>
       <div class="modal-row"><label>Col Width (<span class="unit-lbl">mm</span>)</label><input type="text" inputmode="decimal" id="tb-cw" class="cad-input" value="28" style="width:80px"/></div>
       <div class="modal-row"><label>Row Height (<span class="unit-lbl">mm</span>)</label><input type="text" inputmode="decimal" id="tb-rh" class="cad-input" value="10" style="width:80px"/></div>
     </div>
@@ -1597,7 +1597,9 @@
 
       <div class="fab-card">
         <div class="plot-sec" style="margin-top:0">Nested Sheet Preview</div>
-        <canvas id="nest-canvas" width="540" height="360" style="width:100%;background:#181e26;border:1px solid var(--acad-border)"></canvas>
+        <div id="nest-preview-scroll" style="max-height:360px;overflow-y:auto;overflow-x:hidden;background:#181e26;border:1px solid var(--acad-border);border-radius:2px">
+          <canvas id="nest-canvas" width="540" height="360" style="width:100%;height:auto;display:block;background:#181e26"></canvas>
+        </div>
         <div id="nest-stats" aria-live="polite" style="font-size:11px;line-height:1.55"></div>
       </div>
     </div>
@@ -1704,7 +1706,7 @@
         <div class="plot-sec">3. Required Cut Lengths &amp; Quantities</div>
         <div style="display:grid;grid-template-columns:1fr 68px auto;gap:4px">
           <input type="text" inputmode="decimal" id="cl-add-len" class="cad-input" placeholder="Cut Length (mm)" data-unit-ph="Cut Length ({U})"/>
-          <input type="number" id="cl-add-qty" class="cad-input" value="1" min="1" title="Required Quantity"/>
+          <input type="number" id="cl-add-qty" class="cad-input" value="1" min="1" max="2000" title="Required Quantity (max 2000)"/>
           <button type="button" class="cad-btn primary" id="cl-add-btn" style="padding:3px 10px">+ Add</button>
         </div>
         <div style="display:flex;gap:5px;flex-wrap:wrap">
@@ -3269,7 +3271,8 @@
         return { x: 2 * (b.x + t * dx) - x, y: 2 * (b.y + t * dy) - y };
       };
     } else fn = (x, y) => ({ x: x + end.x - b.x, y: y + end.y - b.y });
-    return entities.filter(e => selectedIds.has(e.id)).slice(0, 500).map(e => {
+    const allowLocked = c === 'COPY' || c === 'MIRROR';
+    return selectedTargets(allowLocked).slice(0, 500).map(e => {
       const g = JSON.parse(JSON.stringify(e));
       if (c === 'STRETCH') stretchEntity(g, end.x - b.x, end.y - b.y, cmd.data.stretchBoxes, cmd.data.wholeMoveIds);
       else transformEntity(g, fn, ang, sf, c === 'MIRROR');
@@ -3277,15 +3280,24 @@
     });
   }
 
+  const isUnlocked = e => !getLayer(e.layer).locked;
+  const selectedTargets = (allowLocked = false) =>
+    entities.filter(e => selectedIds.has(e.id) && (allowLocked || isUnlocked(e)));
+  const MUTATING_MODIFY_CMDS = new Set(['ERASE', 'MOVE', 'STRETCH', 'ROTATE', 'SCALE', 'EXPLODE', 'CUTBASE']);
+
   const COMPOUND = ['rect', 'polyline', 'polygon'];
 
   function explodeSelected() {
     const isMultiHatch = e => e.type === 'hatch' && hatchRegions(e).length > 1;
-    const targets = entities.filter(e => selectedIds.has(e.id) && (COMPOUND.includes(e.type) || isMultiHatch(e)));
-    if (!targets.length) { showToast('Select a rectangle, polyline, polygon, or grouped hatch to explode'); return; }
+    const allCand = entities.filter(e => selectedIds.has(e.id) && (COMPOUND.includes(e.type) || isMultiHatch(e)));
+    if (!allCand.length) { showToast('Select a rectangle, polyline, polygon, or grouped hatch to explode'); return; }
+    const targets = allCand.filter(isUnlocked);
+    if (!targets.length) { showToast('Selected object(s) are on locked layer(s)'); return; }
+    const skipped = allCand.length - targets.length;
     saveState();
+    const targetSet = new Set(targets);
     entities = entities.flatMap(e => {
-      if (!targets.includes(e)) return [e];
+      if (!targetSet.has(e)) return [e];
       if (isMultiHatch(e)) {
         return hatchRegions(e).map(reg => ({
           id: nextId++, type: 'hatch', layer: e.layer, color: e.color,
@@ -3296,8 +3308,10 @@
       }
       return explodeAll([e]);
     });
-    selectedIds.clear(); renderProperties();
-    logCmd(`Exploded ${targets.length} object(s).`, 'ok');
+    targets.forEach(t => selectedIds.delete(t.id));
+    renderProperties();
+    logCmd(`Exploded ${targets.length} object(s)${skipped ? ` (${skipped} on locked layer skipped)` : ''}.`, 'ok');
+    if (skipped) showToast(`${skipped} locked object(s) skipped`);
   }
 
   // Topmost object of the given types; a compound shape is split so its clicked side can be edited
@@ -3352,8 +3366,11 @@
   let clip = null;
 
   function copyToClip(cut, basePt = null, silent = false) {
-    const sel = entities.filter(e => selectedIds.has(e.id));
-    if (!sel.length) { if (!silent) showToast('Select objects first'); return false; }
+    const allSel = entities.filter(e => selectedIds.has(e.id));
+    if (!allSel.length) { if (!silent) showToast('Select objects first'); return false; }
+    const sel = cut ? allSel.filter(isUnlocked) : allSel;
+    if (!sel.length) { if (!silent) showToast('Selected object(s) are on locked layer(s)'); return false; }
+    const skipped = allSel.length - sel.length;
     const b = selectionExtents(sel), used = new Set(sel.map(e => e.layer));
     const base = basePt ? { x: basePt.x, y: basePt.y } : { x: b.minX, y: b.minY };
     clip = {
@@ -3369,15 +3386,17 @@
     };
     if (cut) {
       saveState();
-      entities = entities.filter(e => !selectedIds.has(e.id));
-      selectedIds.clear();
+      const cutIds = new Set(sel.map(e => e.id));
+      entities = entities.filter(e => !cutIds.has(e.id));
+      cutIds.forEach(id => selectedIds.delete(id));
       renderProperties();
     }
     if (!silent) {
       const action = cut ? 'Cut' : 'Copied';
       const bpNote = basePt ? ' with base point' : '';
-      showToast(`${action} ${sel.length} object(s)${bpNote}. Switch to another tab to place, or press Ctrl+V here.`);
-      logCmd(`${action} ${sel.length} object(s)${bpNote} to clipboard.`, 'ok');
+      const skipNote = skipped ? ` (${skipped} locked skipped)` : '';
+      showToast(`${action} ${sel.length} object(s)${bpNote}${skipNote}. Switch to another tab to place, or press Ctrl+V here.`);
+      logCmd(`${action} ${sel.length} object(s)${bpNote}${skipNote} to clipboard.`, 'ok');
     }
     return true;
   }
@@ -3419,7 +3438,7 @@
     if (!clip) { showToast('Nothing to paste. Select objects and press Ctrl+C or Copy Base first.'); return; }
     cancelCommand();
     if (inPlace) { doPaste(0, 0); return; }
-    if (fromTabSwitch) fitCameraForClipIfEmpty();
+    fitCameraForClipIfEmpty();
     cmd.active = 'PASTECLIP'; cmd.phase = 'ACTION';
     cmd.data.carriedFromTab = !!fromTabSwitch;
     document.querySelectorAll('[data-cmd="PASTECLIP"]').forEach(b => b.classList.add('active'));
@@ -3438,8 +3457,7 @@
   function captureCarryOverForTabChange() {
     if ((cmd.active === 'MOVE' || cmd.active === 'COPY') && cmd.phase === 'ACTION' && cmd.pts.length >= 1 && selectedIds.size > 0) {
       const isMove = cmd.active === 'MOVE';
-      copyToClip(isMove, cmd.pts[0], true);
-      return true;
+      return copyToClip(isMove, cmd.pts[0], true);
     }
     if (cmd.active === 'PASTECLIP' && clip) {
       clip.autoPaste = true;
@@ -3558,8 +3576,8 @@
       const lp = dimLabelPos(hit), sp = worldToScreen(lp.x, lp.y), auto = dimAutoText(hit);
       openEditor({ x: sp.x - 40, y: sp.y - 26, w: 120, h: 24 }, dimText(hit, auto), 13, v => {
         const val = v.trim();
-        if (!val || val === auto) { if (hit.textOverride != null) { saveState(); delete hit.textOverride; delete hit._baseOverride; } }
-        else if (val !== hit.textOverride) { saveState(); hit.textOverride = val; hit._baseOverride = { text: val, unit: unitMode }; }
+        if (!val || val === auto) { if (hit.textOverride != null) { saveState(); delete hit.textOverride; delete hit._baseOverride; renderProperties(); } }
+        else if (val !== hit.textOverride) { saveState(); hit.textOverride = val; hit._baseOverride = { text: val, unit: unitMode }; renderProperties(); }
       });
     } else if (hit.type === 'text') {
       const px = Math.max(10, (hit.height || 6) * camera.zoom), a = worldToScreen(hit.x, hit.y);
@@ -3771,12 +3789,20 @@
     if (!cmd.active || cmd.phase !== 'SELECT') return;
     if (!selectedIds.size) { showToast('No objects selected'); cancelCommand(); return; }
     const resolved = cmd.active;
+    if (MUTATING_MODIFY_CMDS.has(resolved) && !selectedTargets(false).length) {
+      showToast('Selected object(s) are on locked layer(s)');
+      cancelCommand(); return;
+    }
     if (resolved === 'ERASE') {
+      const targets = selectedTargets(false);
+      const skipped = selectedIds.size - targets.length;
       saveState();
-      const cnt = selectedIds.size;
-      entities = entities.filter(e => !selectedIds.has(e.id));
-      selectedIds.clear(); renderProperties();
-      logCmd(`Erased ${cnt} object(s).`, 'ok');
+      const eraseIds = new Set(targets.map(e => e.id));
+      entities = entities.filter(e => !eraseIds.has(e.id));
+      eraseIds.forEach(id => selectedIds.delete(id));
+      renderProperties();
+      logCmd(`Erased ${targets.length} object(s)${skipped ? ` (${skipped} locked skipped)` : ''}.`, 'ok');
+      if (skipped) showToast(`${skipped} locked object(s) skipped`);
       cancelCommand(); return;
     }
     if (resolved === 'ARRAY') {
@@ -3811,12 +3837,20 @@
 
     if (MODIFY_SELECT_CMDS.has(resolved)) {
       if (selectedIds.size > 0) {
+        if (MUTATING_MODIFY_CMDS.has(resolved) && !selectedTargets(false).length) {
+          showToast('Selected object(s) are on locked layer(s)');
+          return;
+        }
         if (resolved === 'ERASE') {
+          const targets = selectedTargets(false);
+          const skipped = selectedIds.size - targets.length;
           saveState();
-          const cnt = selectedIds.size;
-          entities = entities.filter(e => !selectedIds.has(e.id));
-          selectedIds.clear(); renderProperties();
-          logCmd(`Erased ${cnt} object(s).`, 'ok');
+          const eraseIds = new Set(targets.map(e => e.id));
+          entities = entities.filter(e => !eraseIds.has(e.id));
+          eraseIds.forEach(id => selectedIds.delete(id));
+          renderProperties();
+          logCmd(`Erased ${targets.length} object(s)${skipped ? ` (${skipped} locked skipped)` : ''}.`, 'ok');
+          if (skipped) showToast(`${skipped} locked object(s) skipped`);
           return;
         }
         if (resolved === 'EXPLODE') { cancelCommand(); lastCommand = resolved; explodeSelected(); return; }
@@ -4247,6 +4281,8 @@
       }
     } else if (c === 'MOVE' || c === 'COPY' || c === 'STRETCH') {
       if (!selectedIds.size) { showToast('Select objects first'); cancelCommand(); return; }
+      const targets = selectedTargets(c === 'COPY');
+      if (!targets.length) { showToast('Selected object(s) are on locked layer(s)'); cancelCommand(); return; }
       if (cmd.pts.length === 0) {
         cmd.pts.push(pt);
         setPrompt(c, c === 'COPY'
@@ -4256,27 +4292,33 @@
             : 'Specify destination point:');
       } else {
         const dx = pt.x - cmd.pts[0].x, dy = pt.y - cmd.pts[0].y;
+        const skipped = selectedIds.size - targets.length;
         saveState();
-        const targets = entities.filter(e => selectedIds.has(e.id));
         targets.forEach(e => {
           const obj = c === 'COPY' ? { ...JSON.parse(JSON.stringify(e)), id: nextId++ } : e;
           if (c === 'STRETCH') stretchEntity(obj, dx, dy, cmd.data.stretchBoxes, cmd.data.wholeMoveIds);
           else transformEntity(obj, (x, y) => ({ x: x + dx, y: y + dy }));
           if (c === 'COPY') entities.push(obj);
         });
-        logCmd(`${c} applied (${fmtL(dx)}, ${fmtL(dy)} ${unitLabel()}).`, 'ok');
+        logCmd(`${c} applied (${fmtL(dx)}, ${fmtL(dy)} ${unitLabel()})${skipped ? ` (${skipped} locked skipped)` : ''}.`, 'ok');
+        if (skipped) showToast(`${skipped} locked object(s) skipped`);
         if (c !== 'COPY') { lastSelBoxes = []; cancelCommand(); }
       }
     } else if (c === 'ROTATE') {
       if (!selectedIds.size) { showToast('Select objects first'); cancelCommand(); return; }
+      const targets = selectedTargets(false);
+      if (!targets.length) { showToast('Selected object(s) are on locked layer(s)'); cancelCommand(); return; }
       cmd.pts.push(pt);
       if (cmd.pts.length === 1) setPrompt('ROTATE', 'Click rotation angle or type degrees:');
       else {
         const bp = cmd.pts[0], ang = Math.atan2(pt.y - bp.y, pt.x - bp.x);
         const cos = Math.cos(ang), sin = Math.sin(ang);
+        const skipped = selectedIds.size - targets.length;
         saveState();
-        entities.filter(e => selectedIds.has(e.id)).forEach(e => transformEntity(e, (x, y) => ({ x: bp.x + (x - bp.x) * cos - (y - bp.y) * sin, y: bp.y + (x - bp.x) * sin + (y - bp.y) * cos }), ang));
-        logCmd(`Rotated by ${fmt(rad2deg(ang))}°.`, 'ok'); cancelCommand();
+        targets.forEach(e => transformEntity(e, (x, y) => ({ x: bp.x + (x - bp.x) * cos - (y - bp.y) * sin, y: bp.y + (x - bp.x) * sin + (y - bp.y) * cos }), ang));
+        logCmd(`Rotated by ${fmt(rad2deg(ang))}°${skipped ? ` (${skipped} locked skipped)` : ''}.`, 'ok');
+        if (skipped) showToast(`${skipped} locked object(s) skipped`);
+        cancelCommand();
       }
     } else if (c === 'MIRROR') {
       if (!selectedIds.size) { showToast('Select objects first'); cancelCommand(); return; }
@@ -4297,8 +4339,16 @@
             }, 0, 1, true);
             entities.push(cl);
           });
-          if (eraseSrc) { entities = entities.filter(e => !srcIds.has(e.id)); selectedIds.clear(); renderProperties(); }
-          logCmd(`Mirrored selected objects${eraseSrc ? ' (source erased)' : ''}.`, 'ok');
+          let keptLocked = 0;
+          if (eraseSrc) {
+            const eraseIds = new Set(entities.filter(e => srcIds.has(e.id) && isUnlocked(e)).map(e => e.id));
+            keptLocked = srcIds.size - eraseIds.size;
+            entities = entities.filter(e => !eraseIds.has(e.id));
+            eraseIds.forEach(id => selectedIds.delete(id));
+            renderProperties();
+          }
+          logCmd(`Mirrored selected objects${eraseSrc ? (keptLocked ? ` (${keptLocked} locked source kept)` : ' (source erased)') : ''}.`, 'ok');
+          if (keptLocked) showToast(`${keptLocked} locked source object(s) kept`);
           cancelCommand();
         };
         cmd.data.awaiting = 'MIRROR_ERASE';
@@ -4310,13 +4360,18 @@
       }
     } else if (c === 'SCALE') {
       if (!selectedIds.size) { showToast('Select objects first'); cancelCommand(); return; }
+      const targets = selectedTargets(false);
+      if (!targets.length) { showToast('Selected object(s) are on locked layer(s)'); cancelCommand(); return; }
       cmd.pts.push(pt);
       if (cmd.pts.length === 1) setPrompt('SCALE', 'Type scale factor (e.g. 1.5) or click reference:');
       else {
         const bp = cmd.pts[0], sf = Math.max(0.1, dist2D(bp.x, bp.y, pt.x, pt.y) / 20);
+        const skipped = selectedIds.size - targets.length;
         saveState();
-        entities.filter(e => selectedIds.has(e.id)).forEach(e => transformEntity(e, (x, y) => ({ x: bp.x + (x - bp.x) * sf, y: bp.y + (y - bp.y) * sf }), 0, sf));
-        logCmd(`Scaled by ${fmt(sf)}x.`, 'ok'); cancelCommand();
+        targets.forEach(e => transformEntity(e, (x, y) => ({ x: bp.x + (x - bp.x) * sf, y: bp.y + (y - bp.y) * sf }), 0, sf));
+        logCmd(`Scaled by ${fmt(sf)}x${skipped ? ` (${skipped} locked skipped)` : ''}.`, 'ok');
+        if (skipped) showToast(`${skipped} locked object(s) skipped`);
+        cancelCommand();
       }
     } else if (c === 'OFFSET') {
       const d = toolDefaults.offsetDist, dStr = `${fmtL(d)} ${unitLabel()}`;
@@ -4642,8 +4697,22 @@
       }
       return;
     }
-    if (e.key === 'Escape' && gripDrag) { Object.assign(gripDrag.e, gripDrag.orig); gripDrag = null; snapSkip = -1; return; }
-    if (e.key === 'Escape') { e.preventDefault(); cancelCommand(); acBox.style.display = 'none'; return; }
+    if (e.key === 'Escape' && gripDrag) { e.preventDefault(); e.stopPropagation(); Object.assign(gripDrag.e, gripDrag.orig); gripDrag = null; snapSkip = -1; return; }
+    if (e.key === 'Escape') {
+      e.preventDefault(); e.stopPropagation();
+      if (panMode) {
+        setPanMode(false);
+        if (cmd.active === 'PASTECLIP') { acBox.style.display = 'none'; return; }
+      }
+      if (cmd.active === 'PASTECLIP' && clip) {
+        clip.autoPaste = false;
+        showToast('Placement cancelled — objects stay on clipboard (press Ctrl+V to paste)');
+      }
+      const hadCmd = !!cmd.active;
+      cancelCommand(); acBox.style.display = 'none';
+      if (!hadCmd && selectedIds.size) { selectedIds.clear(); lastSelBoxes = []; renderProperties(); }
+      return;
+    }
     if (e.key === 'Enter') {
       e.preventDefault();
       let v = cmdInput.value.trim();
@@ -4793,16 +4862,26 @@
             return;
           }
           if (cmd.active === 'ROTATE' && last) {
+            const targets = selectedTargets(false);
+            if (!targets.length) { showToast('Selected object(s) are on locked layer(s)'); cancelCommand(); return; }
             const ang = deg2rad(num), cos = Math.cos(ang), sin = Math.sin(ang);
+            const skipped = selectedIds.size - targets.length;
             saveState();
-            entities.filter(e => selectedIds.has(e.id)).forEach(e => transformEntity(e, (x, y) => ({ x: last.x + (x - last.x) * cos - (y - last.y) * sin, y: last.y + (x - last.x) * sin + (y - last.y) * cos }), ang));
-            logCmd(`Rotated by ${fmt(num)}°.`, 'ok'); cancelCommand(); return;
+            targets.forEach(e => transformEntity(e, (x, y) => ({ x: last.x + (x - last.x) * cos - (y - last.y) * sin, y: last.y + (x - last.x) * sin + (y - last.y) * cos }), ang));
+            logCmd(`Rotated by ${fmt(num)}°${skipped ? ` (${skipped} locked skipped)` : ''}.`, 'ok');
+            if (skipped) showToast(`${skipped} locked object(s) skipped`);
+            cancelCommand(); return;
           }
           if (cmd.active === 'SCALE' && last) {
+            const targets = selectedTargets(false);
+            if (!targets.length) { showToast('Selected object(s) are on locked layer(s)'); cancelCommand(); return; }
             const sf = Math.max(0.01, num);
+            const skipped = selectedIds.size - targets.length;
             saveState();
-            entities.filter(e => selectedIds.has(e.id)).forEach(e => transformEntity(e, (x, y) => ({ x: last.x + (x - last.x) * sf, y: last.y + (y - last.y) * sf }), 0, sf));
-            logCmd(`Scaled by ${fmt(sf)}x.`, 'ok'); cancelCommand(); return;
+            targets.forEach(e => transformEntity(e, (x, y) => ({ x: last.x + (x - last.x) * sf, y: last.y + (y - last.y) * sf }), 0, sf));
+            logCmd(`Scaled by ${fmt(sf)}x${skipped ? ` (${skipped} locked skipped)` : ''}.`, 'ok');
+            if (skipped) showToast(`${skipped} locked object(s) skipped`);
+            cancelCommand(); return;
           }
         }
       }
@@ -4818,8 +4897,16 @@
 
     if (e.key === 'Escape' && gripDrag) { Object.assign(gripDrag.e, gripDrag.orig); gripDrag = null; snapSkip = -1; return; }
     if (e.key === 'Escape') {
-      if (anyModalOpen) { document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open')); return; }
-      if (panMode) setPanMode(false);
+      if (anyModalOpen) {
+        const wasSelMethod = document.getElementById('modal-selmethod').classList.contains('open');
+        document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+        if (wasSelMethod && cmd.active === 'PLOTSEL') cancelCommand();
+        return;
+      }
+      if (panMode) {
+        setPanMode(false);
+        if (cmd.active === 'PASTECLIP') return;
+      }
       if (cmd.active === 'PASTECLIP' && clip) {
         clip.autoPaste = false;
         showToast('Placement cancelled — objects stay on clipboard (press Ctrl+V to paste)');
@@ -4852,7 +4939,7 @@
       return;
     }
     if (e.key === ' ') {
-      if (!cmd.active) { e.preventDefault(); if (!e.repeat) { spaceDown = true; spaceDragged = false; } return; }
+      if (!cmd.active || cmd.active === 'PASTECLIP') { e.preventDefault(); if (!e.repeat) { spaceDown = true; spaceDragged = false; } return; }
       if (cmd.phase === 'SELECT') { e.preventDefault(); confirmModifySelection(); return; }
       e.preventDefault(); cmdInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); return;
     }
@@ -4910,6 +4997,7 @@
     document.getElementById('pop-osnap').classList.remove('open');
     document.getElementById('app-menu-dropdown').classList.remove('open');
     if (e.button === 1 || (e.button === 0 && (spaceDown || panMode))) {
+      closeEditor(true);
       if (spaceDown) spaceDragged = true;
       mouse.pan = true; mouse.panStart = { x: mouse.sx, y: mouse.sy };
       if (panMode) container.style.cursor = 'grabbing';
@@ -4946,7 +5034,7 @@
 
   canvas.addEventListener('touchstart', e => {
     e.preventDefault();
-    if (e.touches.length > 1) { endTouch(); mouse.selBox = null; pinch = pinchState(e.touches); return; }
+    if (e.touches.length > 1) { closeEditor(true); endTouch(); mouse.selBox = null; pinch = pinchState(e.touches); return; }
     const t = e.touches[0];
     fire('mousemove', t);
     touch = { start: t, last: t, moved: false };
@@ -4975,7 +5063,7 @@
     e.preventDefault();
     if (pinch) { if (!e.touches.length) pinch = null; return; }
     if (!touch) return;
-    const drawing = cmd.active && cmd.phase !== 'SELECT' && !(cmd.active === 'MATCHPROP' && cmd.data.source), t = touch.last;
+    const drawing = !panMode && cmd.active && cmd.phase !== 'SELECT' && !(cmd.active === 'MATCHPROP' && cmd.data.source), t = touch.last;
     if (drawing || !touch.moved) fire('mousedown', t);
     fire('mouseup', t);
     if (!touch.moved && !drawing) {
@@ -5075,6 +5163,7 @@
 
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
+    closeEditor(true);
     const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
     const before = screenToWorld(mouse.sx, mouse.sy);
     camera.zoom = clampZoom(camera.zoom * factor);
@@ -5105,6 +5194,7 @@
   const clampZoom = z => Math.max(1e-6, Math.min(1e5, z));
 
   function zoomExtents() {
+    closeEditor(true);
     const ext = getDrawingExtents();
     const w = Math.max(20, ext.maxX - ext.minX), h = Math.max(20, ext.maxY - ext.minY);
     camera.x = (ext.minX + ext.maxX) / 2;
@@ -5613,7 +5703,7 @@
       row.onclick = (ev) => {
         const act = ev.target.dataset.act;
         if (act === 'vis') { saveState(); l.visible = !l.visible; renderLayers(); return; }
-        if (act === 'lock') { saveState(); l.locked = !l.locked; renderLayers(); return; }
+        if (act === 'lock') { saveState(); l.locked = !l.locked; renderLayers(); renderProperties(); return; }
         if (act === 'col' || act === 'lt') return;
         activeLayer = l.name; renderLayers();
       };
@@ -5643,23 +5733,35 @@
     if (selectedIds.size > 1) {
       const selEnts = entities.filter(e => selectedIds.has(e.id));
       if (!selEnts.length) return;
+      const unlockedSel = () => entities.filter(e => selectedIds.has(e.id) && !getLayer(e.layer).locked);
+      const lockedCnt = selEnts.filter(e => getLayer(e.layer).locked).length;
+      const allLocked = lockedCnt === selEnts.length;
       const commonLayer = selEnts.every(e => e.layer === selEnts[0].layer) ? selEnts[0].layer : '';
       const allAnnot = selEnts.every(e => e.type === 'text' || e.type === 'mleader' || e.type.startsWith('dim'));
-      body.innerHTML = `<div class="prop-cat">Selection (${selEnts.length})</div>
+      const lockNote = lockedCnt
+        ? `<div style="color:#f59e0b;background:#2b251a;border:1px solid #92400e;padding:4px 6px;margin-bottom:4px;font-size:10.5px">🔒 ${allLocked ? 'All selected objects are on locked layers — unlock to edit.' : `${lockedCnt} object(s) on locked layer(s) will be skipped.`}</div>`
+        : '';
+      body.innerHTML = `${lockNote}<div class="prop-cat">Selection (${selEnts.length})</div>
         <table class="prop-table">
           <tr><td>Layer</td><td><select id="p-multi-layer" class="prop-input"><option value="" ${!commonLayer ? 'selected' : ''}>*Varies*</option>${layers.map(l => `<option value="${esc(l.name)}" ${l.name === commonLayer ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></td></tr>
           <tr><td>Linetype</td><td><select id="p-multi-lt" class="prop-input"><option value="">*Set Linetype*</option><option value="BYLAYER">ByLayer</option>${ltOptions('')}</select></td></tr>
           <tr><td>Color</td><td style="display:flex;align-items:center;gap:6px"><input type="color" id="p-multi-col" value="#ffffff" style="width:28px;height:16px;border:none;background:none;cursor:pointer"/><button type="button" id="p-multi-bylayer" class="cad-btn" style="padding:1px 6px;font-size:10px">ByLayer</button></td></tr>
           ${allAnnot ? `<tr><td>Text Height (${u})</td><td><input type="text" inputmode="decimal" id="p-multi-th" class="prop-input" placeholder="*Set Height*" step="any"/></td></tr>` : ''}
         </table>`;
+      if (allLocked) {
+        body.querySelectorAll('input, select, button').forEach(el => { el.disabled = true; });
+        return;
+      }
       document.getElementById('p-multi-layer').onchange = ev => {
         if (!ev.target.value) return;
-        saveState(); entities.filter(e => selectedIds.has(e.id)).forEach(e => e.layer = ev.target.value); poke(200);
+        const targets = unlockedSel(); if (!targets.length) return;
+        saveState(); targets.forEach(e => e.layer = ev.target.value); renderProperties();
       };
       document.getElementById('p-multi-lt').onchange = ev => {
         if (!ev.target.value) return;
+        const targets = unlockedSel(); if (!targets.length) return;
         saveState();
-        entities.filter(e => selectedIds.has(e.id)).forEach(e => {
+        targets.forEach(e => {
           if (ev.target.value === 'BYLAYER') delete e.linetype;
           else e.linetype = ev.target.value;
         });
@@ -5667,24 +5769,32 @@
       };
       const mc = document.getElementById('p-multi-col');
       let mcSaved = false;
-      mc.oninput = ev => { if (!mcSaved) { saveState(); mcSaved = true; } entities.filter(e => selectedIds.has(e.id)).forEach(e => e.color = ev.target.value); poke(200); };
+      mc.oninput = ev => {
+        const targets = unlockedSel(); if (!targets.length) return;
+        if (!mcSaved) { saveState(); mcSaved = true; }
+        targets.forEach(e => e.color = ev.target.value); poke(200);
+      };
       mc.onchange = () => { mcSaved = false; };
       document.getElementById('p-multi-bylayer').onclick = () => {
-        saveState(); entities.filter(e => selectedIds.has(e.id)).forEach(e => e.color = 'BYLAYER'); poke(200);
+        const targets = unlockedSel(); if (!targets.length) return;
+        saveState(); targets.forEach(e => e.color = 'BYLAYER'); poke(200);
       };
       const mth = document.getElementById('p-multi-th');
       if (mth) mth.onchange = ev => {
         const raw = ev.target.value.trim();
+        const targets = unlockedSel(); if (!targets.length) return;
         if (!raw) {
+          const dimTargets = targets.filter(e => e.type.startsWith('dim') && e.height !== undefined);
+          if (!dimTargets.length) return;
           saveState();
-          entities.filter(e => selectedIds.has(e.id) && e.type.startsWith('dim')).forEach(e => { delete e.height; });
+          dimTargets.forEach(e => { delete e.height; });
           poke(200); return;
         }
         const v = calc(raw);
         if (v > 0) {
           saveState();
           const hMm = v * unitF();
-          entities.filter(e => selectedIds.has(e.id)).forEach(e => { e.height = hMm; });
+          targets.forEach(e => { e.height = hMm; });
           poke(200);
         }
       };
@@ -5791,13 +5901,21 @@
         <tr><td>Size (${u})</td><td>${fmtL(b.maxX - b.minX)} × ${fmtL(b.maxY - b.minY)} ${u}</td></tr>`;
     }
     const isByLayerCol = !e.color || e.color === 'BYLAYER';
-    body.innerHTML = `<div class="prop-cat">General (${e.type.toUpperCase()})</div>
+    const isLocked = !!getLayer(e.layer).locked;
+    const singleLockBanner = isLocked
+      ? `<div style="color:#f59e0b;background:#2b251a;border:1px solid #92400e;padding:4px 6px;margin-bottom:4px;font-size:10.5px">🔒 Layer "${esc(e.layer)}" is locked — unlock to edit.</div>`
+      : '';
+    body.innerHTML = `${singleLockBanner}<div class="prop-cat">General (${e.type.toUpperCase()})</div>
       <table class="prop-table">
         <tr><td>Layer</td><td><select id="p-layer" class="prop-input">${layers.map(l => `<option value="${esc(l.name)}" ${l.name === e.layer ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></td></tr>
         <tr><td>Linetype</td><td><select id="p-lt" class="prop-input"><option value="BYLAYER" ${!e.linetype || e.linetype === 'BYLAYER' ? 'selected' : ''}>ByLayer</option>${ltOptions(e.linetype)}</select></td></tr>
         <tr><td>Color</td><td style="display:flex;align-items:center;gap:6px"><input type="color" id="p-col" value="${getEntityColor(e)}" style="width:28px;height:16px;border:none;background:none;cursor:pointer"/>${isByLayerCol ? '<span style="color:#94a3b8;font-size:10px">ByLayer</span>' : '<button type="button" id="p-col-bylayer" class="cad-btn" style="padding:1px 5px;font-size:10px">ByLayer</button>'}</td></tr>
       </table>
       ${geoRows ? `<div class="prop-cat">Geometry</div><table class="prop-table">${geoRows}</table>` : ''}`;
+    if (isLocked) {
+      body.querySelectorAll('input, select, button').forEach(el => { el.disabled = true; });
+      return;
+    }
     document.getElementById('p-layer').onchange = ev => { saveState(); e.layer = ev.target.value; renderProperties(); };
     document.getElementById('p-lt').onchange = ev => { saveState(); if (ev.target.value === 'BYLAYER') delete e.linetype; else e.linetype = ev.target.value; poke(200); };
     const pCol = document.getElementById('p-col');
@@ -5911,10 +6029,13 @@
     const pDimTh = document.getElementById('p-dim-th');
     if (pDimTh) pDimTh.onchange = ev => {
       const raw = ev.target.value.trim();
-      saveState();
-      if (!raw) { delete e.height; renderProperties(); return; }
+      if (!raw) {
+        if (e.height !== undefined) { saveState(); delete e.height; }
+        renderProperties(); return;
+      }
       const v = calc(raw);
-      if (v > 0) { e.height = v * unitF(); renderProperties(); }
+      if (v > 0) { saveState(); e.height = v * unitF(); }
+      renderProperties();
     };
     const phpat = document.getElementById('p-hpat');
     if (phpat) phpat.onchange = ev => { saveState(); e.pattern = ev.target.value; poke(200); };
@@ -5977,8 +6098,10 @@
     const arcIn = Rin * thetaSegRad;
     const areaMM2 = 0.5 * (Rout * Rout - Rin * Rin) * thetaSegRad * N;
     const weightKg = (areaMM2 * t * rho) / 1e6;
+    const halfA = Math.min(Math.PI, thetaSegRad / 2);
+    const cosHalf = Math.cos(halfA);
     const plateW = thetaSegDeg >= 180 ? 2 * Rout : chordOut;
-    const plateH = Rout - Rin * Math.cos(Math.min(Math.PI, thetaSegRad / 2));
+    const plateH = Rout - (cosHalf >= 0 ? Rin * cosHalf : Rout * cosHalf);
     return { D_in, d_in, H, t, ref: ref === 'MEAN' ? `MEAN from ${as}` : ref, N, Dm, dm, Rm, rm, S, Rout, Rin, thetaFullDeg, thetaSegDeg, thetaSegRad, chordOut, chordIn, arcOut, arcIn, areaMM2, weightKg, plateW, plateH };
   }
 
@@ -6452,8 +6575,10 @@
   document.getElementById('cv-apply').onclick = () => {
     const f = calc(cvEl('f').value);
     if (!(f > 0)) { showToast('Enter a scale factor above 0'); return; }
-    const targets = entities.filter(e => cvEl('t').value === 'all' || selectedIds.has(e.id));
-    if (!targets.length) { showToast('Nothing to scale. Select objects or choose Whole drawing.'); return; }
+    const allCand = entities.filter(e => cvEl('t').value === 'all' || selectedIds.has(e.id));
+    if (!allCand.length) { showToast('Nothing to scale. Select objects or choose Whole drawing.'); return; }
+    const targets = allCand.filter(isUnlocked);
+    if (!targets.length) { showToast('Target object(s) are on locked layer(s)'); return; }
     saveState();
     targets.forEach(e => transformEntity(e, (x, y) => ({ x: x * f, y: y * f }), 0, f, false));
     document.getElementById('modal-conv').classList.remove('open');
@@ -7028,12 +7153,12 @@
         }
         if (ok && t1 - t0 > 1e-4) out.line(px + ux * t0, py + uy * t0, px + ux * t1, py + uy * t1);
       } else if (e.type === 'text') {
-        out.text(e.text, mapX(e.x), mapY(e.y), Math.max(2.5, e.height * sc), cfg.boldDim);
+        out.text(e.text || '', mapX(e.x), mapY(e.y), Math.max(2.5, (e.height || 6) * sc), cfg.boldDim);
       } else if (e.type === 'mleader') {
         const ax = mapX(e.ax), ay = mapY(e.ay), lx = mapX(e.lx), ly = mapY(e.ly);
         out.line(ax, ay, lx, ly); out.line(lx, ly, lx + 6, ly);
         drawArrow(ax, ay, Math.atan2(ay - ly, ax - lx));
-        out.text(e.text, lx + 7, ly + 1, Math.max(2.5, (e.height || 4) * sc), cfg.boldDim);
+        out.text(e.text || '', lx + 7, ly + 1, Math.max(2.5, (e.height || 5) * sc), cfg.boldDim);
       } else if (e.type === 'dim') {
         const horiz = dimIsHoriz(e), dh = e.height > 0 ? Math.max(2, e.height * sc) : 3;
         if (horiz) {
@@ -7067,7 +7192,8 @@
           out.line(mapX(e.vx + e.r * Math.cos(a1)), mapY(e.vy + e.r * Math.sin(a1)), mapX(e.vx + e.r * Math.cos(a2)), mapY(e.vy + e.r * Math.sin(a2)));
         }
         const mid = e.a1 + span / 2;
-        out.text(dimText(e, `${fmt(rad2deg(span))}°`), mapX(e.vx + (e.r + 4) * Math.cos(mid)), mapY(e.vy + (e.r + 4) * Math.sin(mid)), dh, cfg.boldDim);
+        const lblOff = Math.max(2.5, dh * 0.85) / (sc || 1);
+        out.text(dimText(e, `${fmt(rad2deg(span))}°`), mapX(e.vx + (e.r + lblOff) * Math.cos(mid)), mapY(e.vy + (e.r + lblOff) * Math.sin(mid)), dh, cfg.boldDim);
       } else if (e.type === 'dim_arc') {
         const span = normAngle(e.endAngle - e.startAngle) || Math.PI * 2, steps = 32, dh = e.height > 0 ? Math.max(2, e.height * sc) : 3;
         out.line(mapX(e.cx + e.r * Math.cos(e.startAngle)), mapY(e.cy + e.r * Math.sin(e.startAngle)), mapX(e.cx + e.dimR * Math.cos(e.startAngle)), mapY(e.cy + e.dimR * Math.sin(e.startAngle)));
@@ -7077,7 +7203,8 @@
           out.line(mapX(e.cx + e.dimR * Math.cos(a1)), mapY(e.cy + e.dimR * Math.sin(a1)), mapX(e.cx + e.dimR * Math.cos(a2)), mapY(e.cy + e.dimR * Math.sin(a2)));
         }
         const mid = e.startAngle + span / 2;
-        out.text(dimText(e, `ARC ${fmtL(e.r * span)}`), mapX(e.cx + (e.dimR + 4) * Math.cos(mid)), mapY(e.cy + (e.dimR + 4) * Math.sin(mid)), dh, cfg.boldDim);
+        const lblOff = Math.max(2.5, dh * 0.85) / (sc || 1);
+        out.text(dimText(e, `ARC ${fmtL(e.r * span)}`), mapX(e.cx + (e.dimR + lblOff) * Math.cos(mid)), mapY(e.cy + (e.dimR + lblOff) * Math.sin(mid)), dh, cfg.boldDim);
       } else if (e.type === 'dim_ord') {
         const dh = e.height > 0 ? Math.max(2, e.height * sc) : 3;
         out.line(mapX(e.x), mapY(e.y), mapX(e.lx), mapY(e.ly));
@@ -7677,7 +7804,9 @@
               edgePts.push({ x: eg[10] || 0, y: eg[20] || 0 }, { x: eg[11] || 0, y: eg[21] || 0 });
             } else if (et === 2) {
               const cx = eg[10] || 0, cy = eg[20] || 0, r = eg[40] || 0;
-              const sa = deg2rad(eg[50] || 0), ea = deg2rad(eg[51] || 360), ccw = eg[73] !== 0;
+              const sa = deg2rad(eg[50] !== undefined && Number.isFinite(eg[50]) ? eg[50] : 0);
+              const ea = deg2rad(eg[51] !== undefined && Number.isFinite(eg[51]) ? eg[51] : 360);
+              const ccw = eg[73] !== 0;
               const span = normAngle(ccw ? ea - sa : sa - ea) || Math.PI * 2;
               const steps = Math.max(12, Math.ceil(span / (Math.PI / 16)));
               for (let s = 0; s <= steps; s++) {
@@ -7864,9 +7993,15 @@
 
       if (type === 'LINE') dest.push({ id: nextId++, type: 'line', layer, color, ...ltProp, x1: +g[10] || 0, y1: +g[20] || 0, x2: +g[11] || 0, y2: +g[21] || 0 });
       else if (type === 'CIRCLE') dest.push({ id: nextId++, type: 'circle', layer, color, ...ltProp, cx: +g[10] || 0, cy: +g[20] || 0, r: +g[40] || 1 });
-      else if (type === 'ARC') dest.push({ id: nextId++, type: 'arc', layer, color, ...ltProp, cx: +g[10] || 0, cy: +g[20] || 0, r: +g[40] || 1, startAngle: deg2rad(+g[50] || 0), endAngle: deg2rad(+g[51] || 90) });
-      else if (type === 'ELLIPSE') {
-        const cx = +g[10] || 0, cy = +g[20] || 0, mx = +g[11] || 1, my = +g[21] || 0;
+      else if (type === 'ARC') {
+        const sa = g[50] !== undefined && Number.isFinite(+g[50]) ? +g[50] : 0;
+        const ea = g[51] !== undefined && Number.isFinite(+g[51]) ? +g[51] : 90;
+        dest.push({ id: nextId++, type: 'arc', layer, color, ...ltProp, cx: +g[10] || 0, cy: +g[20] || 0, r: +g[40] || 1, startAngle: deg2rad(sa), endAngle: deg2rad(ea) });
+      } else if (type === 'ELLIPSE') {
+        const cx = +g[10] || 0, cy = +g[20] || 0;
+        let mx = g[11] !== undefined && Number.isFinite(+g[11]) ? +g[11] : 0;
+        let my = g[21] !== undefined && Number.isFinite(+g[21]) ? +g[21] : 0;
+        if (Math.hypot(mx, my) < 1e-9) { mx = 1; my = 0; }
         const ratio = Math.max(1e-4, Math.abs(+g[40] || 1));
         const rx = Math.hypot(mx, my) || 1, ry = rx * ratio, rot = Math.atan2(my, mx);
         const sp = g[41] !== undefined ? +g[41] : 0, ep = g[42] !== undefined ? +g[42] : Math.PI * 2;
@@ -7896,7 +8031,10 @@
         const pts = dup3 ? [p0, p1, p2] : (type === 'SOLID' ? [p0, p1, p3, p2] : [p0, p1, p2, p3]);
         dest.push({ id: nextId++, type: 'polygon', layer, color, ...ltProp, points: pts });
       } else if (type === 'XLINE' || type === 'RAY') {
-        dest.push({ id: nextId++, type: 'xline', layer, color, ...ltProp, x: +g[10] || 0, y: +g[20] || 0, angle: Math.atan2(+g[21] || 0, +g[11] || 1) });
+        let dx = g[11] !== undefined && Number.isFinite(+g[11]) ? +g[11] : 0;
+        let dy = g[21] !== undefined && Number.isFinite(+g[21]) ? +g[21] : 0;
+        if (Math.hypot(dx, dy) < 1e-9) { dx = 1; dy = 0; }
+        dest.push({ id: nextId++, type: 'xline', layer, color, ...ltProp, x: +g[10] || 0, y: +g[20] || 0, angle: Math.atan2(dy, dx) });
       } else if (type === 'POINT') {
         dest.push({ id: nextId++, type: 'circle', layer, color, cx: +g[10] || 0, cy: +g[20] || 0, r: dxfUnit === 'in' ? 0.05 : 0.5 });
       } else if (type === 'HATCH') {
@@ -7966,6 +8104,9 @@
   }
 
   function openImportedFile(name, ents, dxfLayers = [], srcUnit = 'mm') {
+    cancelCommand();
+    closeEditor(false);
+    if (clip) clip.autoPaste = false;
     openDoc(name);
     ensureEntityLayers(ents, dxfLayers);
     syncEntityListUnits(ents, srcUnit || 'mm');
@@ -8013,6 +8154,7 @@
     const cat = (A, B) => [A[0] * B[0] + A[1] * B[2], A[0] * B[1] + A[1] * B[3], A[2] * B[0] + A[3] * B[2], A[2] * B[1] + A[3] * B[3],
       A[4] * B[0] + A[5] * B[2] + B[4], A[4] * B[1] + A[5] * B[3] + B[5]];
     const PAINT = new Set([OPS.stroke, OPS.closeStroke, OPS.fill, OPS.eoFill, OPS.fillStroke, OPS.eoFillStroke, OPS.closeFillStroke, OPS.closeEOFillStroke]);
+    const CLOSE_PAINT = new Set([OPS.closeStroke, OPS.closeFillStroke, OPS.closeEOFillStroke]);
     const FILL_ONLY = new Set([OPS.fill, OPS.eoFill]);
     let offX = 0;
     for (let n = 1; n <= pages && out.length < LIMIT; n++) {
@@ -8081,7 +8223,7 @@
           if (!(FILL_ONLY.has(op) && covers)) sub.forEach(s2 => {
             if (s2.pts.length < 2) return;
             for (let j = 0; j < s2.pts.length - 1; j++) addLine(s2.pts[j], s2.pts[j + 1]);
-            if (s2.closed || op === OPS.closeStroke) addLine(s2.pts[s2.pts.length - 1], s2.pts[0]);
+            if (s2.closed || CLOSE_PAINT.has(op)) addLine(s2.pts[s2.pts.length - 1], s2.pts[0]);
           });
           sub = []; cur = null;
         } else if (op === OPS.endPath) { sub = []; cur = null; }
@@ -8111,18 +8253,22 @@
       cancelCommand();
       closeEditor(false);
       if (panMode) setPanMode(false);
-      saveState();
-      entities = s.entities;
-      if (Array.isArray(s.layers) && s.layers.length) layers = s.layers;
+      if (clip) clip.autoPaste = false;
+      openDoc(f.name);
+      entities = s.entities.filter(ent => ent && typeof ent === 'object' && typeof ent.type === 'string');
+      if (Array.isArray(s.layers) && s.layers.length) {
+        const validLayers = s.layers.filter(l => l && typeof l === 'object' && typeof l.name === 'string' && l.name.trim());
+        if (validLayers.length) layers = validLayers;
+      }
       if (s.activeLayer && layers.some(l => l.name === s.activeLayer)) activeLayer = s.activeLayer;
+      else if (layers.length) activeLayer = layers[0].name;
       const maxId = entities.reduce((m, ent) => Math.max(m, Number(ent?.id) || 0), 0);
       nextId = Math.max(1, Number(s.nextId) || 1, maxId + 1);
       selectedIds.clear(); lastSelBoxes = []; plotIds = new Set();
       ensureEntityLayers(entities);
       syncEntityListUnits(entities, s.unitMode || 'mm');
       hideStart();
-      setDocName(uniqueName(f.name));
-      renderLayers(); renderProperties(); zoomExtents(); showToast(`Loaded ${f.name}`);
+      renderLayers(); renderProperties(); syncTabUI(); zoomExtents(); showToast(`Loaded ${f.name}`);
     } catch { showToast('Invalid JSON file'); }
   }
 
@@ -8162,7 +8308,7 @@
         const imgs = Object.keys(zip.files).filter(k => /\.(png|jpe?g)$/i.test(k));
         if (fpages.length) {
           const sel = document.getElementById('imp-sheet');
-          sel.innerHTML = fpages.map((f, idx) => `<option value="${f}">Sheet ${idx + 1} (${f.split('/').pop()})</option>`).join('');
+          sel.innerHTML = fpages.map((f, idx) => `<option value="${esc(f)}">Sheet ${idx + 1} (${esc(f.split('/').pop())})</option>`).join('');
           document.getElementById('imp-sheet-row').style.display = 'flex';
           pendingImport = { name: file.name, zip, fpages };
           document.getElementById('imp-title').textContent = `Import DWFx — ${file.name}`;
@@ -8171,15 +8317,36 @@
         } else if (imgs.length) {
           const b64 = await zip.files[imgs[0]].async('base64');
           const mime = /\.jpe?g$/i.test(imgs[0]) ? 'image/jpeg' : 'image/png';
+          if (opts.direct || startVisible) {
+            cancelCommand();
+            closeEditor(false);
+            if (clip) clip.autoPaste = false;
+            openDoc(file.name);
+            hideStart();
+          }
+          const targetDocId = docs[activeDoc]?.id;
           const img = new Image();
           img.onload = () => {
-            releaseUnderlay(underlay);
-            underlay = { img, visible: true, opacity: 0.45, scale: 1 };
-            document.getElementById('underlay-box').classList.add('active');
-            hideStart();
-            poke(400);
-            showToast('Loaded DWF preview as Image Underlay');
+            const newUnderlay = { img, visible: true, opacity: 0.45, scale: 1 };
+            if (docs[activeDoc]?.id === targetDocId) {
+              releaseUnderlay(underlay);
+              underlay = newUnderlay;
+              document.getElementById('underlay-box').classList.add('active');
+              hideStart();
+              poke(400);
+              showToast(`Loaded ${file.name} preview as Image Underlay`);
+            } else {
+              const targetDoc = docs.find(d => d.id === targetDocId);
+              if (targetDoc && targetDoc.snap) {
+                releaseUnderlay(targetDoc.snap.underlay);
+                targetDoc.snap.underlay = newUnderlay;
+                showToast(`Loaded ${file.name} preview into "${targetDoc.name}"`);
+              } else {
+                releaseUnderlay(newUnderlay);
+              }
+            }
           };
+          img.onerror = () => showToast('Could not decode DWF preview image');
           img.src = `data:${mime};base64,${b64}`;
         } else {
           showToast('No supported vector/image data found in DWF');
@@ -8310,6 +8477,7 @@
     if (has && !confirm(`Close ${docs[i].name}? Unsaved changes will be lost.`)) return;
     cancelCommand(); closeEditor(false);
     if (panMode) setPanMode(false);
+    if (clip) clip.autoPaste = false;
     const doomedUnderlay = i === activeDoc ? underlay : docs[i].snap?.underlay;
     releaseUnderlay(doomedUnderlay);
     if (docs.length === 1) { loadSnap(freshState()); setDocName('Untitled.dwg'); showStart(); return; }
@@ -8336,7 +8504,7 @@
   function openDoc(name) {
     closeEditor(false);
     if (panMode) setPanMode(false);
-    const reuse = docs.length === 1 && !entities.length && !undoStack.length && !nestParts.length && !clGroups.length && !underlay && !(clip && clip.autoPaste);
+    const reuse = docs.length === 1 && !entities.length && !undoStack.length && !nestParts.length && !clGroups.length && !underlay && (startVisible || !(clip && clip.autoPaste));
     if (!reuse) {
       docs[activeDoc].snap = snapshot();
       docs.push({ id: ++docSeq, name, snap: null });
@@ -8384,7 +8552,7 @@
   document.getElementById('start-open').onclick = () => document.getElementById('start-file-input').click();
   document.getElementById('start-file-input').onchange = e => { if (e.target.files[0]) handleCADFileImport(e.target.files[0], { direct: true }); e.target.value = ''; };
   window.addEventListener('keydown', e => {
-    if (startEl.style.display === 'none' || startEl.contains(e.target)) return;
+    if (startEl.style.display === 'none' || startEl.contains(e.target) || document.querySelector('.modal-backdrop.open')) return;
     e.stopImmediatePropagation(); e.preventDefault();
   }, true);
   document.getElementById('qat-open').onclick = document.getElementById('am-import-dxf').onclick = document.getElementById('ins-dxf').onclick = () => document.getElementById('dxf-file-input').click();
@@ -8403,12 +8571,15 @@
 
   // View & Nav buttons
   document.getElementById('nav-pan').onclick = () => {
-    if (!panMode && cmd.active) cancelCommand();
+    closeEditor(true);
+    if (!panMode && cmd.active && cmd.active !== 'PASTECLIP') cancelCommand();
     setPanMode(!panMode);
-    if (panMode) showToast('Pan mode active — drag to pan (Esc or click ✋ to exit)');
+    if (panMode) showToast(cmd.active === 'PASTECLIP'
+      ? 'Pan mode active — drag to pan (Esc or click ✋ to return to paste)'
+      : 'Pan mode active — drag to pan (Esc or click ✋ to exit)');
   };
-  document.getElementById('vw-zin').onclick = document.getElementById('nav-zin').onclick = () => { camera.zoom = clampZoom(camera.zoom * 1.25); };
-  document.getElementById('vw-zout').onclick = document.getElementById('nav-zout').onclick = () => { camera.zoom = clampZoom(camera.zoom / 1.25); };
+  document.getElementById('vw-zin').onclick = document.getElementById('nav-zin').onclick = () => { closeEditor(true); camera.zoom = clampZoom(camera.zoom * 1.25); };
+  document.getElementById('vw-zout').onclick = document.getElementById('nav-zout').onclick = () => { closeEditor(true); camera.zoom = clampZoom(camera.zoom / 1.25); };
   document.getElementById('vw-grid').onclick = document.getElementById('st-grid').onclick = () => { settings.grid = !settings.grid; document.getElementById('st-grid').classList.toggle('active', settings.grid); };
   document.getElementById('vw-ucs').onclick = () => { settings.showUCS = !settings.showUCS; document.getElementById('ucs-icon').style.display = settings.showUCS ? 'block' : 'none'; };
   document.getElementById('vw-vc').onclick = () => { settings.showVC = !settings.showVC; document.getElementById('viewcube-wrap').style.display = settings.showVC ? 'flex' : 'none'; };
@@ -8418,7 +8589,7 @@
   // Layer Controls
   document.getElementById('ribbon-layer-select').onchange = e => { activeLayer = e.target.value; renderLayers(); };
   document.getElementById('rib-layer-vis').onclick = () => { saveState(); const l = getLayer(activeLayer); l.visible = !l.visible; renderLayers(); };
-  document.getElementById('rib-layer-lock').onclick = () => { saveState(); const l = getLayer(activeLayer); l.locked = !l.locked; renderLayers(); };
+  document.getElementById('rib-layer-lock').onclick = () => { saveState(); const l = getLayer(activeLayer); l.locked = !l.locked; renderLayers(); renderProperties(); };
   document.getElementById('btn-add-layer').onclick = () => {
     const inp = document.getElementById('new-layer-name'), n = inp.value.trim().toUpperCase();
     if (!n || layers.some(l => l.name === n)) return;
@@ -8472,19 +8643,21 @@
   // Import Modal Confirm
   document.getElementById('imp-close').onclick = document.getElementById('imp-cancel').onclick = () => { pendingImport = null; document.getElementById('modal-import').classList.remove('open'); };
   document.getElementById('imp-confirm').onclick = async () => {
-    if (!pendingImport) return;
+    const imp = pendingImport;
+    if (!imp) return;
+    const impName = imp.name;
     const mode = document.getElementById('imp-mode').value;
-    saveState();
-    if (mode === 'replace') { entities = []; selectedIds.clear(); }
-    if (pendingImport.ents) {
-      const addedLayers = ensureEntityLayers(pendingImport.ents, pendingImport.dxfLayers || []);
-      syncEntityListUnits(pendingImport.ents, pendingImport.srcUnit || 'mm');
-      entities.push(...pendingImport.ents);
-      logCmd(`Imported ${pendingImport.ents.length} entities from ${pendingImport.name}${addedLayers ? ` (+${addedLayers} layer(s))` : ''}.`, 'ok');
-    } else if (pendingImport.zip) {
-      const sheet = document.getElementById('imp-sheet').value;
-      const xml = await pendingImport.zip.files[sheet].async('text');
-      const doc = new DOMParser().parseFromString(xml, 'text/xml');
+    const wasStart = startVisible;
+    try {
+      let dwfxEnts = null, dwfxCount = 0;
+      if (imp.zip) {
+        const sheet = document.getElementById('imp-sheet').value;
+        const entry = imp.zip.files[sheet];
+        if (!entry) throw new Error('Selected DWFx sheet not found in archive');
+        const xml = await entry.async('text');
+        const doc = new DOMParser().parseFromString(xml, 'text/xml');
+        if (doc.querySelector('parsererror')) throw new Error('Invalid DWFx XML sheet');
+        dwfxEnts = [];
       const mulMat = (A, B) => [
         A[0] * B[0] + A[2] * B[1], A[1] * B[0] + A[3] * B[1],
         A[0] * B[2] + A[2] * B[3], A[1] * B[2] + A[3] * B[3],
@@ -8638,28 +8811,47 @@
         flushSub();
         return subpaths;
       };
-      let count = 0;
-      doc.querySelectorAll('Path').forEach(p => {
-        const d = p.getAttribute('Data') || '';
-        const M = getElementMatrix(p);
-        const xform = q => ({ x: M[0] * q.x + M[2] * q.y + M[4], y: -(M[1] * q.x + M[3] * q.y + M[5]) });
-        parseXpsPathData(d).forEach(sp => {
-          const pts = sp.pts.map(xform);
-          if (pts.length === 2 && !sp.closed) {
-            entities.push({ id: nextId++, type: 'line', layer: 'OUTLINE', color: 'BYLAYER', x1: pts[0].x, y1: pts[0].y, x2: pts[1].x, y2: pts[1].y });
-          } else if (pts.length >= 2) {
-            if (sp.closed && dist2D(pts[0].x, pts[0].y, pts[pts.length - 1].x, pts[pts.length - 1].y) > 1e-4) pts.push({ ...pts[0] });
-            entities.push({ id: nextId++, type: 'polyline', layer: 'OUTLINE', color: 'BYLAYER', points: pts });
-          }
-          count++;
+        doc.querySelectorAll('Path').forEach(p => {
+          const d = p.getAttribute('Data') || '';
+          const M = getElementMatrix(p);
+          const xform = q => ({ x: M[0] * q.x + M[2] * q.y + M[4], y: -(M[1] * q.x + M[3] * q.y + M[5]) });
+          parseXpsPathData(d).forEach(sp => {
+            const pts = sp.pts.map(xform);
+            if (pts.length === 2 && !sp.closed) {
+              dwfxEnts.push({ id: nextId++, type: 'line', layer: 'OUTLINE', color: 'BYLAYER', x1: pts[0].x, y1: pts[0].y, x2: pts[1].x, y2: pts[1].y });
+            } else if (pts.length >= 2) {
+              if (sp.closed && dist2D(pts[0].x, pts[0].y, pts[pts.length - 1].x, pts[pts.length - 1].y) > 1e-4) pts.push({ ...pts[0] });
+              dwfxEnts.push({ id: nextId++, type: 'polyline', layer: 'OUTLINE', color: 'BYLAYER', points: pts });
+            }
+            dwfxCount++;
+          });
         });
-      });
-      logCmd(`Imported ${count} DWFx subpath(s) from ${pendingImport.name}.`, 'ok');
+      }
+      cancelCommand();
+      closeEditor(false);
+      if (panMode) setPanMode(false);
+      if (clip) clip.autoPaste = false;
+      saveState();
+      if (mode === 'replace') { entities = []; selectedIds.clear(); lastSelBoxes = []; plotIds = new Set(); }
+      if (imp.ents) {
+        const addedLayers = ensureEntityLayers(imp.ents, imp.dxfLayers || []);
+        syncEntityListUnits(imp.ents, imp.srcUnit || 'mm');
+        entities.push(...imp.ents);
+        logCmd(`Imported ${imp.ents.length} entities from ${impName}${addedLayers ? ` (+${addedLayers} layer(s))` : ''}.`, 'ok');
+      } else if (dwfxEnts) {
+        entities.push(...dwfxEnts);
+        logCmd(`Imported ${dwfxCount} DWFx subpath(s) from ${impName}.`, 'ok');
+      }
+      hideStart();
+      if ((mode === 'replace' || wasStart) && impName) setDocName(uniqueName(impName));
+      renderLayers(); renderProperties(); zoomExtents();
+    } catch (err) {
+      showToast(err?.message || 'Failed to import file');
+      logCmd(`Import failed: ${err?.message || 'Unknown error'}`, 'err');
+    } finally {
+      pendingImport = null;
+      document.getElementById('modal-import').classList.remove('open');
     }
-    pendingImport = null;
-    document.getElementById('modal-import').classList.remove('open');
-    hideStart();
-    renderLayers(); renderProperties(); zoomExtents();
   };
 
   // Array Modal
@@ -8674,16 +8866,22 @@
     if (!selectedIds.size) { showToast('Select objects first'); return; }
     const type = document.getElementById('arr-type').value;
     const src = entities.filter(e => selectedIds.has(e.id));
-    saveState();
+    if (!src.length) { showToast('Select objects first'); return; }
+    const MAX_ARRAY_ENTS = 5000;
     const uf = unitF();
     if (type === 'polar') {
       const cx = (calc(document.getElementById('arr-cx').value) || 0) * uf, cy = (calc(document.getElementById('arr-cy').value) || 0) * uf;
-      const count = Math.max(2, Math.round(calc(document.getElementById('arr-count').value) || 6));
+      const count = Math.max(2, Math.min(360, Math.round(calc(document.getElementById('arr-count').value) || 6)));
+      if ((count - 1) * src.length > MAX_ARRAY_ENTS) {
+        showToast(`Array too large (${(count - 1) * src.length} copies). Reduce items below ${Math.floor(MAX_ARRAY_ENTS / src.length) + 1}.`);
+        return;
+      }
       const rawFill = calc(document.getElementById('arr-angle').value);
       const fillDeg = Number.isFinite(rawFill) && rawFill !== 0 ? rawFill : 360;
       const fill = deg2rad(fillDeg);
       const isFullCircle = Math.abs(Math.abs(fillDeg) - 360) < 1e-6;
       const step = isFullCircle ? (fill / count) : (fill / (count - 1));
+      saveState();
       for (let i = 1; i < count; i++) {
         const a = step * i, cos = Math.cos(a), sin = Math.sin(a);
         src.forEach(e => {
@@ -8693,11 +8891,16 @@
         });
       }
     } else if (type === 'path') {
-      const count = Math.max(2, Math.round(calc(document.getElementById('arr-pcount').value) || 5));
+      const count = Math.max(2, Math.min(500, Math.round(calc(document.getElementById('arr-pcount').value) || 5)));
+      if ((count - 1) * src.length > MAX_ARRAY_ENTS) {
+        showToast(`Array too large (${(count - 1) * src.length} copies). Reduce items below ${Math.floor(MAX_ARRAY_ENTS / src.length) + 1}.`);
+        return;
+      }
       const rawStep = calc(document.getElementById('arr-pstep').value);
       const step = Number.isFinite(rawStep) ? rawStep * uf : 30;
       const ang = deg2rad(calc(document.getElementById('arr-pang').value) || 0);
       const dx = step * Math.cos(ang), dy = step * Math.sin(ang);
+      saveState();
       for (let i = 1; i < count; i++) {
         src.forEach(e => {
           const cl = { ...JSON.parse(JSON.stringify(e)), id: nextId++ };
@@ -8706,10 +8909,17 @@
         });
       }
     } else {
-      const rows = Math.max(1, Math.round(calc(document.getElementById('arr-rows').value) || 2));
-      const cols = Math.max(1, Math.round(calc(document.getElementById('arr-cols').value) || 3));
+      const rows = Math.max(1, Math.min(100, Math.round(calc(document.getElementById('arr-rows').value) || 2)));
+      const cols = Math.max(1, Math.min(100, Math.round(calc(document.getElementById('arr-cols').value) || 3)));
+      const copies = (rows * cols - 1) * src.length;
+      if (copies <= 0) { showToast('Increase Rows or Columns above 1'); return; }
+      if (copies > MAX_ARRAY_ENTS) {
+        showToast(`Array too large (${copies} copies; max ${MAX_ARRAY_ENTS}). Reduce Rows or Columns.`);
+        return;
+      }
       const rawRs = calc(document.getElementById('arr-rstep').value), rawCs = calc(document.getElementById('arr-cstep').value);
       const rs = Number.isFinite(rawRs) ? rawRs * uf : 30, cs = Number.isFinite(rawCs) ? rawCs * uf : 30;
+      saveState();
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
         if (r === 0 && c === 0) continue;
         src.forEach(e => {
@@ -8720,6 +8930,7 @@
       }
     }
     document.getElementById('modal-array').classList.remove('open');
+    renderProperties();
     logCmd(`Applied ${type} array.`, 'ok');
   };
   document.getElementById('arr-apply').onclick = () => {
@@ -8818,9 +9029,10 @@
   const closeHatch = () => document.getElementById('modal-hatch').classList.remove('open');
 
   $h('save').onclick = () => {
-    saveState();
     const ent = entities.find(e => e.id === editingId);
+    if (ent && getLayer(ent.layer).locked) { showToast(`Layer "${ent.layer}" is locked`); closeHatch(); return; }
     if (ent) {
+      saveState();
       Object.assign(ent, readHatch());
       const cnt = hatchRegions(ent).length;
       renderProperties();
@@ -8829,9 +9041,11 @@
     closeHatch();
   };
   $h('delete').onclick = () => {
-    saveState();
     const ent = entities.find(e => e.id === editingId);
-    const cnt = ent ? hatchRegions(ent).length : 1;
+    if (ent && getLayer(ent.layer).locked) { showToast(`Layer "${ent.layer}" is locked`); closeHatch(); return; }
+    if (!ent) { closeHatch(); return; }
+    saveState();
+    const cnt = hatchRegions(ent).length;
     entities = entities.filter(e => e.id !== editingId);
     selectedIds.delete(editingId); renderProperties(); closeHatch();
     logCmd(cnt > 1 ? `Deleted grouped hatch (${cnt} regions).` : 'Hatch deleted.', 'ok');
@@ -8909,8 +9123,8 @@
     const uf = unitF();
     const rawCw = calc(document.getElementById('tb-cw').value), rawRh = calc(document.getElementById('tb-rh').value);
     const data = {
-      rows: Math.max(1, Math.round(calc(document.getElementById('tb-rows').value) || 3)),
-      cols: Math.max(1, Math.round(calc(document.getElementById('tb-cols').value) || 3)),
+      rows: Math.max(1, Math.min(30, Math.round(calc(document.getElementById('tb-rows').value) || 3))),
+      cols: Math.max(1, Math.min(20, Math.round(calc(document.getElementById('tb-cols').value) || 3))),
       colW: Math.max(5, Number.isFinite(rawCw) && rawCw > 0 ? rawCw * uf : 28),
       rowH: Math.max(4, Number.isFinite(rawRh) && rawRh > 0 ? rawRh * uf : 10)
     };
@@ -9023,7 +9237,10 @@
     document.getElementById('modal-selmethod').classList.add('open');
   };
   document.querySelectorAll('[data-sm]').forEach(b => b.onclick = () => { document.getElementById('modal-selmethod').classList.remove('open'); plotSelPrompt(b.dataset.sm); });
-  document.getElementById('sm-close').onclick = () => document.getElementById('modal-selmethod').classList.remove('open');
+  document.getElementById('sm-close').onclick = () => {
+    document.getElementById('modal-selmethod').classList.remove('open');
+    if (cmd.active === 'PLOTSEL') cancelCommand();
+  };
   document.getElementById('plot-sys-print').onclick = () => {
     if (document.getElementById('plot-pw').value) { showToast('Password works only with Download Vector PDF'); return; }
     updatePlotPreview();
@@ -9273,17 +9490,21 @@
           <input type="text" class="cad-input" value="${esc(p.name)}" data-act="name" style="width:100%;padding:2px 4px;font-size:11px"/>
           <div class="nest-part-meta">${fmtL(p.width)} × ${fmtL(p.height)} ${unitLabel()} • ${unitMode === 'in' ? `${fmtA(p.area, 2)} in²` : `${fmt(p.area / 100, 1)} cm²`}</div>
         </div>
-        <input type="number" min="1" step="1" class="cad-input" value="${p.qty}" data-act="qty" title="Quantity" style="width:52px;text-align:center"/>
+        <input type="number" min="1" max="500" step="1" class="cad-input" value="${p.qty}" data-act="qty" title="Quantity (max 500)" style="width:52px;text-align:center"/>
         <button type="button" class="qat-btn" data-act="del" title="Remove part" style="color:#f87171">×</button>`;
       row.querySelector('[data-act="name"]').oninput = ev => { p.name = ev.target.value || `Part ${p.id}`; };
       row.querySelector('[data-act="qty"]').oninput = ev => {
-        p.qty = Math.max(1, Math.floor(parseInt(ev.target.value, 10) || 1));
+        const raw = parseInt(ev.target.value, 10);
+        const q = Math.max(1, Math.min(500, Math.floor(raw || 1)));
+        p.qty = q;
+        if (raw > 500) { ev.target.value = String(q); showToast('Max 500 pcs per part'); }
         nestResult = null; $n('plot').disabled = true;
+        drawNestPreview(); renderNestStats();
       };
       row.querySelector('[data-act="del"]').onclick = () => {
         nestParts.splice(idx, 1);
         nestResult = null; $n('plot').disabled = true;
-        renderNestPartsList(); drawNestPreview();
+        renderNestPartsList(); drawNestPreview(); renderNestStats();
       };
       wrap.appendChild(row);
     });
@@ -9440,6 +9661,11 @@
       $n('stats').innerHTML = '<span style="color:#f87171">Add at least one part to nest.</span>';
       return;
     }
+    const totalQtyReq = nestParts.reduce((s, p) => s + Math.max(1, Math.min(500, p.qty || 1)), 0);
+    if (totalQtyReq > 1000) {
+      $n('stats').innerHTML = `<span style="color:#f87171">Too many parts (${totalQtyReq}; max 1000 total). Reduce quantities.</span>`;
+      return;
+    }
     const usableW = sheetW - 2 * margin, usableH = sheetH - 2 * margin;
     if (!(usableW > 1 && usableH > 1)) {
       $n('stats').innerHTML = '<span style="color:#f87171">Usable sheet area must be positive (check Sheet W/H and Margin).</span>';
@@ -9583,22 +9809,32 @@
 
   function drawNestPreview() {
     const cv = $n('canvas'), g = cv.getContext('2d');
-    g.clearRect(0, 0, cv.width, cv.height);
+    const scroller = $n('preview-scroll');
     if (!nestResult || !nestResult.sheets.length) {
+      cv.height = 360;
+      g.clearRect(0, 0, cv.width, cv.height);
       g.fillStyle = '#64748b'; g.font = '12px sans-serif'; g.textAlign = 'center';
       g.fillText('No nested sheets yet', cv.width / 2, cv.height / 2);
+      if (scroller) scroller.scrollTop = 0;
       return;
     }
     const { sheetW, sheetH, margin, sheets } = nestResult;
-    const cols = sheets.length === 1 ? 1 : Math.min(2, sheets.length);
-    const rows = Math.ceil(sheets.length / cols);
-    const padX = 18, padY = 26, headerH = 16;
+    const maxShow = Math.min(sheets.length, 60);
+    const cols = maxShow === 1 ? 1 : 2;
+    const rows = Math.ceil(maxShow / cols);
+    const padX = 18, padY = 22, headerH = 16;
+    const footerH = sheets.length > maxShow ? 22 : 0;
     const cellW = (cv.width - padX * (cols + 1)) / cols;
-    const cellH = (cv.height - padY * (rows + 1) - rows * headerH) / rows;
+    const cellH = rows <= 2
+      ? Math.max(110, (360 - padY * (rows + 1) - rows * headerH) / rows)
+      : Math.max(105, Math.min(180, Math.round(cellW * (sheetH / sheetW))));
+    const neededH = padY * (rows + 1) + rows * (cellH + headerH) + footerH;
+    cv.height = Math.max(360, Math.ceil(neededH));
+    g.clearRect(0, 0, cv.width, cv.height);
     const sc = Math.min(cellW / sheetW, cellH / sheetH);
     const drawW = sheetW * sc, drawH = sheetH * sc;
 
-    sheets.forEach((sh, idx) => {
+    sheets.slice(0, maxShow).forEach((sh, idx) => {
       const col = idx % cols, row = Math.floor(idx / cols);
       const ox = padX + col * (cellW + padX) + (cellW - drawW) / 2;
       const oy = padY + headerH + row * (cellH + padY + headerH) + (cellH - drawH) / 2;
@@ -9648,6 +9884,10 @@
         }
       });
     });
+    if (sheets.length > maxShow) {
+      g.fillStyle = '#94a3b8'; g.font = '10px Consolas, monospace'; g.textAlign = 'center';
+      g.fillText(`+ ${sheets.length - maxShow} more sheet(s) — click "Plot Nested Sheets" to view all`, cv.width / 2, cv.height - 8);
+    }
   }
 
   function plotNestedSheets() {
@@ -9742,18 +9982,29 @@
     else showToast('Select objects on canvas first, or use Pick Part from Drawing');
     openNestModal();
   };
+  const invalidateNestResult = () => {
+    if (!nestResult) return;
+    nestResult = null;
+    $n('plot').disabled = true;
+    drawNestPreview();
+    renderNestStats();
+  };
   $n('preset').onchange = e => {
     const v = e.target.value;
     if (v !== 'custom') {
       const [w, h] = v.split('x').map(Number);
       $n('w').value = mmToModalStr(w); $n('h').value = mmToModalStr(h);
     }
+    invalidateNestResult();
   };
   ['w', 'h'].forEach(k => $n(k).addEventListener('input', () => {
     const wMm = (calc($n('w').value) || 0) * unitF(), hMm = (calc($n('h').value) || 0) * unitF();
     const hit = NEST_PRESETS_MM.find(([, pw, ph]) => Math.abs(pw - wMm) < 0.5 && Math.abs(ph - hMm) < 0.5);
     $n('preset').value = hit ? hit[0] : 'custom';
+    invalidateNestResult();
   }));
+  ['margin', 'gap'].forEach(k => $n(k).addEventListener('input', invalidateNestResult));
+  ['holes', 'lock-rot'].forEach(k => $n(k).addEventListener('change', invalidateNestResult));
   $n('add-sel').onclick = () => {
     const sel = entities.filter(e => selectedIds.has(e.id));
     if (!sel.length) { showToast('No objects selected on canvas'); return; }
@@ -9973,7 +10224,7 @@
     $cl('remnant').value = mmToModalStr(gr.remMin);
   }
 
-  function syncActiveGroupSettings(rerender = true) {
+  function syncActiveGroupSettings(rerender = true, refreshPreview = true) {
     const spec = getActiveProfileSpec();
     const gr = findCutlistGroup(spec);
     if (!gr) { updateActiveProfileBadge(); return; }
@@ -9987,8 +10238,13 @@
     if (Number.isFinite(kerf) && kerf >= 0) gr.kerf = kerf;
     if (Number.isFinite(trim) && trim >= 0) gr.trim = trim;
     if (Number.isFinite(remMin) && remMin >= 0) gr.remMin = remMin;
+    const hadResult = !!clResult;
     clResult = null;
     $cl('plot').disabled = true;
+    if (refreshPreview && hadResult) {
+      drawCutlistPreview();
+      $cl('stats').innerHTML = '';
+    }
     if (rerender) renderCutlistItems();
     else updateActiveProfileBadge();
   }
@@ -10109,7 +10365,7 @@
       hdr.querySelector('button').onclick = () => {
         clGroups.splice(gIdx, 1);
         clResult = null; $cl('plot').disabled = true;
-        renderCutlistItems(); drawCutlistPreview();
+        renderCutlistItems(); drawCutlistPreview(); $cl('stats').innerHTML = '';
       };
       wrap.appendChild(hdr);
 
@@ -10119,18 +10375,23 @@
         row.innerHTML = `
           <span style="width:10px;height:20px;border-radius:2px;background:${item.color};display:block"></span>
           <div style="font-family:var(--font-mono);font-size:11px;color:#e2e8f0">${fmtCutLen(item.len)} ${unitLabel()}</div>
-          <input type="number" min="1" step="1" class="cad-input" value="${item.qty}" data-act="qty" title="Quantity" style="width:52px;text-align:center"/>
+          <input type="number" min="1" max="2000" step="1" class="cad-input" value="${item.qty}" data-act="qty" title="Quantity (max 2000)" style="width:52px;text-align:center"/>
           <button type="button" class="qat-btn" data-act="del" style="color:#f87171">×</button>`;
         row.querySelector('[data-act="qty"]').oninput = ev => {
-          item.qty = Math.max(1, Math.floor(parseInt(ev.target.value, 10) || 1));
+          const raw = parseInt(ev.target.value, 10);
+          const q = Math.max(1, Math.min(2000, Math.floor(raw || 1)));
+          item.qty = q;
+          if (raw > 2000) { ev.target.value = String(q); showToast('Max 2000 pcs per cut length'); }
+          const hadResult = !!clResult;
           clResult = null; $cl('plot').disabled = true;
+          if (hadResult) { drawCutlistPreview(); $cl('stats').innerHTML = ''; }
           updateActiveProfileBadge();
         };
         row.querySelector('[data-act="del"]').onclick = () => {
           gr.items.splice(iIdx, 1);
           if (!gr.items.length) clGroups.splice(gIdx, 1);
           clResult = null; $cl('plot').disabled = true;
-          renderCutlistItems(); drawCutlistPreview();
+          renderCutlistItems(); drawCutlistPreview(); $cl('stats').innerHTML = '';
         };
         wrap.appendChild(row);
       });
@@ -10159,14 +10420,18 @@
       gr.remMin = remMin;
     }
 
+    const addQty = Math.max(1, Math.min(2000, Math.round(qty) || 1));
     const existing = gr.items.find(it => Math.abs(it.len - len) < 0.05);
     if (existing) {
-      existing.qty += Math.max(1, Math.round(qty));
+      if (existing.qty + addQty > 2000) showToast('Capped at max 2000 pcs per cut length');
+      existing.qty = Math.min(2000, existing.qty + addQty);
     } else {
-      gr.items.push({ id: clCutSeq++, len: +len.toFixed(2), qty: Math.max(1, Math.round(qty)), color: '#38bdf8' });
+      gr.items.push({ id: clCutSeq++, len: +len.toFixed(2), qty: addQty, color: '#38bdf8' });
     }
+    const hadResult = !!clResult;
     clResult = null; $cl('plot').disabled = true;
     renderCutlistItems();
+    if (hadResult) { drawCutlistPreview(); $cl('stats').innerHTML = ''; }
   }
 
   // Normalized cross-section geometry (in local coords centered at 0,0 with +Y UP, fitting inside [-S/2, S/2])
@@ -10289,7 +10554,12 @@
       return;
     }
 
-    syncActiveGroupSettings(false);
+    syncActiveGroupSettings(false, false);
+    const totalCutsReq = clGroups.reduce((s, gr) => s + gr.items.reduce((a, it) => a + Math.max(1, Math.min(2000, it.qty || 1)), 0), 0);
+    if (totalCutsReq > 5000) {
+      $cl('stats').innerHTML = `<span style="color:#f87171">Too many cuts (${totalCutsReq}; max 5000 total). Reduce quantities.</span>`;
+      return;
+    }
     const invalidGrp = clGroups.find(gr => !(gr.stock - gr.trim > 0));
     if (invalidGrp) {
       $cl('stats').innerHTML = `<span style="color:#f87171">${esc(invalidGrp.spec.label)}: Stock length (${fmtCutLen(invalidGrp.stock)} ${unitLabel()}) must be greater than End Trim (${fmtCutLen(invalidGrp.trim)} ${unitLabel()}).</span>`;
@@ -10391,8 +10661,9 @@
     }
 
     const { groups, minLen, maxLen } = clResult;
+    const activeGroups = groups.filter(gr => gr.bars && gr.bars.length > 0);
     const flatRows = [];
-    groups.forEach((gr, gi) => {
+    activeGroups.forEach((gr, gi) => {
       gr.bars.forEach((bar, bi) => flatRows.push({ gr, bar, isFirstInGroup: bi === 0 && gi > 0 }));
     });
 
@@ -10405,7 +10676,7 @@
     const neededH = padT + footerH + maxShow * rowH + Math.max(0, maxShow - 1) * rowGap + dividerCount * divGap;
     cv.height = Math.max(380, Math.ceil(neededH));
     g.clearRect(0, 0, cv.width, cv.height);
-    const maxStock = Math.max(...groups.map(gr => gr.stock), 1);
+    const maxStock = Math.max(...activeGroups.map(gr => gr.stock), 1);
 
     let y = padT;
     for (let i = 0; i < maxShow; i++) {
@@ -10485,7 +10756,9 @@
     if ($cl('clear-canvas').checked) { entities = []; selectedIds.clear(); }
 
     const { groups, totalBars, overallUtil, anyWeight, totalStockWt } = clResult;
-    const maxStock = Math.max(...groups.map(gr => gr.stock), 1000);
+    const activeGroups = groups.filter(gr => gr.bars && gr.bars.length > 0);
+    if (!activeGroups.length) return;
+    const maxStock = Math.max(...activeGroups.map(gr => gr.stock), 1000);
     const barH = Math.max(120, maxStock * 0.036);
     const gapY = barH * 1.15;
     const groupGap = barH * 2.1;
@@ -10499,13 +10772,12 @@
     let curY = ext ? ext.maxY : 0;
 
     // Main Sheet Heading
-    const mainTitleTpl = groups.length > 1
-      ? `1D MULTI-PROFILE CUT SHEET — ${groups.length} PROFILES | ${totalBars} BARS (${fmt(overallUtil, 1)}% USED)`
-      : `1D CUT SHEET: ${groups[0].spec.label} — ${totalBars} × {{LC:${groups[0].stock}}} {{U}} (${fmt(overallUtil, 1)}% USED)`;
+    const mainTitleTpl = activeGroups.length > 1
+      ? `1D MULTI-PROFILE CUT SHEET — ${activeGroups.length} PROFILES | ${totalBars} BARS (${fmt(overallUtil, 1)}% USED)`
+      : `1D CUT SHEET: ${activeGroups[0].spec.label} — ${totalBars} × {{LC:${activeGroups[0].stock}}} {{U}} (${fmt(overallUtil, 1)}% USED)`;
     entities.push({ id: nextId++, type: 'text', layer: 'TEXT', color: 'BYLAYER', x: leftEdge, y: curY + barH * 1.3, text: evalUnitTpl(mainTitleTpl), unitTpl: mainTitleTpl, height: th * 1.35 });
 
-    groups.forEach((gr, gIdx) => {
-      if (!gr.bars.length) return;
+    activeGroups.forEach((gr, gIdx) => {
       if (gIdx > 0) {
         // Clean horizontal divider between profile groups
         const divY = curY + groupGap * 0.45;
@@ -10583,13 +10855,12 @@
     // Combined Organized Summary Table at the bottom
     const cols = anyWeight ? 5 : 4;
     const rowTpls = [anyWeight ? ['PROFILE', 'STOCK ({{U}})', 'BARS', 'USED %', 'WEIGHT (kg)'] : ['PROFILE', 'STOCK ({{U}})', 'BARS', 'USED %']];
-    groups.forEach(gr => {
-      if (!gr.bars.length) return;
+    activeGroups.forEach(gr => {
       const r = [gr.spec.label, `{{LC:${gr.stock}}}`, String(gr.bars.length), `${fmt(gr.utilPct, 1)}%`];
       if (anyWeight) r.push(gr.spec.kgm > 0 ? fmt(gr.stockWt, 1) : '-');
       rowTpls.push(r);
     });
-    if (groups.length > 1) {
+    if (activeGroups.length > 1) {
       const tot = ['TOTAL', '-', String(totalBars), `${fmt(overallUtil, 1)}%`];
       if (anyWeight) tot.push(fmt(totalStockWt, 1));
       rowTpls.push(tot);
@@ -10603,8 +10874,8 @@
 
     document.getElementById('modal-cutlist').classList.remove('open');
     renderLayers(); renderProperties(); zoomExtents();
-    logCmd(`Plotted 1D Cut Sheet: ${groups.length} profile(s), ${totalBars} bar(s), ${fmt(overallUtil, 1)}% utilization.`, 'ok');
-    showToast(`Plotted ${groups.length} profile(s) (${totalBars} bars) to drawing`);
+    logCmd(`Plotted 1D Cut Sheet: ${activeGroups.length} profile(s), ${totalBars} bar(s), ${fmt(overallUtil, 1)}% utilization.`, 'ok');
+    showToast(`Plotted ${activeGroups.length} profile(s) (${totalBars} bars) to drawing`);
   }
 
   function openCutlistModal() {
