@@ -678,7 +678,7 @@
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#38bdf8" stroke-width="1.5"><path d="M11 4l3 3-3 3"/><path d="M14 7H6a4 4 0 0 0 0 8h3"/></svg>
       </button>
       <button class="qat-btn" id="qat-extents" title="Zoom Extents (Z E)">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="2" width="12" height="12" stroke-dasharray="3 2"/><circle cx="8" cy="8" r="3" stroke="#38bdf8"/></svg>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6.8" cy="6.8" r="4.4" stroke="#38bdf8"/><line x1="10.2" y1="10.2" x2="14" y2="14" stroke-linecap="round"/></svg>
       </button>
       <div class="workspace-pill">⚙ Drafting &amp; Annotation</div>
     </div>
@@ -884,7 +884,7 @@
             <span>Measure</span>
           </button>
           <div class="r-col">
-            <button class="r-btn-sm" id="rib-extents">⛶ Zoom Extents</button>
+            <button class="r-btn-sm" id="rib-extents"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6.8" cy="6.8" r="4.4"/><line x1="10.2" y1="10.2" x2="14" y2="14" stroke-linecap="round"/></svg> Zoom Extents</button>
           </div>
         </div>
         <div class="ribbon-panel-label">Utilities</div>
@@ -1240,7 +1240,7 @@
           </div>
           <div id="nav-bar">
             <button class="nav-btn" id="nav-pan" title="Pan (Middle-Click or Space+Drag)">✋</button>
-            <button class="nav-btn" id="nav-ext" title="Zoom Extents">⛶</button>
+            <button class="nav-btn" id="nav-ext" title="Zoom Extents"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6.8" cy="6.8" r="4.4"/><line x1="10.2" y1="10.2" x2="14" y2="14" stroke-linecap="round"/></svg></button>
             <button class="nav-btn" id="nav-focus" title="Maximise drawing area (Ctrl+Space)">⛶</button>
             <button class="nav-btn" id="nav-zin" title="Zoom In">＋</button>
             <button class="nav-btn" id="nav-zout" title="Zoom Out">－</button>
@@ -1544,7 +1544,7 @@
         <div class="plot-sec">Border &amp; Title Block</div>
         <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="plot-border" checked/> Outer Drawing Border</label>
         <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="plot-tb" checked/> Engineering Title Block</label>
-        <div class="modal-row"><label>Title</label><input type="text" id="plot-tb-title" class="cad-input" value="MECHANICAL FLANGE" style="width:155px"/></div>
+        <div class="modal-row"><label>Title</label><input type="text" id="plot-tb-title" class="cad-input" value="Drawing" style="width:155px"/></div>
         <div class="modal-row"><label>Drawn By</label><input type="text" id="plot-tb-author" class="cad-input" value="ENGINEER" style="width:155px"/></div>
         <div class="modal-row"><label>Date</label><input type="text" id="plot-tb-date" class="cad-input" style="width:155px"/></div>
         <div class="modal-row"><label>Sheet</label><input type="text" id="plot-tb-sheet" class="cad-input" value="1 OF 1" style="width:155px"/></div>
@@ -1590,8 +1590,9 @@
     <div class="cad-modal-header"><span>Mitre Bend — Elevation &amp; Flat Patterns (MITERBEND)</span><button class="qat-btn" id="mb-close">✕</button></div>
     <div class="fab-grid">
       <div style="display:flex;flex-direction:column;gap:8px">
-        <div class="modal-row"><label for="mb-D">Pipe outside dia (<span class="unit-lbl">mm</span>)</label><input type="text" inputmode="decimal" id="mb-D" class="cad-input" value="219.1" style="width:110px"/></div>
+        <div class="modal-row"><label for="mb-D">Pipe diameter (<span class="unit-lbl">mm</span>)</label><input type="text" inputmode="decimal" id="mb-D" class="cad-input" value="219.1" style="width:110px"/></div>
         <div class="modal-row"><label for="mb-t">Thickness (<span class="unit-lbl">mm</span>)</label><input type="text" inputmode="decimal" id="mb-t" class="cad-input" value="6" style="width:110px"/></div>
+        <div class="modal-row"><label for="mb-ref">Diameter Reference</label><select id="mb-ref" class="cad-input" style="width:155px"><option value="OD" selected>Outside Diameter (OD)</option><option value="ID">Inside Diameter (ID)</option><option value="MEAN">Mean Diameter</option></select></div>
         <div class="modal-row"><label for="mb-R">Centreline radius (<span class="unit-lbl">mm</span>)</label><input type="text" inputmode="decimal" id="mb-R" class="cad-input" value="330" style="width:110px"/></div>
         <div class="modal-row"><label for="mb-theta">Total bend angle (°)</label><input type="text" inputmode="decimal" id="mb-theta" class="cad-input" value="90" style="width:110px"/></div>
         <div class="modal-row"><label for="mb-n">No. of parts (incl. ends)</label><input type="text" inputmode="decimal" id="mb-n" class="cad-input" value="4" style="width:110px"/></div>
@@ -1621,7 +1622,6 @@
         <div class="modal-row" id="pp-D-row"><label for="pp-D">Pipe diameter (<span class="unit-lbl">mm</span>)</label><input type="text" inputmode="decimal" id="pp-D" class="cad-input" value="219.1" style="width:110px"/></div>
         <div class="modal-row" id="pp-t-row"><label for="pp-t">Wall thickness (<span class="unit-lbl">mm</span>)</label><input type="text" inputmode="decimal" id="pp-t" class="cad-input" value="6" style="width:110px"/></div>
         <div class="modal-row"><label for="pp-ref">Diameter Reference</label><select id="pp-ref" class="cad-input" style="width:155px"><option value="OD" selected>Outside Diameter (OD)</option><option value="ID">Inside Diameter (ID)</option><option value="MEAN">Mean Diameter</option></select></div>
-        <div class="modal-row" id="pp-as-row" style="display:none"><label for="pp-as">Entered diameter is</label><select id="pp-as" class="cad-input" style="width:155px"><option value="OD" selected>Outside (OD)</option><option value="ID">Inside (ID)</option></select></div>
         <div class="modal-row" id="pp-L-row"><label for="pp-L">Length on centre line (<span class="unit-lbl">mm</span>)</label><input type="text" inputmode="decimal" id="pp-L" class="cad-input" value="1000" style="width:110px"/></div>
         <div class="modal-row" id="pp-a1-row"><label for="pp-a1">End 1 cut angle from square (°)</label><input type="text" inputmode="decimal" id="pp-a1" class="cad-input" value="30" style="width:110px"/></div>
         <div class="modal-row" id="pp-a2-row"><label for="pp-a2">End 2 cut angle from square (°)</label><input type="text" inputmode="decimal" id="pp-a2" class="cad-input" value="30" style="width:110px"/></div>
@@ -1651,8 +1651,7 @@
         <div class="modal-row"><label for="ec-H">Vertical Height H (<span class="unit-lbl">mm</span>)</label><input type="text" inputmode="decimal" id="ec-H" class="cad-input" value="600" style="width:110px"/></div>
         <div class="modal-row"><label for="ec-e">Offset e (<span class="unit-lbl">mm</span>)</label><input type="text" inputmode="decimal" id="ec-e" class="cad-input" value="250" style="width:110px"/></div>
         <div class="modal-row"><label for="ec-t">Plate Thickness t (<span class="unit-lbl">mm</span>)</label><input type="text" inputmode="decimal" id="ec-t" class="cad-input" value="6" style="width:110px"/></div>
-        <div class="modal-row"><label for="ec-ref">Diameter Reference</label><select id="ec-ref" class="cad-input" style="width:140px"><option value="OD" selected>Outside (OD)</option><option value="ID">Inside (ID)</option><option value="MEAN">Mean</option></select></div>
-        <div class="modal-row" id="ec-as-row" style="display:none"><label for="ec-as">Entered diameters are</label><select id="ec-as" class="cad-input" style="width:155px"><option value="OD" selected>Outside (OD)</option><option value="ID">Inside (ID)</option></select></div>
+        <div class="modal-row"><label for="ec-ref">Diameter Reference</label><select id="ec-ref" class="cad-input" style="width:155px"><option value="OD" selected>Outside Diameter (OD)</option><option value="ID">Inside Diameter (ID)</option><option value="MEAN">Mean Diameter</option></select></div>
         <div class="modal-row"><label for="ec-n">Pattern divisions</label><select id="ec-n" class="cad-input" style="width:140px"><option>12</option><option selected>24</option><option>36</option><option>48</option></select></div>
         <div class="modal-row"><label for="ec-mat">Material</label><select id="ec-mat" class="cad-input" style="width:140px"><option value="7.85">Mild Steel</option><option value="7.93">SS 304</option><option value="2.70">Aluminium</option></select></div>
         <div style="display:flex;gap:8px;align-items:center"><label style="flex:1"><input type="checkbox" id="ec-3d"/> Also plot 3D model</label><button type="button" class="cad-btn" data-view3d="ec">View 3D…</button></div>
@@ -1687,7 +1686,6 @@
             <option value="MEAN">Mean Diameter</option>
           </select>
         </div>
-        <div class="modal-row" id="tc-as-row" style="display:none"><label for="tc-as">Entered diameters are</label><select id="tc-as" class="cad-input" style="width:155px"><option value="OD" selected>Outside (OD)</option><option value="ID">Inside (ID)</option></select></div>
         <div class="plot-sec">Plate &amp; Material</div>
         <div class="modal-row"><label for="tc-N">Segments / Gores (N)</label>
           <select id="tc-N" class="cad-input" style="width:120px">
@@ -2612,7 +2610,7 @@
     snaps: { end: true, mid: true, cen: true, int: true, quad: true, perp: true, tan: true }
   };
 
-  let mouse = { sx: 0, sy: 0, wx: 0, wy: 0, down: false, pan: false, panStart: null, selBox: null };
+  let mouse = { sx: 0, sy: 0, wx: 0, wy: 0, down: false, pan: false, panStart: null, selBox: null, trimFence: null };
   let cmd = { active: null, phase: 'ACTION', step: 0, pts: [], data: {} };
   const toolDefaults = { filletR: 10, chamferD1: 10, chamferD2: 10, offsetDist: 10 };
   let dyn = { activeField: 0, val0: '', val1: '', locked0: false, locked1: false };
@@ -2874,27 +2872,48 @@
     });
   }
 
+  function cloneEntity(e, deepPolys = false) {
+    if (!e) return e;
+    if (e.type === 'solid3d') {
+      const out = {
+        id: e.id, type: 'solid3d', layer: e.layer, color: e.color,
+        bounds: e.bounds ? { minX: e.bounds.minX, maxX: e.bounds.maxX, minY: e.bounds.minY, maxY: e.bounds.maxY } : { minX: 0, maxX: 0, minY: 0, maxY: 0 },
+        polys: deepPolys ? e.polys.map(q => ({ c: q.c, p: q.p.map(a => [a[0], a[1]]) })) : e.polys
+      };
+      if (e.linetype) out.linetype = e.linetype;
+      return out;
+    }
+    return JSON.parse(JSON.stringify(e));
+  }
+  function captureHistorySnap() {
+    return {
+      entities: entities.map(e => cloneEntity(e, false)),
+      layers: JSON.parse(JSON.stringify(layers)),
+      activeLayer, nextId, unitMode
+    };
+  }
+  function restoreHistorySnap(s) {
+    entities = s.entities.map(e => cloneEntity(e, false));
+    layers = JSON.parse(JSON.stringify(s.layers));
+    activeLayer = s.activeLayer; nextId = s.nextId;
+    syncEntityListUnits(entities, s.unitMode || 'mm');
+    selectedIds.clear(); lastSelBoxes = []; renderLayers(); renderProperties();
+  }
   function saveState() {
-    undoStack.push(JSON.stringify({ entities, layers, activeLayer, nextId, unitMode }));
+    undoStack.push(captureHistorySnap());
     if (undoStack.length > 60) undoStack.shift();
     redoStack = [];
   }
   function undo() {
     if (!undoStack.length) { showToast('Nothing to undo'); return; }
-    redoStack.push(JSON.stringify({ entities, layers, activeLayer, nextId, unitMode }));
-    const s = JSON.parse(undoStack.pop());
-    entities = s.entities; layers = s.layers; activeLayer = s.activeLayer; nextId = s.nextId;
-    syncEntityListUnits(entities, s.unitMode || 'mm');
-    selectedIds.clear(); lastSelBoxes = []; renderLayers(); renderProperties();
+    redoStack.push(captureHistorySnap());
+    restoreHistorySnap(undoStack.pop());
     logCmd('Undo.', 'info');
   }
   function redo() {
     if (!redoStack.length) { showToast('Nothing to redo'); return; }
-    undoStack.push(JSON.stringify({ entities, layers, activeLayer, nextId, unitMode }));
-    const s = JSON.parse(redoStack.pop());
-    entities = s.entities; layers = s.layers; activeLayer = s.activeLayer; nextId = s.nextId;
-    syncEntityListUnits(entities, s.unitMode || 'mm');
-    selectedIds.clear(); lastSelBoxes = []; renderLayers(); renderProperties();
+    undoStack.push(captureHistorySnap());
+    restoreHistorySnap(redoStack.pop());
     logCmd('Redo.', 'info');
   }
 
@@ -3080,6 +3099,25 @@
     ? getEntitySegments(e).map(g => ({ id: nextId++, type: 'line', layer: e.layer, color: e.color, ...(e.linetype ? { linetype: e.linetype } : {}), ...g }))
     : [e]);
 
+  const TRANSIENT_ENT_KEYS = new Set(['_dragDx', '_dragDy', '_origBounds', '_preview']);
+  function ensureSolid3DBounds(e) {
+    if (!e || e.type !== 'solid3d') return;
+    if (e.bounds && Number.isFinite(e.bounds.minX) && Number.isFinite(e.bounds.maxX) && Number.isFinite(e.bounds.minY) && Number.isFinite(e.bounds.maxY)) return;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    const polys = Array.isArray(e.polys) ? e.polys : [];
+    for (let i = 0; i < polys.length; i++) {
+      const pts = polys[i]?.p;
+      if (!Array.isArray(pts)) continue;
+      for (let j = 0; j < pts.length; j++) {
+        const a = pts[j];
+        if (!Array.isArray(a) || a.length < 2) continue;
+        if (a[0] < minX) minX = a[0]; if (a[0] > maxX) maxX = a[0];
+        if (a[1] < minY) minY = a[1]; if (a[1] > maxY) maxY = a[1];
+      }
+    }
+    e.bounds = Number.isFinite(minX) ? { minX, maxX, minY, maxY } : { minX: 0, maxX: 0, minY: 0, maxY: 0 };
+  }
+
   function getEntityBBox(e) {
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     const add = (x, y) => { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; };
@@ -3095,7 +3133,7 @@
     else if (e.type === 'dim_ang') { add(e.vx - e.r, e.vy - e.r); add(e.vx + e.r, e.vy + e.r); }
     else if (e.type === 'dim_arc') { add(e.cx - e.dimR, e.cy - e.dimR); add(e.cx + e.dimR, e.cy + e.dimR); }
     else if (e.type === 'dim_ord') { add(e.x, e.y); add(e.lx, e.ly); }
-    else if (e.type === 'solid3d') { add(e.bounds.minX, e.bounds.minY); add(e.bounds.maxX, e.bounds.maxY); }
+    else if (e.type === 'solid3d') { ensureSolid3DBounds(e); add(e.bounds.minX, e.bounds.minY); add(e.bounds.maxX, e.bounds.maxY); }
     else if (e.type === 'hatch') { const b = e.bounds || hatchBoundsOf(hatchRegions(e)); add(b.minX, b.minY); add(b.maxX, b.maxY); }
     else if (e.type === 'table') { add(e.x, e.y); add(e.x + e.cols * e.colW, e.y - e.rows * e.rowH); }
     else if (e.type === 'xline') { add(e.x - 50, e.y - 50); add(e.x + 50, e.y + 50); }
@@ -3105,7 +3143,7 @@
 
   // Cached bounding boxes (rebuilt after any input event) let big drawings skip off-screen work
   let geomVersion = 0;
-  const bboxCache = new WeakMap(), GEOM = new Set(['line', 'circle', 'arc', 'rect', 'polyline', 'polygon', 'ellipse', 'spline']);
+  const bboxCache = new WeakMap(), GEOM = new Set(['line', 'circle', 'arc', 'rect', 'polyline', 'polygon', 'ellipse', 'spline', 'solid3d']);
   ['mousedown', 'mouseup', 'keydown', 'input', 'change', 'touchstart', 'touchend', 'click'].forEach(t => window.addEventListener(t, () => { geomVersion++; }, true));
   function bboxOf(e) {
     let c = bboxCache.get(e);
@@ -3138,7 +3176,15 @@
 
   function hitTestEntity(e, wx, wy, tol, allowLocked = false) {
     if (!getLayer(e.layer).visible || (!allowLocked && getLayer(e.layer).locked)) return false;
-    if (e.type === 'solid3d') return e.polys.some(q => pointInPoly(wx, wy, q.p.map(a => ({ x: a[0], y: a[1] }))));
+    if (e.type === 'solid3d') {
+      const b = e.bounds;
+      if (!b || wx < b.minX || wx > b.maxX || wy < b.minY || wy > b.maxY) return false;
+      const polys = e.polys;
+      for (let i = 0; i < polys.length; i++) {
+        if (pointInPolyArr(wx, wy, polys[i].p)) return true;
+      }
+      return false;
+    }
     if (e.type.startsWith('dim') || e.type === 'mleader') return entityLines(e).some(g => distPointToSeg(wx, wy, g.x1, g.y1, g.x2, g.y2) <= tol);
     const segs = getEntitySegments(e);
     if (segs.length) return segs.some(s => distPointToSeg(wx, wy, s.x1, s.y1, s.x2, s.y2) <= tol);
@@ -3172,15 +3218,18 @@
   function transformEntity(e, fn, rotAngle = 0, scaleFactor = 1, mirrored = false) {
     if (e.type === 'solid3d') {
       let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-      for (let i = 0; i < e.polys.length; i++) {
-        const q = e.polys[i];
-        q.p = q.p.map(a => {
-          const r = fn(a[0], a[1]);
+      const src = e.polys, nextPolys = new Array(src.length);
+      for (let i = 0; i < src.length; i++) {
+        const q = src[i], pts = q.p, np = new Array(pts.length);
+        for (let j = 0; j < pts.length; j++) {
+          const r = fn(pts[j][0], pts[j][1]);
           if (r.x < minX) minX = r.x; if (r.x > maxX) maxX = r.x;
           if (r.y < minY) minY = r.y; if (r.y > maxY) maxY = r.y;
-          return [r.x, r.y];
-        });
+          np[j] = [r.x, r.y];
+        }
+        nextPolys[i] = { c: q.c, p: np };
       }
+      e.polys = nextPolys;
       e.bounds = Number.isFinite(minX) ? { minX, maxX, minY, maxY } : { minX: 0, maxX: 0, minY: 0, maxY: 0 };
       return;
     }
@@ -3922,6 +3971,7 @@
 
   function cancelCommand() {
     cmd = { active: null, phase: 'ACTION', step: 0, pts: [], data: {} };
+    mouse.trimFence = null;
     resetDyn();
     cmdInput.value = '';
     document.querySelectorAll('[data-cmd]').forEach(b => b.classList.remove('active'));
@@ -3963,7 +4013,7 @@
       SCALE: ['Specify base point for scale:'],
       STRETCH: ['Specify base point to stretch selected:'],
       OFFSET: [`Specify offset distance <${fmtL(toolDefaults.offsetDist)} ${unitLabel()}> or select object:`],
-      TRIM: ['Click line segment to trim (cuts at nearest intersections):'],
+      TRIM: ['Click any line/object to trim, or drag cursor across objects to trim [Box Selection]:'],
       EXTEND: ['Click line end to extend to nearest boundary:'],
       FILLET: [`Current Radius = ${fmtL(toolDefaults.filletR)} ${unitLabel()}. Select first line or [Radius]:`],
       CHAMFER: [`Current Dist = ${fmtL(toolDefaults.chamferD1)}×${fmtL(toolDefaults.chamferD2)} ${unitLabel()}. Select first line or [Distance]:`],
@@ -3988,6 +4038,20 @@
       opts.push({ label: `Distance (${fmtL(toolDefaults.chamferD1)},${fmtL(toolDefaults.chamferD2)} ${u})`, fn: () => { cmd.data.awaiting = 'CHAMFER_D1'; setPrompt('CHAMFER', `Specify first chamfer distance <${fmtL(toolDefaults.chamferD1)} ${unitLabel()}>:`); cmdInput.focus(); } });
     } else if (resolved === 'OFFSET') {
       opts.push({ label: `Dist (${fmtL(toolDefaults.offsetDist)} ${u})`, fn: () => { cmd.data.awaiting = 'OFFSET_D'; setPrompt('OFFSET', `Specify offset distance <${fmtL(toolDefaults.offsetDist)} ${unitLabel()}>:`); cmdInput.focus(); } });
+    } else if (resolved === 'TRIM') {
+      const mode = cmd.data.trimMode || 'box';
+      cmd.data.trimMode = mode;
+      opts.push({
+        label: mode === 'fence' ? 'Drag: Fence Sweep [Box]' : 'Drag: Selection Box [Fence]',
+        fn: () => {
+          cmd.data.trimMode = cmd.data.trimMode === 'fence' ? 'box' : 'fence';
+          enterActionPrompt('TRIM');
+        }
+      });
+      setPrompt('TRIM', mode === 'fence'
+        ? 'Click any line/object or sweep cursor over objects to trim [Fence Drag]:'
+        : 'Click any line/object or drag selection box over objects to trim [Box Drag]:', opts);
+      return;
     }
     setPrompt(resolved, (prompts[resolved] || ['Specify point:'])[0], opts);
   }
@@ -4142,7 +4206,7 @@
     const c = cmd.active;
     if (c.startsWith('DIM')) return previewDimension(c, pt);
     const P = cmd.pts, base = { id: -1, layer: activeLayer, color: 'BYLAYER' };
-    if (c === 'PASTECLIP') return clip ? clipShapes(pt.x - clip.base.x, pt.y - clip.base.y).slice(0, 500) : [];
+    if (c === 'PASTECLIP') return clip ? clipPreviewShapes(pt.x - clip.base.x, pt.y - clip.base.y).slice(0, 500) : [];
     const circ = (cx, cy, r) => [{ ...base, type: 'circle', cx, cy, r }];
     if (c === 'CIRCLEDIA' && P.length === 1) return circ(P[0].x, P[0].y, dist2D(P[0].x, P[0].y, pt.x, pt.y) / 2);
     if (c === 'CIRCLE2P' && P.length === 1) return circ((P[0].x + pt.x) / 2, (P[0].y + pt.y) / 2, dist2D(P[0].x, P[0].y, pt.x, pt.y) / 2);
@@ -4174,11 +4238,30 @@
     } else fn = (x, y) => ({ x: x + end.x - b.x, y: y + end.y - b.y });
     const allowLocked = c === 'COPY' || c === 'MIRROR';
     return selectedTargets(allowLocked).slice(0, 500).map(e => {
-      const g = JSON.parse(JSON.stringify(e));
+      if (e.type === 'solid3d') {
+        const g = cloneEntity(e, false);
+        if (c === 'STRETCH') {
+          const boxes = cmd.data.stretchBoxes, whole = cmd.data.wholeMoveIds;
+          const bb = getEntityBBox(e);
+          const cx = (bb.minX + bb.maxX) / 2, cy = (bb.minY + bb.maxY) / 2;
+          const moves = !boxes || !boxes.length || (whole && whole.has(e.id)) ||
+            boxes.some(bx => cx >= bx.minX - 1e-6 && cx <= bx.maxX + 1e-6 && cy >= bx.minY - 1e-6 && cy <= bx.maxY + 1e-6);
+          if (!moves) return null;
+          g._preview = { type: 'translate', dx: end.x - b.x, dy: end.y - b.y };
+        } else if (c === 'ROTATE') g._preview = { type: 'ROTATE', bp: b, ang };
+        else if (c === 'SCALE') g._preview = { type: 'SCALE', bp: b, sf };
+        else if (c === 'MIRROR') g._preview = { type: 'MIRROR', bp: b, p2: end };
+        else {
+          const dx = end.x - b.x, dy = end.y - b.y;
+          g._preview = { type: 'translate', dx, dy };
+        }
+        return g;
+      }
+      const g = cloneEntity(e, false);
       if (c === 'STRETCH') stretchEntity(g, end.x - b.x, end.y - b.y, cmd.data.stretchBoxes, cmd.data.wholeMoveIds);
       else transformEntity(g, fn, ang, sf, c === 'MIRROR');
       return g;
-    });
+    }).filter(Boolean);
   }
 
   const isUnlocked = e => !getLayer(e.layer).locked;
@@ -4251,52 +4334,408 @@
     });
   }
 
-  function trimCurve(hit, pt) {
+  // ---- Unified TRIM engine: single left-click, drag selection box, fence sweep & hover preview ----
+  function getLineCutParams(seg, skipEntId, skipParentId, skipSegIdx, cutSources, trimOnly = true) {
+    const ts = [];
+    const pushT = t => { if (!trimOnly || (t > 1e-4 && t < 1 - 1e-4)) ts.push(t); };
+    for (let i = 0; i < cutSources.length; i++) {
+      const e = cutSources[i];
+      if (!getLayer(e.layer).visible) continue;
+      if (skipParentId == null && e.id === skipEntId) continue;
+      const segs = getEntitySegments(e);
+      for (let sIdx = 0; sIdx < segs.length; sIdx++) {
+        if (skipParentId != null && e.id === skipParentId && sIdx === skipSegIdx) continue;
+        const s = segs[sIdx];
+        const ix = lineLineIntersect(seg.x1, seg.y1, seg.x2, seg.y2, s.x1, s.y1, s.x2, s.y2, false);
+        if (ix && ix.u >= -1e-5 && ix.u <= 1 + 1e-5) pushT(ix.t);
+      }
+      if (e.type === 'xline') {
+        const ix = lineLineIntersect(seg.x1, seg.y1, seg.x2, seg.y2, e.x, e.y, e.x + Math.cos(e.angle || 0), e.y + Math.sin(e.angle || 0), false);
+        if (ix) pushT(ix.t);
+      } else if (e.type === 'circle' || e.type === 'arc') {
+        lineCircleIntersect(seg.x1, seg.y1, seg.x2, seg.y2, e.cx, e.cy, e.r, trimOnly, e.type === 'arc' ? e : null)
+          .forEach(ix => pushT(ix.t));
+      } else if (e.type === 'ellipse') {
+        lineEllipseIntersect(seg.x1, seg.y1, seg.x2, seg.y2, e, trimOnly)
+          .forEach(ix => pushT(ix.t));
+      } else if (e.type === 'spline') {
+        splineBoundarySegs(e).forEach(s => {
+          const ix = lineLineIntersect(seg.x1, seg.y1, seg.x2, seg.y2, s.x1, s.y1, s.x2, s.y2, false);
+          if (ix && ix.u >= -1e-5 && ix.u <= 1 + 1e-5) pushT(ix.t);
+        });
+      }
+    }
+    ts.sort((a, b) => a - b);
+    return ts.filter((v, idx) => !idx || v - ts[idx - 1] > 1e-4);
+  }
+
+  function getCurveCutAngles(hit, cutSources) {
     const TAU = Math.PI * 2, isArc = hit.type === 'arc';
     const start = isArc ? hit.startAngle : 0;
     const span = isArc ? (normAngle(hit.endAngle - start) || TAU) : TAU;
     const rel = (x, y) => normAngle(Math.atan2(y - hit.cy, x - hit.cx) - start);
     const cuts = [];
     const add = (x, y) => { const a = rel(x, y); if (!isArc || (a > 1e-4 && a < span - 1e-4)) cuts.push(a); };
-    entities.forEach(e => {
-      if (e.id === hit.id || !getLayer(e.layer).visible) return;
+    for (let i = 0; i < cutSources.length; i++) {
+      const e = cutSources[i];
+      if (e.id === hit.id || !getLayer(e.layer).visible) continue;
       getEntitySegments(e).forEach(g => lineCircleIntersect(g.x1, g.y1, g.x2, g.y2, hit.cx, hit.cy, hit.r, true, null).forEach(q => add(q.x, q.y)));
       if (e.type === 'xline') {
         lineCircleIntersect(e.x, e.y, e.x + Math.cos(e.angle || 0), e.y + Math.sin(e.angle || 0), hit.cx, hit.cy, hit.r, false, null).forEach(q => add(q.x, q.y));
-        return;
-      }
-      if (e.type === 'ellipse') {
+      } else if (e.type === 'ellipse') {
         ellipseBoundarySegs(e).forEach(g => lineCircleIntersect(g.x1, g.y1, g.x2, g.y2, hit.cx, hit.cy, hit.r, true, null).forEach(q => add(q.x, q.y)));
-        return;
-      }
-      if (e.type === 'spline') {
+      } else if (e.type === 'spline') {
         splineBoundarySegs(e).forEach(g => lineCircleIntersect(g.x1, g.y1, g.x2, g.y2, hit.cx, hit.cy, hit.r, true, null).forEach(q => add(q.x, q.y)));
-        return;
+      } else if (e.type === 'circle' || e.type === 'arc') {
+        const dx = e.cx - hit.cx, dy = e.cy - hit.cy, d = Math.hypot(dx, dy);
+        if (d < 1e-9 || d > hit.r + e.r + 1e-6 || d < Math.abs(hit.r - e.r) - 1e-6) continue;
+        const base = Math.atan2(dy, dx), off = Math.acos(Math.max(-1, Math.min(1, (hit.r * hit.r + d * d - e.r * e.r) / (2 * hit.r * d))));
+        [base - off, base + off].forEach(a => {
+          const x = hit.cx + hit.r * Math.cos(a), y = hit.cy + hit.r * Math.sin(a);
+          if (e.type === 'circle' || isAngleBetweenCCW(Math.atan2(y - e.cy, x - e.cx), e.startAngle, e.endAngle)) add(x, y);
+        });
       }
-      if (e.type !== 'circle' && e.type !== 'arc') return;
-      const dx = e.cx - hit.cx, dy = e.cy - hit.cy, d = Math.hypot(dx, dy);
-      if (d < 1e-9 || d > hit.r + e.r + 1e-6 || d < Math.abs(hit.r - e.r) - 1e-6) return;
-      const base = Math.atan2(dy, dx), off = Math.acos(Math.max(-1, Math.min(1, (hit.r * hit.r + d * d - e.r * e.r) / (2 * hit.r * d))));
-      [base - off, base + off].forEach(a => {
-        const x = hit.cx + hit.r * Math.cos(a), y = hit.cy + hit.r * Math.sin(a);
-        if (e.type === 'circle' || isAngleBetweenCCW(Math.atan2(y - e.cy, x - e.cx), e.startAngle, e.endAngle)) add(x, y);
-      });
+    }
+    cuts.sort((a, b) => a - b);
+    const uniq = cuts.filter((a, i) => !i || a - cuts[i - 1] > 1e-4);
+    if (!isArc && uniq.length >= 2 && (TAU - uniq[uniq.length - 1] + uniq[0]) < 1e-4) uniq.pop();
+    return { isArc, start, span, cuts: uniq };
+  }
+
+  function buildLineIntervals(ts) {
+    const out = [];
+    let prev = 0;
+    for (let i = 0; i < ts.length; i++) {
+      if (ts[i] - prev > 1e-4) out.push([prev, ts[i]]);
+      prev = ts[i];
+    }
+    if (1 - prev > 1e-4) out.push([prev, 1]);
+    return out.length ? out : [[0, 1]];
+  }
+
+  function buildCurveIntervals(info) {
+    const TAU = Math.PI * 2;
+    if (info.isArc) {
+      const out = [];
+      let prev = 0;
+      for (let i = 0; i < info.cuts.length; i++) {
+        if (info.cuts[i] - prev > 1e-4) out.push([info.start + prev, info.start + info.cuts[i]]);
+        prev = info.cuts[i];
+      }
+      if (info.span - prev > 1e-4) out.push([info.start + prev, info.start + info.span]);
+      return out.length ? out : [[info.start, info.start + info.span]];
+    }
+    if (info.cuts.length < 2) return [[0, TAU]];
+    const out = [];
+    for (let i = 0; i < info.cuts.length; i++) {
+      const a0 = info.cuts[i];
+      const a1 = i + 1 < info.cuts.length ? info.cuts[i + 1] : info.cuts[0] + TAU;
+      if (a1 - a0 > 1e-4) out.push([a0, a1]);
+    }
+    return out;
+  }
+
+  function mergeKeptLineIntervals(baseLine, intervals, keepMask, assignIds = true) {
+    const dx = baseLine.x2 - baseLine.x1, dy = baseLine.y2 - baseLine.y1;
+    const merged = [];
+    for (let i = 0; i < intervals.length; i++) {
+      if (!keepMask[i]) continue;
+      const [ta, tb] = intervals[i];
+      if (merged.length && Math.abs(merged[merged.length - 1][1] - ta) < 1e-4) {
+        merged[merged.length - 1][1] = tb;
+      } else {
+        merged.push([ta, tb]);
+      }
+    }
+    return merged.map(([ta, tb]) => ({
+      id: assignIds ? nextId++ : 0, type: 'line', layer: baseLine.layer, color: baseLine.color,
+      ...(baseLine.linetype ? { linetype: baseLine.linetype } : {}),
+      x1: baseLine.x1 + ta * dx, y1: baseLine.y1 + ta * dy,
+      x2: baseLine.x1 + tb * dx, y2: baseLine.y1 + tb * dy
+    }));
+  }
+
+  function mergeKeptCurveIntervals(hit, info, intervals, keepMask, assignIds = true) {
+    const TAU = Math.PI * 2;
+    const merged = [];
+    for (let i = 0; i < intervals.length; i++) {
+      if (!keepMask[i]) continue;
+      const [a0, a1] = intervals[i];
+      if (merged.length && Math.abs(merged[merged.length - 1][1] - a0) < 1e-4) {
+        merged[merged.length - 1][1] = a1;
+      } else {
+        merged.push([a0, a1]);
+      }
+    }
+    if (!info.isArc && merged.length > 1) {
+      const first = merged[0], last = merged[merged.length - 1];
+      if (Math.abs((last[1] - TAU) - first[0]) < 1e-4) {
+        merged[0] = [last[0], first[1] + TAU];
+        merged.pop();
+      }
+    }
+    return merged.map(([a0, a1]) => {
+      const sp = a1 - a0;
+      if (!info.isArc && sp >= TAU - 1e-4) {
+        return {
+          id: assignIds ? nextId++ : 0, type: 'circle', layer: hit.layer, color: hit.color,
+          ...(hit.linetype ? { linetype: hit.linetype } : {}),
+          cx: hit.cx, cy: hit.cy, r: hit.r
+        };
+      }
+      return {
+        id: assignIds ? nextId++ : 0, type: 'arc', layer: hit.layer, color: hit.color,
+        ...(hit.linetype ? { linetype: hit.linetype } : {}),
+        cx: hit.cx, cy: hit.cy, r: hit.r,
+        startAngle: normAngle(a0), endAngle: normAngle(a1)
+      };
     });
-    const t = cuts.sort((a, b) => a - b).filter((a, i) => !i || a - cuts[i - 1] > 1e-4);
-    if (t.length < (isArc ? 1 : 2)) { showToast('No trim boundary found'); return; }
-    const click = rel(pt.x, pt.y);
-    let lo = [...t].reverse().find(a => a < click), hi = t.find(a => a > click);
+  }
+
+  function arcIntervalHitsBox(cx, cy, r, a0, a1, minX, minY, maxX, maxY) {
+    const span = a1 - a0;
+    const eps = Math.min(1e-3, span * 0.02);
+    const s0 = a0 + eps, s1 = a1 - eps;
+    const sp = s1 - s0;
+    if (sp <= 1e-6) return false;
+    const steps = Math.max(8, Math.ceil(sp / (Math.PI / 24)));
+    let px = cx + r * Math.cos(s0), py = cy + r * Math.sin(s0);
+    for (let i = 1; i <= steps; i++) {
+      const a = s0 + (sp * i) / steps;
+      const nx = cx + r * Math.cos(a), ny = cy + r * Math.sin(a);
+      if (segInBox({ x1: px, y1: py, x2: nx, y2: ny }, minX, minY, maxX, maxY)) return true;
+      px = nx; py = ny;
+    }
+    return false;
+  }
+
+  function arcIntervalHitsFence(cx, cy, r, a0, a1, fx1, fy1, fx2, fy2) {
+    const span = a1 - a0;
+    const eps = Math.min(1e-3, span * 0.02);
+    if (span - 2 * eps <= 1e-6) return false;
+    const isFull = span >= Math.PI * 2 - 1e-3;
+    const arcObj = isFull ? null : { startAngle: normAngle(a0 + eps), endAngle: normAngle(a1 - eps) };
+    return lineCircleIntersect(fx1, fy1, fx2, fy2, cx, cy, r, true, arcObj).length > 0;
+  }
+
+  function lineIntervalHitsTest(seg, ta, tb, testFn) {
+    const dx = seg.x2 - seg.x1, dy = seg.y2 - seg.y1;
+    const eps = Math.min(1e-4, (tb - ta) * 0.02);
+    const sa = ta + eps, sb = tb - eps;
+    if (sb <= sa) return false;
+    return testFn({
+      x1: seg.x1 + sa * dx, y1: seg.y1 + sa * dy,
+      x2: seg.x1 + sb * dx, y2: seg.y1 + sb * dy
+    });
+  }
+
+  function getTrimHoverPreview(pt) {
+    const pick = pickEditable(pt, ['line', 'circle', 'arc']);
+    if (!pick) return null;
+    const hit0 = pick.ent;
+    if (hit0.type === 'line') {
+      const dx = hit0.x2 - hit0.x1, dy = hit0.y2 - hit0.y1, l2 = dx * dx + dy * dy;
+      if (l2 < 1e-9) return null;
+      const tClick = Math.max(0, Math.min(1, ((pt.x - hit0.x1) * dx + (pt.y - hit0.y1) * dy) / l2));
+      const ts = getLineCutParams(hit0, hit0.id, pick.parent ? pick.parent.id : null, pick.segIdx, entities, true);
+      const intervals = buildLineIntervals(ts);
+      const idx = intervals.findIndex(([ta, tb]) => tClick >= ta - 1e-6 && tClick <= tb + 1e-6);
+      if (idx < 0) return null;
+      const [ta, tb] = intervals[idx];
+      return {
+        id: -2, type: 'line', layer: hit0.layer, color: '#f87171',
+        x1: hit0.x1 + ta * dx, y1: hit0.y1 + ta * dy,
+        x2: hit0.x1 + tb * dx, y2: hit0.y1 + tb * dy
+      };
+    }
+    const info = getCurveCutAngles(hit0, entities);
+    const intervals = buildCurveIntervals(info);
+    const TAU = Math.PI * 2;
+    const clickAng = info.isArc
+      ? info.start + normAngle(Math.atan2(pt.y - hit0.cy, pt.x - hit0.cx) - info.start)
+      : normAngle(Math.atan2(pt.y - hit0.cy, pt.x - hit0.cx));
+    const idx = intervals.findIndex(([a0, a1]) => {
+      if (clickAng >= a0 - 1e-5 && clickAng <= a1 + 1e-5) return true;
+      return !info.isArc && (clickAng + TAU >= a0 - 1e-5 && clickAng + TAU <= a1 + 1e-5);
+    });
+    if (idx < 0) return null;
+    const [a0, a1] = intervals[idx];
+    if (!info.isArc && a1 - a0 >= TAU - 1e-4) {
+      return { id: -2, type: 'circle', layer: hit0.layer, color: '#f87171', cx: hit0.cx, cy: hit0.cy, r: hit0.r };
+    }
+    return {
+      id: -2, type: 'arc', layer: hit0.layer, color: '#f87171',
+      cx: hit0.cx, cy: hit0.cy, r: hit0.r, startAngle: normAngle(a0), endAngle: normAngle(a1)
+    };
+  }
+
+  function trimAtPoint(pt) {
+    const pick = pickEditable(pt, ['line', 'circle', 'arc']);
+    if (!pick) return false;
+    const hit0 = pick.ent;
+    if (hit0.type === 'line') {
+      const dx = hit0.x2 - hit0.x1, dy = hit0.y2 - hit0.y1, l2 = dx * dx + dy * dy;
+      if (l2 < 1e-9) return false;
+      const tClick = Math.max(0, Math.min(1, ((pt.x - hit0.x1) * dx + (pt.y - hit0.y1) * dy) / l2));
+      const ts = getLineCutParams(hit0, hit0.id, pick.parent ? pick.parent.id : null, pick.segIdx, entities, true);
+      const intervals = buildLineIntervals(ts);
+      const hitIdx = intervals.findIndex(([ta, tb]) => tClick >= ta - 1e-6 && tClick <= tb + 1e-6);
+      if (hitIdx < 0) return false;
+      const keepMask = intervals.map((_, i) => i !== hitIdx);
+      saveState();
+      const [hit] = materializeEditables([pick]);
+      const pieces = mergeKeptLineIntervals(hit, intervals, keepMask);
+      const idx = entities.indexOf(hit);
+      if (idx >= 0) {
+        entities.splice(idx, 1, ...pieces);
+        selectedIds.delete(hit.id);
+      }
+      renderProperties();
+      logCmd(pieces.length ? 'TRIM completed.' : 'TRIM removed segment.', 'ok');
+      return true;
+    }
+    const info = getCurveCutAngles(hit0, entities);
+    const intervals = buildCurveIntervals(info);
+    const TAU = Math.PI * 2;
+    const clickAng = info.isArc
+      ? info.start + normAngle(Math.atan2(pt.y - hit0.cy, pt.x - hit0.cx) - info.start)
+      : normAngle(Math.atan2(pt.y - hit0.cy, pt.x - hit0.cx));
+    const hitIdx = intervals.findIndex(([a0, a1]) => {
+      if (clickAng >= a0 - 1e-5 && clickAng <= a1 + 1e-5) return true;
+      return !info.isArc && (clickAng + TAU >= a0 - 1e-5 && clickAng + TAU <= a1 + 1e-5);
+    });
+    if (hitIdx < 0) return false;
+    const keepMask = intervals.map((_, i) => i !== hitIdx);
     saveState();
-    if (!isArc) {
-      if (lo === undefined) lo = t[t.length - 1];
-      if (hi === undefined) hi = t[0];
-      Object.assign(hit, { type: 'arc', startAngle: normAngle(hi), endAngle: normAngle(lo) });
-    } else if (lo !== undefined && hi !== undefined) {
-      entities.push({ ...hit, id: nextId++, startAngle: start + hi, endAngle: start + span });
-      hit.endAngle = start + lo;
-    } else if (lo !== undefined) hit.endAngle = start + lo;
-    else { hit.startAngle = start + hi; hit.endAngle = start + span; }
-    logCmd('TRIM completed.', 'ok');
+    const pieces = mergeKeptCurveIntervals(hit0, info, intervals, keepMask);
+    const idx = entities.indexOf(hit0);
+    if (idx >= 0) {
+      entities.splice(idx, 1, ...pieces);
+      selectedIds.delete(hit0.id);
+    }
+    renderProperties();
+    logCmd(pieces.length ? 'TRIM completed.' : 'TRIM removed curve.', 'ok');
+    return true;
+  }
+
+  function trimBySelector(regionBBox, segTestFn, arcTestFn, deferSave = false) {
+    const cutSources = entities.filter(e => getLayer(e.layer).visible);
+    const replacements = new Map();
+    let trimmedCount = 0;
+
+    for (let i = 0; i < entities.length; i++) {
+      const e = entities[i];
+      if (!getLayer(e.layer).visible || getLayer(e.layer).locked) continue;
+      if (e.type !== 'line' && e.type !== 'circle' && e.type !== 'arc' && !COMPOUND.includes(e.type)) continue;
+      const bb = getEntityBBox(e);
+      if (bb.maxX < regionBBox.minX - 1e-5 || bb.minX > regionBBox.maxX + 1e-5 || bb.maxY < regionBBox.minY - 1e-5 || bb.minY > regionBBox.maxY + 1e-5) continue;
+
+      if (e.type === 'line') {
+        if (!segTestFn(e)) continue;
+        const ts = getLineCutParams(e, e.id, null, -1, cutSources, true);
+        const intervals = buildLineIntervals(ts);
+        let anyHit = false;
+        const keepMask = intervals.map(([ta, tb]) => {
+          const hit = lineIntervalHitsTest(e, ta, tb, segTestFn);
+          if (hit) anyHit = true;
+          return !hit;
+        });
+        if (!anyHit) continue;
+        replacements.set(e.id, mergeKeptLineIntervals(e, intervals, keepMask, false));
+        trimmedCount++;
+      } else if (COMPOUND.includes(e.type)) {
+        const segs = getEntitySegments(e);
+        if (!segs.some(s => segTestFn(s))) continue;
+        let compoundHit = false;
+        const outPieces = [];
+        for (let sIdx = 0; sIdx < segs.length; sIdx++) {
+          const s = segs[sIdx];
+          const baseLine = { layer: e.layer, color: e.color, ...(e.linetype ? { linetype: e.linetype } : {}), ...s };
+          if (!segTestFn(s)) {
+            outPieces.push({ id: 0, type: 'line', ...baseLine });
+            continue;
+          }
+          const ts = getLineCutParams(s, e.id, e.id, sIdx, cutSources, true);
+          const intervals = buildLineIntervals(ts);
+          let segHit = false;
+          const keepMask = intervals.map(([ta, tb]) => {
+            const hit = lineIntervalHitsTest(s, ta, tb, segTestFn);
+            if (hit) segHit = true;
+            return !hit;
+          });
+          if (segHit) {
+            compoundHit = true;
+            outPieces.push(...mergeKeptLineIntervals(baseLine, intervals, keepMask, false));
+            trimmedCount++;
+          } else {
+            outPieces.push({ id: 0, type: 'line', ...baseLine });
+          }
+        }
+        if (compoundHit) replacements.set(e.id, outPieces);
+      } else if (e.type === 'circle' || e.type === 'arc') {
+        const info = getCurveCutAngles(e, cutSources);
+        const intervals = buildCurveIntervals(info);
+        let anyHit = false;
+        const keepMask = intervals.map(([a0, a1]) => {
+          const hit = arcTestFn(e.cx, e.cy, e.r, a0, a1);
+          if (hit) anyHit = true;
+          return !hit;
+        });
+        if (!anyHit) continue;
+        replacements.set(e.id, mergeKeptCurveIntervals(e, info, intervals, keepMask, false));
+        trimmedCount++;
+      }
+    }
+
+    if (!replacements.size) return 0;
+    if (!deferSave) saveState();
+    const nextEntities = [];
+    for (let i = 0; i < entities.length; i++) {
+      const e = entities[i];
+      if (replacements.has(e.id)) {
+        const pieces = replacements.get(e.id);
+        for (let pi = 0; pi < pieces.length; pi++) {
+          pieces[pi].id = nextId++;
+          nextEntities.push(pieces[pi]);
+        }
+        selectedIds.delete(e.id);
+      } else {
+        nextEntities.push(e);
+      }
+    }
+    entities = nextEntities;
+    renderProperties();
+    return trimmedCount;
+  }
+
+  function trimInBox(minX, minY, maxX, maxY) {
+    const n = trimBySelector(
+      { minX, minY, maxX, maxY },
+      s => segInBox(s, minX, minY, maxX, maxY),
+      (cx, cy, r, a0, a1) => arcIntervalHitsBox(cx, cy, r, a0, a1, minX, minY, maxX, maxY),
+      false
+    );
+    if (n > 0) {
+      logCmd(`TRIM: trimmed ${n} segment(s) in selection.`, 'ok');
+      showToast(`Trimmed ${n} segment(s)`);
+    }
+    return n;
+  }
+
+  function trimAlongFenceSegment(p1, p2, fenceState) {
+    const minX = Math.min(p1.x, p2.x), maxX = Math.max(p1.x, p2.x);
+    const minY = Math.min(p1.y, p2.y), maxY = Math.max(p1.y, p2.y);
+    const n = trimBySelector(
+      { minX, minY, maxX, maxY },
+      s => segsCross({ x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 }, p1, p2),
+      (cx, cy, r, a0, a1) => arcIntervalHitsFence(cx, cy, r, a0, a1, p1.x, p1.y, p2.x, p2.y),
+      fenceState.saved
+    );
+    if (n > 0) {
+      fenceState.saved = true;
+      fenceState.trimmed += n;
+    }
+    return n;
   }
 
   // ---- Clipboard & Cross-Tab Copy/Move Engine ----
@@ -4311,7 +4750,7 @@
     const b = selectionExtents(sel), used = new Set(sel.map(e => e.layer));
     const base = basePt ? { x: basePt.x, y: basePt.y } : { x: b.minX, y: b.minY };
     clip = {
-      ents: JSON.parse(JSON.stringify(sel)),
+      ents: sel.map(e => cloneEntity(e, false)),
       layers: JSON.parse(JSON.stringify(layers.filter(l => used.has(l.name)))),
       base,
       bounds: b,
@@ -4340,7 +4779,18 @@
 
   function clipShapes(dx, dy) {
     return clip.ents.map(e => {
-      const g = JSON.parse(JSON.stringify(e));
+      const g = cloneEntity(e, false);
+      transformEntity(g, (x, y) => ({ x: x + dx, y: y + dy }), 0, 1, false);
+      return g;
+    });
+  }
+  function clipPreviewShapes(dx, dy) {
+    return clip.ents.map(e => {
+      const g = cloneEntity(e, false);
+      if (g.type === 'solid3d') {
+        g._preview = { type: 'translate', dx, dy };
+        return g;
+      }
       transformEntity(g, (x, y) => ({ x: x + dx, y: y + dy }), 0, 1, false);
       return g;
     });
@@ -4542,7 +4992,20 @@
     }
     return inside;
   };
+  const pointInPolyArr = (x, y, poly) => {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const a = poly[i], b = poly[j];
+      if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+    }
+    return inside;
+  };
   const segsCross = (a, b, c, d) => {
+    const eps = 1e-6;
+    if (Math.max(a.x, b.x) < Math.min(c.x, d.x) - eps || Math.max(c.x, d.x) < Math.min(a.x, b.x) - eps ||
+        Math.max(a.y, b.y) < Math.min(c.y, d.y) - eps || Math.max(c.y, d.y) < Math.min(a.y, b.y) - eps) {
+      return false;
+    }
     const o = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
     return o(a, b, c) * o(a, b, d) <= 0 && o(c, d, a) * o(c, d, b) <= 0;
   };
@@ -4676,7 +5139,8 @@
       transformEntity(fresh, (x, y) => ({ x: x + dx, y: y + dy }));
       e.regions = fresh.regions; e.shape = fresh.shape; e.holes = fresh.holes; e.bounds = fresh.bounds;
     } else if (e.type === 'solid3d' && n === 'scen') {
-      e.polys = o.polys.map(q => ({ c: q.c, p: q.p.map(a => [a[0] + dx, a[1] + dy]) }));
+      e._origBounds = o.bounds;
+      e._dragDx = dx; e._dragDy = dy;
       e.bounds = { minX: o.bounds.minX + dx, maxX: o.bounds.maxX + dx, minY: o.bounds.minY + dy, maxY: o.bounds.maxY + dy };
     } else if (n[0] === 'v') {
       const i = +n.slice(1); e.points[i] = { x: pt.x, y: pt.y };
@@ -4932,8 +5396,9 @@
         const rawL = num ? q : dist2D(S.x, S.y, q.x, q.y);
         if (!Number.isFinite(rawL) || Math.abs(rawL) < 1e-6) return null;
         if (num && Math.abs(rawL) > 2 * r + 1e-6) return null;
-        const L = Math.max(-2 * r, Math.min(2 * r, rawL));
-        span = 2 * Math.asin(Math.max(-1, Math.min(1, L / (2 * r))));
+        const L = Math.min(2 * r, Math.abs(rawL));
+        const minorSpan = 2 * Math.asin(Math.max(-1, Math.min(1, L / (2 * r))));
+        span = (num && rawL < 0) ? (TAU - minorSpan) : minorSpan;
       }
       return make(C, r, a0, Math.max(-TAU + 1e-6, Math.min(TAU - 1e-6, span)));
     };
@@ -5250,7 +5715,7 @@
         const skipped = selectedIds.size - targets.length;
         saveState();
         targets.forEach(e => {
-          const obj = c === 'COPY' ? { ...JSON.parse(JSON.stringify(e)), id: nextId++ } : e;
+          const obj = c === 'COPY' ? { ...cloneEntity(e, false), id: nextId++ } : e;
           if (c === 'STRETCH') stretchEntity(obj, dx, dy, cmd.data.stretchBoxes, cmd.data.wholeMoveIds);
           else transformEntity(obj, (x, y) => ({ x: x + dx, y: y + dy }));
           if (c === 'COPY') entities.push(obj);
@@ -5286,7 +5751,7 @@
           saveState();
           const srcIds = new Set(selectedIds);
           entities.filter(e => srcIds.has(e.id)).forEach(e => {
-            const cl = { ...JSON.parse(JSON.stringify(e)), id: nextId++ };
+            const cl = { ...cloneEntity(e, false), id: nextId++ };
             transformEntity(cl, (x, y) => {
               const t = ((x - p1.x) * dx + (y - p1.y) * dy) / l2;
               const px = p1.x + t * dx, py = p1.y + t * dy;
@@ -5347,78 +5812,33 @@
           { label: `Dist (${dStr})`, fn: () => { cmd.data.awaiting = 'OFFSET_D'; setPrompt('OFFSET', `Specify offset distance <${fmtL(toolDefaults.offsetDist)} ${unitLabel()}>:`); cmdInput.focus(); } }
         ]);
       }
-    } else if (c === 'TRIM' || c === 'EXTEND') {
-      const pick = pickEditable(pt, c === 'TRIM' ? ['line', 'circle', 'arc'] : ['line']);
+    } else if (c === 'TRIM') {
+      trimAtPoint(pt);
+    } else if (c === 'EXTEND') {
+      const pick = pickEditable(pt, ['line']);
       if (!pick) return;
       const hit0 = pick.ent;
-      if (hit0.type !== 'line') { trimCurve(hit0, pt); return; }
       const dx = hit0.x2 - hit0.x1, dy = hit0.y2 - hit0.y1, l2 = dx * dx + dy * dy;
       if (l2 < 1e-9) return;
       const tClick = ((pt.x - hit0.x1) * dx + (pt.y - hit0.y1) * dy) / l2;
-      const ts = [];
-      const pushT = t => { if (c === 'TRIM' ? (t > 1e-4 && t < 1 - 1e-4) : true) ts.push(t); };
-      entities.forEach(e => {
-        if (!getLayer(e.layer).visible) return;
-        if (!pick.parent && e.id === hit0.id) return;
-        getEntitySegments(e).forEach((s, sIdx) => {
-          if (pick.parent && e.id === pick.parent.id && sIdx === pick.segIdx) return;
-          const ix = lineLineIntersect(hit0.x1, hit0.y1, hit0.x2, hit0.y2, s.x1, s.y1, s.x2, s.y2, false);
-          if (ix && ix.u >= -1e-5 && ix.u <= 1 + 1e-5) pushT(ix.t);
-        });
-        if (e.type === 'xline') {
-          const ix = lineLineIntersect(hit0.x1, hit0.y1, hit0.x2, hit0.y2, e.x, e.y, e.x + Math.cos(e.angle || 0), e.y + Math.sin(e.angle || 0), false);
-          if (ix) pushT(ix.t);
-        } else if (e.type === 'circle' || e.type === 'arc') {
-          lineCircleIntersect(hit0.x1, hit0.y1, hit0.x2, hit0.y2, e.cx, e.cy, e.r, c === 'TRIM', e.type === 'arc' ? e : null)
-            .forEach(ix => pushT(ix.t));
-        } else if (e.type === 'ellipse') {
-          lineEllipseIntersect(hit0.x1, hit0.y1, hit0.x2, hit0.y2, e, c === 'TRIM')
-            .forEach(ix => pushT(ix.t));
-        } else if (e.type === 'spline') {
-          splineBoundarySegs(e).forEach(s => {
-            const ix = lineLineIntersect(hit0.x1, hit0.y1, hit0.x2, hit0.y2, s.x1, s.y1, s.x2, s.y2, false);
-            if (ix && ix.u >= -1e-5 && ix.u <= 1 + 1e-5) pushT(ix.t);
-          });
-        }
-      });
-      if (!ts.length) { showToast(`No ${c.toLowerCase()} boundary found`); return; }
-      ts.sort((a, b) => a - b);
-
-      if (c === 'TRIM') {
-        let tLeft = 0, tRight = 1;
-        for (const t of ts) { if (t < tClick) tLeft = t; else if (t > tClick) { tRight = t; break; } }
+      const ts = getLineCutParams(hit0, hit0.id, pick.parent ? pick.parent.id : null, pick.segIdx, entities, false);
+      if (!ts.length) { showToast('No extend boundary found'); return; }
+      if (tClick < 0.5) {
+        const cand = ts.filter(t => t < -1e-4);
+        if (!cand.length) { showToast('No boundary ahead of start point'); return; }
+        const tBest = cand[cand.length - 1];
         saveState();
         const [hit] = materializeEditables([pick]);
-        if (tLeft > 1e-4 && tRight < 1 - 1e-4) {
-          const pL = { x: hit.x1 + tLeft * dx, y: hit.y1 + tLeft * dy };
-          const pR = { x: hit.x1 + tRight * dx, y: hit.y1 + tRight * dy };
-          const origX2 = hit.x2, origY2 = hit.y2;
-          hit.x2 = pL.x; hit.y2 = pL.y;
-          entities.push({ ...hit, id: nextId++, x1: pR.x, y1: pR.y, x2: origX2, y2: origY2 });
-        } else if (tLeft > 1e-4) {
-          hit.x2 = hit.x1 + tLeft * dx; hit.y2 = hit.y1 + tLeft * dy;
-        } else if (tRight < 1 - 1e-4) {
-          hit.x1 = hit.x1 + tRight * dx; hit.y1 = hit.y1 + tRight * dy;
-        }
-        logCmd('TRIM completed.', 'ok');
+        hit.x1 = hit.x1 + tBest * dx; hit.y1 = hit.y1 + tBest * dy;
+        logCmd('EXTEND completed.', 'ok');
       } else {
-        if (tClick < 0.5) {
-          const cand = ts.filter(t => t < -1e-4);
-          if (!cand.length) { showToast('No boundary ahead of start point'); return; }
-          const tBest = cand[cand.length - 1];
-          saveState();
-          const [hit] = materializeEditables([pick]);
-          hit.x1 = hit.x1 + tBest * dx; hit.y1 = hit.y1 + tBest * dy;
-          logCmd('EXTEND completed.', 'ok');
-        } else {
-          const cand = ts.filter(t => t > 1 + 1e-4);
-          if (!cand.length) { showToast('No boundary ahead of end point'); return; }
-          const tBest = cand[0];
-          saveState();
-          const [hit] = materializeEditables([pick]);
-          hit.x2 = hit.x1 + tBest * dx; hit.y2 = hit.y1 + tBest * dy;
-          logCmd('EXTEND completed.', 'ok');
-        }
+        const cand = ts.filter(t => t > 1 + 1e-4);
+        if (!cand.length) { showToast('No boundary ahead of end point'); return; }
+        const tBest = cand[0];
+        saveState();
+        const [hit] = materializeEditables([pick]);
+        hit.x2 = hit.x1 + tBest * dx; hit.y2 = hit.y1 + tBest * dy;
+        logCmd('EXTEND completed.', 'ok');
       }
     } else if (c === 'FILLET' || c === 'CHAMFER') {
       const pick = pickEditable(pt, ['line']);
@@ -5676,7 +6096,7 @@
       }
       return;
     }
-    if (e.key === 'Escape' && gripDrag) { Object.assign(gripDrag.e, gripDrag.orig); gripDrag = null; snapSkip = -1; return; }
+    if (e.key === 'Escape' && gripDrag) { delete gripDrag.e._dragDx; delete gripDrag.e._dragDy; delete gripDrag.e._origBounds; Object.assign(gripDrag.e, gripDrag.orig); gripDrag = null; snapSkip = -1; return; }
     if (e.key === 'Escape') {
       e.preventDefault();
       if (panMode) {
@@ -5740,6 +6160,12 @@
         v = unitMode === 'in' ? typedToMm(solved) : solved;
         const up = v.toUpperCase();
         if (cmd.active === 'MIRROR' && cmd.data.awaiting === 'MIRROR_ERASE') { cmd.data.finishMirror(up.startsWith('Y')); return; }
+        if (cmd.active === 'TRIM' && (up === 'F' || up === 'FENCE' || up === 'B' || up === 'BOX')) {
+          cmd.data.trimMode = (up === 'F' || up === 'FENCE') ? 'fence' : 'box';
+          enterActionPrompt('TRIM');
+          logCmd(`TRIM drag mode: ${cmd.data.trimMode === 'fence' ? 'Fence Sweep' : 'Selection Box'}.`, 'info');
+          return;
+        }
         if (cmd.active === 'FILLET' && (up === 'R' || up === 'RADIUS')) { cmd.data.awaiting = 'FILLET_R'; setPrompt('FILLET', `Specify fillet radius <${fmtL(toolDefaults.filletR)} ${unitLabel()}>:`); return; }
         if (cmd.active === 'CHAMFER' && (up === 'D' || up === 'DIST' || up === 'DISTANCE')) { cmd.data.awaiting = 'CHAMFER_D1'; setPrompt('CHAMFER', `Specify first chamfer distance <${fmtL(toolDefaults.chamferD1)} ${unitLabel()}>:`); return; }
         if (cmd.active === 'CIRCLE' && cmd.pts.length === 1 && (up === 'D' || up === 'DIA' || up === 'DIAMETER')) { cmd.data.useDia = true; setPrompt('CIRCLE', 'Specify diameter of circle:'); return; }
@@ -5873,7 +6299,7 @@
     const isTypingInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
     const anyModalOpen = !!document.querySelector('.modal-backdrop.open');
 
-    if (e.key === 'Escape' && gripDrag) { Object.assign(gripDrag.e, gripDrag.orig); gripDrag = null; snapSkip = -1; return; }
+    if (e.key === 'Escape' && gripDrag) { delete gripDrag.e._dragDx; delete gripDrag.e._dragDy; delete gripDrag.e._origBounds; Object.assign(gripDrag.e, gripDrag.orig); gripDrag = null; snapSkip = -1; return; }
     if (e.key === 'Escape') {
       if (anyModalOpen) { document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open')); return; }
       if (panMode) {
@@ -5958,13 +6384,24 @@
     const w = screenToWorld(sx, sy);
     mouse.wx = w.x; mouse.wy = w.y;
     if (mouse.selBox) { mouse.selBox.x2 = sx; mouse.selBox.y2 = sy; }
+    if (mouse.trimFence && cmd.active === 'TRIM') {
+      const f = mouse.trimFence;
+      if (Math.hypot(sx - f.lastSX, sy - f.lastSY) >= 4) {
+        const prev = f.pts[f.pts.length - 1];
+        const cur = { x: w.x, y: w.y };
+        f.pts.push(cur);
+        f.lastSX = sx; f.lastSY = sy;
+        f.dragged = true;
+        trimAlongFenceSegment(prev, cur, f);
+      }
+    }
     document.getElementById('coord-readout').textContent = `${fmtL(w.x)}, ${fmtL(w.y)}, ${fmtL(0)}`;
   });
 
   canvas.addEventListener('mousedown', e => {
     if (e.button === 0 && !spaceDown && !panMode && (!cmd.active || cmd.phase === 'SELECT') && cmd.active !== 'PLOTSEL' && cmd.active !== 'NESTSEL') {
       const hit = gripAt(mouse.sx, mouse.sy);
-      if (hit) { gripDrag = { ...hit, orig: JSON.parse(JSON.stringify(hit.e)), started: false }; snapSkip = hit.e.id; return; }
+      if (hit) { gripDrag = { ...hit, orig: cloneEntity(hit.e, false), started: false }; snapSkip = hit.e.id; return; }
     }
     document.getElementById('pop-polar').classList.remove('open');
     document.getElementById('pop-osnap').classList.remove('open');
@@ -5988,7 +6425,13 @@
         }
         return;
       }
-      if (!cmd.active || cmd.phase === 'SELECT' || (cmd.active === 'MATCHPROP' && cmd.data.source)) mouse.selBox = { x1: mouse.sx, y1: mouse.sy, x2: mouse.sx, y2: mouse.sy };
+      if (cmd.active === 'TRIM') {
+        if (cmd.data.trimMode === 'fence') {
+          mouse.trimFence = { pts: [{ x: mouse.wx, y: mouse.wy }], lastSX: mouse.sx, lastSY: mouse.sy, startSX: mouse.sx, startSY: mouse.sy, dragged: false, saved: false, trimmed: 0 };
+        } else {
+          mouse.selBox = { x1: mouse.sx, y1: mouse.sy, x2: mouse.sx, y2: mouse.sy };
+        }
+      } else if (!cmd.active || cmd.phase === 'SELECT' || (cmd.active === 'MATCHPROP' && cmd.data.source)) mouse.selBox = { x1: mouse.sx, y1: mouse.sy, x2: mouse.sx, y2: mouse.sy };
       else handleCanvasClick(getDynamicPoint(computeActivePoint(mouse.wx, mouse.wy)));
     }
   });
@@ -6027,7 +6470,7 @@
     const t = touch.last = e.touches[0];
     if (!touch.moved && Math.hypot(t.clientX - touch.start.clientX, t.clientY - touch.start.clientY) > 10) {
       touch.moved = true; clearTimeout(touch.timer);
-      if (panMode || !cmd.active || cmd.phase === 'SELECT' || (cmd.active === 'MATCHPROP' && cmd.data.source)) { fire('mousemove', touch.start); fire('mousedown', touch.start); }
+      if (panMode || !cmd.active || cmd.phase === 'SELECT' || cmd.active === 'TRIM' || (cmd.active === 'MATCHPROP' && cmd.data.source)) { fire('mousemove', touch.start); fire('mousedown', touch.start); }
     }
     if (touch.moved) fire('mousemove', t);
   }, { passive: false });
@@ -6036,7 +6479,7 @@
     e.preventDefault();
     if (pinch) { if (!e.touches.length) pinch = null; return; }
     if (!touch) return;
-    const drawing = !panMode && cmd.active && cmd.phase !== 'SELECT' && !(cmd.active === 'MATCHPROP' && cmd.data.source), t = touch.last;
+    const drawing = !panMode && cmd.active && cmd.phase !== 'SELECT' && cmd.active !== 'TRIM' && !(cmd.active === 'MATCHPROP' && cmd.data.source), t = touch.last;
     if (drawing || !touch.moved) fire('mousedown', t);
     fire('mouseup', t);
     if (!touch.moved && !drawing) {
@@ -6047,7 +6490,7 @@
     mouse.over = false;
     endTouch();
   }, { passive: false });
-  canvas.addEventListener('touchcancel', () => { endTouch(); pinch = null; mouse.selBox = null; });
+  canvas.addEventListener('touchcancel', () => { endTouch(); pinch = null; mouse.selBox = null; mouse.trimFence = null; });
 
   canvas.addEventListener('dblclick', e => editAtClient(e.clientX, e.clientY));
   canvas.addEventListener('contextmenu', e => {
@@ -6080,12 +6523,33 @@
   });
 
   window.addEventListener('mouseup', () => {
-    if (gripDrag) { gripDrag = null; snapSkip = -1; renderProperties(); return; }
+    if (gripDrag) {
+      const ge = gripDrag.e;
+      if (ge.type === 'solid3d') {
+        const dx = ge._dragDx || 0, dy = ge._dragDy || 0;
+        delete ge._dragDx; delete ge._dragDy; delete ge._origBounds;
+        if (dx || dy) transformEntity(ge, (x, y) => ({ x: x + dx, y: y + dy }));
+      }
+      gripDrag = null; snapSkip = -1; renderProperties(); return;
+    }
     if (mouse.pan) { mouse.pan = false; mouse.panStart = null; if (panMode) container.style.cursor = 'grab'; }
+    if (mouse.trimFence) {
+      const f = mouse.trimFence; mouse.trimFence = null;
+      if (!f.dragged || Math.hypot(mouse.sx - f.startSX, mouse.sy - f.startSY) < 5) {
+        if (cmd.active === 'TRIM') trimAtPoint({ x: mouse.wx, y: mouse.wy });
+      } else if (f.trimmed > 0) {
+        logCmd(`TRIM (Fence): trimmed ${f.trimmed} segment(s).`, 'ok');
+        showToast(`Trimmed ${f.trimmed} segment(s)`);
+      }
+      return;
+    }
     if (mouse.selBox) {
       const b = mouse.selBox; mouse.selBox = null;
       if (Math.hypot(b.x2 - b.x1, b.y2 - b.y1) < 5) {
-        handleCanvasClick(!cmd.active || cmd.phase === 'SELECT' || cmd.active === 'MATCHPROP' ? { x: mouse.wx, y: mouse.wy } : computeActivePoint(mouse.wx, mouse.wy));
+        handleCanvasClick(!cmd.active || cmd.phase === 'SELECT' || cmd.active === 'MATCHPROP' || cmd.active === 'TRIM' ? { x: mouse.wx, y: mouse.wy } : computeActivePoint(mouse.wx, mouse.wy));
+      } else if (cmd.active === 'TRIM') {
+        const p1 = screenToWorld(b.x1, b.y1), p2 = screenToWorld(b.x2, b.y2);
+        trimInBox(Math.min(p1.x, p2.x), Math.min(p1.y, p2.y), Math.max(p1.x, p2.x), Math.max(p1.y, p2.y));
       } else {
         const p1 = screenToWorld(b.x1, b.y1), p2 = screenToWorld(b.x2, b.y2);
         const minX = Math.min(p1.x, p2.x), maxX = Math.max(p1.x, p2.x);
@@ -6141,6 +6605,25 @@
           }
         }
       }
+    }
+  });
+
+  window.addEventListener('blur', () => {
+    spaceDown = false;
+    if (gripDrag) {
+      const ge = gripDrag.e;
+      if (ge.type === 'solid3d') {
+        const dx = ge._dragDx || 0, dy = ge._dragDy || 0;
+        delete ge._dragDx; delete ge._dragDy; delete ge._origBounds;
+        if (dx || dy) transformEntity(ge, (x, y) => ({ x: x + dx, y: y + dy }));
+      }
+      gripDrag = null; snapSkip = -1; renderProperties();
+    }
+    if (mouse.pan) { mouse.pan = false; mouse.panStart = null; if (panMode) container.style.cursor = 'grab'; }
+    if (mouse.selBox) mouse.selBox = null;
+    if (mouse.trimFence) {
+      const f = mouse.trimFence; mouse.trimFence = null;
+      if (f.trimmed > 0) logCmd(`TRIM (Fence): trimmed ${f.trimmed} segment(s).`, 'ok');
     }
   });
 
@@ -6236,8 +6719,123 @@
     return { ent, seg };
   }
 
+  // Offscreen bitmap sprite cache for 3D models (keyed by immutable polys array; GC-safe WeakMap)
+  const solid3dCache = new WeakMap();
+  const SOLID3D_MAX_PX = 1024;
+  function getSolid3DSprite(e, zoom) {
+    const b0 = e._origBounds || e.bounds;
+    const w = Math.max(1e-4, b0.maxX - b0.minX), h = Math.max(1e-4, b0.maxY - b0.minY);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const neededScale = zoom * dpr;
+    const maxDim = Math.max(w, h);
+    const maxAllowedScale = SOLID3D_MAX_PX / maxDim;
+    const idealScale = Math.min(maxAllowedScale, Math.max(32 / maxDim, neededScale * 1.3));
+    const cached = solid3dCache.get(e.polys);
+    if (cached) {
+      const atMaxOk = cached.atMax && idealScale >= maxAllowedScale * 0.85;
+      if (atMaxOk || (cached.scale >= neededScale * 0.72 && cached.scale <= neededScale * 2.8)) {
+        return cached;
+      }
+    }
+    const pad = 2;
+    const s = idealScale;
+    const cvW = Math.max(4, Math.ceil(w * s) + pad * 2);
+    const cvH = Math.max(4, Math.ceil(h * s) + pad * 2);
+    const cv = document.createElement('canvas');
+    cv.width = cvW; cv.height = cvH;
+    const g = cv.getContext('2d');
+    g.lineJoin = 'round';
+    g.lineWidth = Math.max(0.75, 0.85 * dpr);
+    const polys = e.polys, minX = b0.minX, maxY = b0.maxY;
+    let lastCol = '';
+    for (let i = 0; i < polys.length; i++) {
+      const q = polys[i], p = q.p;
+      if (!p || p.length < 3) continue;
+      const c = q.c;
+      const colStr = `rgb(${c[0]},${c[1]},${c[2]})`;
+      if (colStr !== lastCol) { g.fillStyle = g.strokeStyle = colStr; lastCol = colStr; }
+      g.beginPath();
+      g.moveTo(pad + (p[0][0] - minX) * s, pad + (maxY - p[0][1]) * s);
+      for (let j = 1; j < p.length; j++) {
+        g.lineTo(pad + (p[j][0] - minX) * s, pad + (maxY - p[j][1]) * s);
+      }
+      g.closePath();
+      g.fill();
+      g.stroke();
+    }
+    const entry = { cv, scale: s, pad, atMax: s >= maxAllowedScale * 0.98 };
+    solid3dCache.set(e.polys, entry);
+    return entry;
+  }
+
+  function drawSolid3DCanvas(e, isSel, hl) {
+    const b = e.bounds;
+    if (!b) return;
+    const a = worldToScreen(b.minX, b.maxY), br = worldToScreen(b.maxX, b.minY);
+    const bw = br.x - a.x, bh = br.y - a.y;
+    if (hl && e._preview) {
+      const pr = e._preview;
+      const sp = getSolid3DSprite(e, camera.zoom * (pr.type === 'SCALE' ? pr.sf : 1));
+      const worldPerPx = 1 / sp.scale;
+      const dxOff = pr.type === 'translate' ? pr.dx * camera.zoom : 0;
+      const dyOff = pr.type === 'translate' ? -pr.dy * camera.zoom : 0;
+      const dstX = a.x + dxOff - sp.pad * worldPerPx * camera.zoom;
+      const dstY = a.y + dyOff - sp.pad * worldPerPx * camera.zoom;
+      const dstW = sp.cv.width * worldPerPx * camera.zoom;
+      const dstH = sp.cv.height * worldPerPx * camera.zoom;
+      ctx.save();
+      if (pr.type === 'ROTATE') {
+        const piv = worldToScreen(pr.bp.x, pr.bp.y);
+        ctx.translate(piv.x, piv.y); ctx.rotate(-pr.ang); ctx.translate(-piv.x, -piv.y);
+      } else if (pr.type === 'SCALE') {
+        const piv = worldToScreen(pr.bp.x, pr.bp.y);
+        ctx.translate(piv.x, piv.y); ctx.scale(pr.sf, pr.sf); ctx.translate(-piv.x, -piv.y);
+      } else if (pr.type === 'MIRROR') {
+        const p1 = worldToScreen(pr.bp.x, pr.bp.y), p2 = worldToScreen(pr.p2.x, pr.p2.y);
+        const ma = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+        ctx.translate(p1.x, p1.y); ctx.rotate(ma); ctx.scale(1, -1); ctx.rotate(-ma); ctx.translate(-p1.x, -p1.y);
+      }
+      ctx.globalAlpha = 0.65;
+      ctx.drawImage(sp.cv, dstX, dstY, dstW, dstH);
+      ctx.globalAlpha = 0.9;
+      ctx.strokeStyle = '#fbbf24'; ctx.setLineDash([5, 3]); ctx.lineWidth = 1.4;
+      ctx.strokeRect(a.x + dxOff, a.y + dyOff, bw, bh);
+      ctx.restore();
+      return;
+    }
+    if (hl) {
+      ctx.strokeStyle = hl.color; ctx.lineWidth = Math.min(hl.width, 3);
+      ctx.setLineDash([]);
+      ctx.strokeRect(a.x, a.y, bw, bh);
+      return;
+    }
+    const sp = getSolid3DSprite(e, camera.zoom);
+    const worldPerPx = 1 / sp.scale;
+    const dstX = a.x - sp.pad * worldPerPx * camera.zoom;
+    const dstY = a.y - sp.pad * worldPerPx * camera.zoom;
+    const dstW = sp.cv.width * worldPerPx * camera.zoom;
+    const dstH = sp.cv.height * worldPerPx * camera.zoom;
+    ctx.drawImage(sp.cv, dstX, dstY, dstW, dstH);
+    if (isSel) {
+      ctx.strokeStyle = '#38bdf8'; ctx.setLineDash([5, 3]); ctx.lineWidth = 1.2;
+      ctx.strokeRect(a.x, a.y, bw, bh);
+    }
+  }
+
   function drawHighlight(h, pinned) {
     if (!h || !entities.includes(h.ent) || !getLayer(h.ent.layer).visible) return;
+    if (h.ent.type === 'solid3d') {
+      const b = h.ent.bounds;
+      if (!b) return;
+      const a = worldToScreen(b.minX, b.maxY), br = worldToScreen(b.maxX, b.minY);
+      ctx.save();
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = pinned ? 4 : 3; ctx.globalAlpha = 0.45;
+      ctx.strokeRect(a.x, a.y, br.x - a.x, br.y - a.y);
+      ctx.strokeStyle = pinned ? '#ffffff' : '#bae6fd'; ctx.lineWidth = 1.5; ctx.globalAlpha = 1;
+      ctx.strokeRect(a.x, a.y, br.x - a.x, br.y - a.y);
+      ctx.restore();
+      return;
+    }
     const item = h.seg ? { type: 'line', layer: h.ent.layer, color: h.ent.color, ...h.seg } : h.ent;
     drawEntityCanvas(item, false, { color: '#38bdf8', width: pinned ? 10 : 8, alpha: pinned ? 0.55 : 0.35 });
     drawEntityCanvas(item, false, { color: pinned ? '#ffffff' : '#bae6fd', width: 2.4, alpha: 1 });
@@ -6357,17 +6955,7 @@
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       ctx.font = `${e.height > 0 ? Math.max(9, e.height * camera.zoom) : 11}px Consolas, monospace`; ctx.fillText(dimText(e, `${e.axis}=${fmtL(e.axis === 'X' ? e.x : e.y)}`), b.x + 4, b.y + 4);
     } else if (e.type === 'solid3d') {
-      e.polys.forEach(q => {
-        ctx.beginPath();
-        q.p.forEach((a, i) => { const sp = worldToScreen(a[0], a[1]); i ? ctx.lineTo(sp.x, sp.y) : ctx.moveTo(sp.x, sp.y); });
-        ctx.closePath();
-        if (!hl) { ctx.fillStyle = ctx.strokeStyle = `rgb(${q.c})`; ctx.fill(); ctx.lineWidth = 0.8; }
-        ctx.stroke();
-      });
-      if (isSel) {
-        const a = worldToScreen(e.bounds.minX, e.bounds.maxY), b = worldToScreen(e.bounds.maxX, e.bounds.minY);
-        ctx.strokeStyle = '#38bdf8'; ctx.setLineDash([5, 3]); ctx.lineWidth = 1.2; ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
-      }
+      drawSolid3DCanvas(e, isSel, hl);
     } else if (e.type === 'hatch') {
       const regs = hatchRegions(e);
       if (regs.length) {
@@ -6499,7 +7087,17 @@
       drawHighlight(f.parent ? { ent: f.parent, seg: f.ent } : { ent: f.ent || f }, true);
     }
     (cmd.data.pins || []).forEach(h => drawHighlight(h, true));
-    if (mouse.over && !mouse.pan && !mouse.selBox) drawHighlight(pickUnder({ x: mouse.wx, y: mouse.wy }), false);
+    if (mouse.over && !mouse.pan && !mouse.selBox && !mouse.trimFence) {
+      if (cmd.active === 'TRIM') {
+        const prevCut = getTrimHoverPreview({ x: mouse.wx, y: mouse.wy });
+        if (prevCut) {
+          drawEntityCanvas(prevCut, false, { color: '#ef4444', width: 7, alpha: 0.35 });
+          drawEntityCanvas(prevCut, false, { color: '#f87171', width: 2.6, alpha: 1 });
+        }
+      } else {
+        drawHighlight(pickUnder({ x: mouse.wx, y: mouse.wy }), false);
+      }
+    }
     const pastePreviewPt = (cmd.active === 'PASTECLIP' && !mouse.over) ? { x: camera.x, y: camera.y, snap: null } : ap;
     if (mouse.over || cmd.pts.length > 1 || (cmd.active === 'PASTECLIP' && clip)) {
       previewShapes(pastePreviewPt).forEach(g => drawEntityCanvas(g, false, { color: '#fbbf24', width: 1.8, alpha: 0.9 }));
@@ -6583,16 +7181,30 @@
       ctx.restore();
     }
 
-    // 5. Window / Crossing Selection Box
+    // 5. Window / Crossing Selection Box & TRIM Fence Trail
     if (mouse.selBox) {
-      const b = mouse.selBox, cross = b.x2 < b.x1;
+      const b = mouse.selBox, isTrimBox = cmd.active === 'TRIM', cross = isTrimBox || b.x2 < b.x1;
       ctx.save();
-      ctx.fillStyle = cross ? 'rgba(34,197,94,0.16)' : 'rgba(56,161,243,0.16)';
-      ctx.strokeStyle = cross ? '#22c55e' : '#38a1f3';
+      ctx.fillStyle = isTrimBox ? 'rgba(248,113,113,0.16)' : (cross ? 'rgba(34,197,94,0.16)' : 'rgba(56,161,243,0.16)');
+      ctx.strokeStyle = isTrimBox ? '#f87171' : (cross ? '#22c55e' : '#38a1f3');
       ctx.lineWidth = 1.2;
       if (cross) ctx.setLineDash([4, 3]);
       const x = Math.min(b.x1, b.x2), y = Math.min(b.y1, b.y2), w = Math.abs(b.x2 - b.x1), h = Math.abs(b.y2 - b.y1);
       ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h);
+      ctx.restore();
+    }
+    if (mouse.trimFence && mouse.trimFence.pts.length >= 2) {
+      ctx.save();
+      ctx.strokeStyle = '#f87171'; ctx.lineWidth = 1.8; ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      const fp = mouse.trimFence.pts;
+      const s0 = worldToScreen(fp[0].x, fp[0].y);
+      ctx.moveTo(s0.x, s0.y);
+      for (let i = 1; i < fp.length; i++) {
+        const sp = worldToScreen(fp[i].x, fp[i].y);
+        ctx.lineTo(sp.x, sp.y);
+      }
+      ctx.stroke();
       ctx.restore();
     }
 
@@ -6604,7 +7216,7 @@
     ctx.moveTo(mouse.sx - 28, mouse.sy); ctx.lineTo(mouse.sx + 28, mouse.sy);
     ctx.moveTo(mouse.sx, mouse.sy - 28); ctx.lineTo(mouse.sx, mouse.sy + 28);
     ctx.stroke();
-    if ((!cmd.active || cmd.phase === 'SELECT' || cmd.active === 'MATCHPROP') && !(cmd.active === 'PLOTSEL' && cmd.data.method === 'win')) ctx.strokeRect(mouse.sx - 4, mouse.sy - 4, 8, 8);
+    if ((!cmd.active || cmd.phase === 'SELECT' || cmd.active === 'MATCHPROP' || cmd.active === 'TRIM') && !(cmd.active === 'PLOTSEL' && cmd.data.method === 'win')) ctx.strokeRect(mouse.sx - 4, mouse.sy - 4, 8, 8);
     if (cmd.active === 'MATCHPROP' && cmd.data.source) {
       // AutoCAD-style paintbrush badge next to pickbox while applying matched properties
       const bx = mouse.sx + 9, by = mouse.sy + 7;
@@ -6662,7 +7274,7 @@
   }
 
   // On-demand repaint: schedules rAF only while active, then idles at 0% CPU
-  const triggerPoke = () => poke(300);
+  const triggerPoke = ev => poke(ev && (ev.type === 'mousemove' || ev.type === 'touchmove') ? 40 : 140);
   ['mousemove', 'mousedown', 'mouseup', 'mouseout', 'wheel', 'keydown', 'keyup', 'input', 'change', 'click', 'dblclick', 'touchstart', 'touchmove', 'touchend', 'contextmenu', 'resize', 'focus']
     .forEach(t => window.addEventListener(t, triggerPoke, true));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poke(300); });
@@ -6998,8 +7610,13 @@
       const nc = Math.max(1, Math.min(20, Math.round(calc(ev.target.value) || e.cols)));
       if (nc !== e.cols) {
         saveState();
-        e.cells = (e.cells || []).map(row => { const r = [...row]; while (r.length < nc) r.push(''); r.length = nc; return r; });
-        if (e.cellTpls) e.cellTpls = e.cellTpls.map(row => { const r = [...(row || [])]; while (r.length < nc) r.push(null); r.length = nc; return r; });
+        e.cells = Array.isArray(e.cells) ? e.cells : [];
+        while (e.cells.length < e.rows) e.cells.push(Array(e.cols).fill(''));
+        e.cells = e.cells.map(row => { const r = [...(row || [])]; while (r.length < nc) r.push(''); r.length = nc; return r; });
+        if (e.cellTpls) {
+          while (e.cellTpls.length < e.rows) e.cellTpls.push(Array(e.cols).fill(null));
+          e.cellTpls = e.cellTpls.map(row => { const r = [...(row || [])]; while (r.length < nc) r.push(null); r.length = nc; return r; });
+        }
         if (e._baseCells) e._baseCells = e._baseCells.map(row => row ? row.slice(0, nc) : row);
         e.cols = nc; renderProperties();
       }
@@ -7077,23 +7694,33 @@
     const ref = document.getElementById('tc-ref').value;
     const N = parseInt(document.getElementById('tc-N').value, 10) || 1;
     const rho = parseFloat(document.getElementById('tc-mat').value) || 7.85;
-    const as = document.getElementById('tc-as').value;
-    document.getElementById('tc-as-row').style.display = ref === 'MEAN' ? '' : 'none';
     if (Number.isFinite(tRaw) && tRaw < 0) { tcLastError = 'Plate thickness cannot be negative.'; return null; }
     const t = Math.max(0, (Number.isFinite(tRaw) ? tRaw : 0) * uf);
     if (coneMode !== 'full' && d_in < 0) { tcLastError = 'Small Diameter (d) cannot be negative.'; return null; }
-    const adj = ref === 'MEAN' ? (as === 'ID' ? t : -t) : 0;
-    if (D_in + adj <= 0 || (coneMode !== 'full' && d_in > 0 && d_in + adj <= 0)) {
-      tcLastError = 'Plate thickness is too large for the entered diameter(s) under Mean (from OD) reference.';
-      return null;
-    }
-    const Dm = D_in + adj, dm = coneMode === 'full' ? 0 : (d_in > 0 ? d_in + adj : 0);
-    if (Dm <= dm || H <= 0) {
+    if (D_in <= d_in || H <= 0) {
       tcLastError = coneMode === 'full' ? 'Enter a diameter and a height above 0.' : 'Large Diameter (D) must be greater than Small Diameter (d), and Height > 0.';
       return null;
     }
+    const S_ref = Math.hypot((D_in - d_in) / 2, H);
+    const cosAlpha = H / S_ref;
+    // Flat pattern is always developed on the Mean (neutral axis) diameter
+    const adj = ref === 'OD' ? -t * cosAlpha : ref === 'ID' ? t * cosAlpha : 0;
+    if (D_in + adj <= 0 || (coneMode !== 'full' && d_in > 0 && d_in + adj <= 0)) {
+      tcLastError = 'Plate thickness is too large for the entered diameter(s).';
+      return null;
+    }
+    const Dm = D_in + adj, dm = coneMode === 'full' ? 0 : (d_in > 0 ? d_in + adj : 0);
+    if (Dm <= dm) {
+      tcLastError = 'Large Diameter (D) must be greater than Small Diameter (d).';
+      return null;
+    }
+    const tCos = t * cosAlpha;
+    const D_od = Dm + tCos;
+    const D_id = Math.max(0, Dm - tCos);
+    const d_od = d_in > 0 ? dm + tCos : 0;
+    const d_id = d_in > 0 ? Math.max(0, dm - tCos) : 0;
     const Rm = Dm / 2, rm = dm / 2;
-    const S = Math.hypot(Rm - rm, H);
+    const S = dm === 0 ? (S_ref * (Rm / (D_in / 2))) : Math.hypot(Rm - rm, H);
     const Rout = (Rm * S) / (Rm - rm);
     const Rin = Rout - S;
     const thetaFullDeg = (360 * Rm) / Rout;
@@ -7104,41 +7731,30 @@
     const arcOut = Rout * thetaSegRad;
     const arcIn = Rin * thetaSegRad;
     const areaMM2 = 0.5 * (Rout * Rout - Rin * Rin) * thetaSegRad * N;
-    let weightAreaMM2 = areaMM2;
-    if (ref !== 'MEAN' && t > 0) {
-      const drW = (ref === 'ID' ? 1 : -1) * (t * 0.5) * (H / S);
-      const Rw = Math.max(0, Rm + drW);
-      if (dm > 0) {
-        const rw = Math.max(0, rm + drW);
-        weightAreaMM2 = Math.PI * (Rw + rw) * S;
-      } else {
-        const Sw = Rm > 1e-6 ? S * (Rw / Rm) : 0;
-        weightAreaMM2 = Math.PI * Rw * Sw;
-      }
-    }
-    const weightKg = (weightAreaMM2 * t * rho) / 1e6;
+    const weightKg = (areaMM2 * t * rho) / 1e6;
     const halfA = Math.min(Math.PI, thetaSegRad / 2);
     const cosHalf = Math.cos(halfA);
     const plateW = thetaSegDeg >= 180 ? 2 * Rout : chordOut;
     const plateH = Rout - (cosHalf >= 0 ? Rin * cosHalf : Rout * cosHalf);
-    return { D_in, d_in, H, t, ref: ref === 'MEAN' ? `MEAN from ${as}` : ref, N, Dm, dm, Rm, rm, S, Rout, Rin, thetaFullDeg, thetaSegDeg, thetaSegRad, chordOut, chordIn, arcOut, arcIn, areaMM2, weightKg, plateW, plateH };
+    return { D_in, d_in, D_od, D_id, d_od, d_id, H, t, ref, N, Dm, dm, Rm, rm, S, Rout, Rin, thetaFullDeg, thetaSegDeg, thetaSegRad, chordOut, chordIn, arcOut, arcIn, areaMM2, weightKg, plateW, plateH };
   }
 
   function updateTaperConePreview() {
     drawConePreview();
     const el = document.getElementById('tc-preview-stats');
     const c = calcTaperCone();
+    document.getElementById('tc-plot').disabled = !c;
     if (!c) { el.innerHTML = `<div style="color:#f87171;padding:6px">${esc(tcLastError || (coneMode === 'full' ? 'Enter a diameter and a height above 0.' : 'Large Diameter (D) must be greater than Small Diameter (d), and Height > 0.'))}</div>`; return; }
     const u = unitLabel();
     el.innerHTML = `
-      <div class="fab-stat"><span>Pattern Diameters (Dm / dm)</span><span>${fmtL(c.Dm)} / ${fmtL(c.dm)} ${u}</span></div>
-      <div class="fab-stat"><span>Full Circumference (large end)</span><span>${fmtL(c.Dm)} × π = ${fmtL(c.Dm * Math.PI)} ${u}</span></div>
+      <div class="fab-stat"><span>Mean Diameters (Dm / dm)</span><span>${fmtL(c.Dm)} / ${fmtL(c.dm)} ${u}</span></div>
+      <div class="fab-stat"><span>Large Mean Arc (Dm × π${c.N > 1 ? ` ÷ ${c.N}` : ''})</span><span>${fmtL(c.arcOut)} ${u}</span></div>
+      ${c.dm > 0 ? `<div class="fab-stat"><span>Small Mean Arc (dm × π${c.N > 1 ? ` ÷ ${c.N}` : ''})</span><span>${fmtL(c.arcIn)} ${u}</span></div>` : ''}
       <div class="fab-stat"><span>Slant Height (S)</span><span>${fmtL(c.S)} ${u}</span></div>
       <div class="fab-stat"><span>Outer Layout Radius (R_out)</span><span>${fmtL(c.Rout)} ${u}</span></div>
       <div class="fab-stat"><span>Inner Layout Radius (R_in)</span><span>${fmtL(c.Rin)} ${u}</span></div>
       <div class="fab-stat"><span>Included Angle (Full / Seg)</span><span>${fmt(c.thetaFullDeg)}° / ${fmt(c.thetaSegDeg)}°</span></div>
       <div class="fab-stat"><span>Outer / Inner Chord</span><span>${fmtL(c.chordOut)} / ${fmtL(c.chordIn)} ${u}</span></div>
-      <div class="fab-stat"><span>Outer / Inner Arc Length</span><span>${fmtL(c.arcOut)} / ${fmtL(c.arcIn)} ${u}</span></div>
       <div class="fab-stat"><span>Min Plate Size (per seg)</span><span>${fmtL(c.plateW)} × ${fmtL(c.plateH)} ${u}</span></div>
       <div class="fab-stat"><span>Est. Total Weight</span><span>${fmt(c.weightKg)} kg</span></div>`;
   }
@@ -7185,12 +7801,15 @@
   function drawConePreview() {
     const num = id => calc(document.getElementById(id).value);
     let D = num('tc-D'), d = num('tc-d'), H = num('tc-H'), t = Math.max(0, num('tc-t') || 0);
-    const ref = document.getElementById('tc-ref').value, as = document.getElementById('tc-as').value;
-    const isID = ref === 'ID' || (ref === 'MEAN' && as === 'ID');
+    const ref = document.getElementById('tc-ref').value;
     if (coneMode === 'full') d = 0;
     if (!(D > 0 && H > 0 && d >= 0 && d < D * 1.5)) { D = 100; d = coneMode === 'full' ? 0 : 50; H = 60; t = 0; }
-    const R = isID ? D / 2 + t : D / 2, r = d > 0 ? (isID ? d / 2 + t : d / 2) : 0, off = H * 0.22;
-    const Ri = isID ? D / 2 : Math.max(0, D / 2 - t), ri = d > 0 ? (isID ? d / 2 : Math.max(0, d / 2 - t)) : 0;
+    const off = H * 0.22;
+    const cosA = H / Math.hypot((D - d) / 2, H), tC = t * cosA;
+    const adjP = ref === 'OD' ? -tC : ref === 'ID' ? tC : 0;
+    const DmP = Math.max(0.5, D + adjP), dmP = d > 0 ? Math.max(0, d + adjP) : 0;
+    const R = (DmP + tC) / 2, r = d > 0 ? (dmP + tC) / 2 : 0;
+    const Ri = Math.max(0, (DmP - tC) / 2), ri = d > 0 ? Math.max(0, (dmP - tC) / 2) : 0;
     const innerPaths = [];
     if (t > 0 && Ri > 0) {
       if (ri > 0) {
@@ -7233,10 +7852,15 @@
   // Each part takes its share of the bend arc and lies tangent to the centreline radius
   function calcMiter() {
     const uf = unitF();
-    const D = mbNum('D') * uf, t = mbNum('t') * uf, R = mbNum('R') * uf, theta = mbNum('theta'), n = mbNum('n'), S = (mbNum('S') || 0) * uf;
-    if (!(D > 0)) return { error: 'Enter the pipe outside diameter.' };
-    if (!(t >= 0 && t < D / 2)) return { error: 'Thickness must be less than half the diameter.' };
-    if (!(R > D / 2)) return { error: 'Bend radius must be more than half the pipe diameter.' };
+    const D_in = mbNum('D') * uf, t = mbNum('t') * uf, R = mbNum('R') * uf, theta = mbNum('theta'), n = mbNum('n'), S = (mbNum('S') || 0) * uf;
+    const ref = mbEl('ref').value;
+    if (!(D_in > 0)) return { error: 'Enter the pipe diameter.' };
+    if (!(t >= 0)) return { error: 'Thickness cannot be negative.' };
+    const Dm = ref === 'OD' ? D_in - t : ref === 'ID' ? D_in + t : D_in;
+    const D = ref === 'OD' ? D_in : ref === 'ID' ? D_in + 2 * t : D_in + t;
+    const ID = ref === 'ID' ? D_in : ref === 'OD' ? D_in - 2 * t : D_in - t;
+    if (!(Dm > 0 && (t === 0 || ID > 0))) return { error: 'Thickness is too large for this diameter.' };
+    if (!(R > D / 2)) return { error: 'Bend radius must be more than half the pipe outside diameter.' };
     if (!(theta > 0 && theta <= 180)) return { error: 'Bend angle must be between 0 and 180°.' };
     if (!(Number.isInteger(n) && n >= 2 && n <= 20)) return { error: 'Number of parts must be a whole number from 2 to 20.' };
     if (!(S >= 0)) return { error: 'End straight cannot be negative.' };
@@ -7263,12 +7887,12 @@
     const phi = [0];
     for (let i = 0; i < n - 1; i++) phi.push(phi[i] + 2 * cuts[i]);
     phi[n - 1] = deg2rad(theta);
-    const rm = (D - t) / 2, divs = parseInt(mbEl('div').value, 10);
+    const rm = Dm / 2, divs = parseInt(mbEl('div').value, 10);
     const parts = angles.map((angle, i) => {
       const bl = i ? cuts[i - 1] : 0, br = i < n - 1 ? cuts[i] : 0, sl = i ? 0 : S, sr = i === n - 1 ? S : 0;
       const tans = Math.tan(bl) + Math.tan(br);
       return {
-        angle, bl, br, back: (R + D / 2) * tans + sl + sr, throat: (R - D / 2) * tans + sl + sr, centre: R * tans + sl + sr,
+        angle, bl, br, back: (R + rm) * tans + sl + sr, throat: (R - rm) * tans + sl + sr, centre: R * tans + sl + sr,
         left: psi => -(sl + (R + rm * Math.cos(psi)) * Math.tan(bl)),
         right: psi => sr + (R + rm * Math.cos(psi)) * Math.tan(br)
       };
@@ -7286,7 +7910,7 @@
       const Rt = Array.from({ length: divs + 1 }, (_, k) => [p.right(at(k)), rm * at(k)]);
       return L.concat(Rt.reverse(), [L[0]]);
     });
-    return { D, t, R, theta, n, S, divs, rm, parts, outer, inner, outerIn, innerIn, mid, phi, girth, mass, patterns };
+    return { D, D_in, Dm, ID, ref, t, R, theta, n, S, divs, rm, parts, outer, inner, outerIn, innerIn, mid, phi, girth, mass, patterns };
   }
 
   function updateMiter() {
@@ -7314,7 +7938,7 @@
     drawFabPreview(mbEl('canvas'), paths, labels, dims);
     const u = unitLabel();
     stats.innerHTML = m.parts.map((p, i) => `P${i + 1}: ${fmt(p.angle)}° · cuts ${fmt(rad2deg(p.bl))}° / ${fmt(rad2deg(p.br))}° · back ${fmtL(p.back)} · throat ${fmtL(p.throat)} ${u}`).join('<br>')
-      + `<br><b>Girth ${fmtL(m.girth)} ${u} · approx. ${fmt(m.mass)} kg</b>`;
+      + `<br><b>Mean girth (${fmtL(m.Dm)} × π) = ${fmtL(m.girth)} ${u} · approx. ${fmt(m.mass)} kg</b>`;
   }
 
   function openMiterModal() {
@@ -7350,7 +7974,10 @@
     const add = (type, layer, props) => entities.push({ id: nextId++, type, layer, color: 'BYLAYER', ...props });
     const poly = (pts, layer, dx = 0, dy = 0, lt = 'BYLAYER') => pts.slice(1).forEach((b, i) =>
       add('line', layer, { linetype: lt, x1: pts[i][0] + dx, y1: pts[i][1] + dy, x2: b[0] + dx, y2: b[1] + dy }));
-    const th = Math.max(5, m.girth * 0.035), gap = m.girth * 0.15, top = m.R + m.D / 2 + m.S;
+    const th = Math.max(5, m.girth * 0.035), gap = m.girth * 0.15;
+    const elevPts = [...m.outer, ...m.inner];
+    const elevMaxX = Math.max(...elevPts.map(p => p[0]));
+    const top = Math.max(...elevPts.map(p => p[1]));
 
     // Elevation
     poly(m.outer, 'OUTLINE'); poly(m.inner, 'OUTLINE'); poly(m.mid, 'CENTER');
@@ -7364,19 +7991,25 @@
     const a = deg2rad(m.theta * 0.35);
     add('dim_rad', 'DIM', { cx: 0, cy: 0, r: m.R, px: m.R * Math.cos(a), py: m.R * Math.sin(a), isDia: false, lt: 0.5 });
     add('dim_ang', 'DIM', { vx: 0, vy: 0, r: (m.R - m.D / 2) * 0.35, a1: 0, a2: deg2rad(m.theta) });
-    const left = Math.min(0, ...m.outer.map(p => p[0]));
-    const mbHdrTpl = `MITRE BEND ${fmt(m.theta)}° / ${m.n} PARTS / OD {{L:${m.D}}} {{U}}`;
+    const left = Math.min(0, ...elevPts.map(p => p[0]));
+    const mbHdrTpl = `MITRE BEND ${fmt(m.theta)}° / ${m.n} PARTS / OD {{L:${m.D}}} (MEAN {{L:${m.Dm}}}) {{U}}`;
     add('text', 'TEXT', { x: left, y: top + gap, text: evalUnitTpl(mbHdrTpl), unitTpl: mbHdrTpl, height: th });
 
-    // Flat patterns, stacked to the right
-    const widest = Math.max(...m.parts.map(p => p.back)), px = m.R + m.D / 2 + gap * 3 + widest / 2;
+    // Flat patterns, centered by true minX/maxX and stacked to the right of the elevation
+    const patBounds = m.patterns.map(pts => {
+      let minX = Infinity, maxX = -Infinity;
+      pts.forEach(q => { if (q[0] < minX) minX = q[0]; if (q[0] > maxX) maxX = q[0]; });
+      return { minX, maxX, w: maxX - minX, cx: (minX + maxX) * 0.5 };
+    });
+    const widest = Math.max(...patBounds.map(b => b.w));
+    const px = elevMaxX + gap * 3 + widest * 0.5;
     m.patterns.forEach((pts, i) => {
-      const y = top - m.girth - i * (m.girth + gap * 3), p = m.parts[i];
-      const x0 = Math.min(pts[0][0]), x1 = pts[pts.length - 2][0];
-      poly(pts, 'OUTLINE', px, y);
-      add('dim', 'DIM', { axis: 'h', x1: px + x0, y1: y, x2: px + x1, y2: y, px, py: y - gap });
-      add('dim', 'DIM', { axis: 'v', x1: px, y1: y, x2: px, y2: y + m.girth, px: px + widest / 2 + gap, py: y });
-      add('text', 'TEXT', { x: px - widest / 2, y: y + m.girth + gap * 0.5, text: `P${i + 1}  ${fmt(p.angle)}°  (seam on back)`, height: th });
+      const y = top - m.girth - i * (m.girth + gap * 3), p = m.parts[i], pb = patBounds[i];
+      const dx = px - pb.cx;
+      poly(pts, 'OUTLINE', dx, y);
+      add('dim', 'DIM', { axis: 'h', x1: dx + pb.minX, y1: y, x2: dx + pb.maxX, y2: y, px, py: y - gap });
+      add('dim', 'DIM', { axis: 'v', x1: dx + pb.maxX, y1: y, x2: dx + pb.maxX, y2: y + m.girth, px: px + widest * 0.5 + gap, py: y });
+      add('text', 'TEXT', { x: px - widest * 0.5, y: y + m.girth + gap * 0.5, text: `P${i + 1}  ${fmt(p.angle)}°  (seam on back)`, height: th });
     });
 
     // Marking table: pattern length at each division from the back
@@ -7456,16 +8089,12 @@
     if (kind === 'tc') {
       const c = calcTaperCone();
       if (!c) return null;
-      const isID = c.ref === 'ID' || c.ref === 'MEAN from ID', t = Math.max(0, c.t || 0);
-      const R = isID ? c.D_in / 2 + t : c.D_in / 2;
-      const r = c.d_in > 0 ? (isID ? c.d_in / 2 + t : c.d_in / 2) : 0;
-      return meshFrustum(R, r, c.H, 0);
+      return meshFrustum(c.D_od / 2, c.d_od / 2, c.H, 0);
     }
     if (kind === 'ec') {
       const m = calcEccentric();
       if (m.error) return null;
-      const isID = m.ref === 'ID' || m.ref === 'MEAN from ID', t = Math.max(0, m.t || 0);
-      return meshFrustum(isID ? m.D / 2 + t : m.D / 2, isID ? m.d / 2 + t : m.d / 2, m.H, m.e);
+      return meshFrustum(m.D_od / 2, m.d_od / 2, m.H, m.e);
     }
     if (kind === 'pp') { const m = calcPipe(); return m.error ? null : meshPipe(m.OD / 2, m.L, m.T1, m.T2, m.tw); }
     if (kind === 'mb') { const m = calcMiter(); return m.error ? null : meshMitre(m); }
@@ -7541,8 +8170,18 @@
     const ext = hasExisting ? getDrawingExtents() : null;
     const dx = ext ? (ext.maxX + gap - x0) : -(x0 + x1) * 0.5;
     const dy = ext ? ((ext.minY + ext.maxY) * 0.5 - (y0 + y1) * 0.5) : -(y0 + y1) * 0.5;
+    const cleanPolys = [];
+    for (let i = 0; i < items.length; i++) {
+      const pr = items[i].pr;
+      let area2 = 0;
+      for (let j = 0, k = pr.length - 1; j < pr.length; k = j++) {
+        area2 += pr[k][0] * pr[j][1] - pr[j][0] * pr[k][1];
+      }
+      if (Math.abs(area2) < 1e-4) continue;
+      cleanPolys.push({ p: pr.map(a => [+(a[0] + dx).toFixed(3), +(a[1] + dy).toFixed(3)]), c: items[i].c });
+    }
     entities.push({ id: nextId++, type: 'solid3d', layer: 'HATCH', color: 'BYLAYER',
-      polys: items.map(i => ({ p: i.pr.map(a => [+(a[0] + dx).toFixed(3), +(a[1] + dy).toFixed(3)]), c: i.c })),
+      polys: cleanPolys,
       bounds: { minX: x0 + dx, maxX: x1 + dx, minY: y0 + dy, maxY: y1 + dy } });
     const fullTpl = labelTpl ? `3D MODEL — ${labelTpl}` : null;
     entities.push({ id: nextId++, type: 'text', layer: 'TEXT', color: 'BYLAYER', x: x0 + dx, y: y1 + dy + gap * 0.4,
@@ -7689,7 +8328,7 @@
   document.getElementById('st-prec').onclick = () => { PREC = (PREC + 1) % 5; refreshUnitButtons(unitMode); };
   document.getElementById('st-conv').onclick = () => { updateConv(); document.getElementById('modal-conv').classList.add('open'); };
   document.getElementById('cv-close').onclick = () => document.getElementById('modal-conv').classList.remove('open');
-  ['v', 'u', 'n'].forEach(k => cvEl(k).addEventListener('input', updateConv));
+  ['v', 'u', 'n'].forEach(k => { cvEl(k).addEventListener('input', updateConv); cvEl(k).addEventListener('change', updateConv); });
   document.querySelectorAll('[data-cvf]').forEach(b => b.onclick = () => { cvEl('f').value = b.dataset.cvf; });
   document.getElementById('cv-apply').onclick = () => {
     const f = calc(cvEl('f').value);
@@ -7716,16 +8355,18 @@
   function calcPipe() {
     const uf = unitF();
     const D = calc(ppEl('D').value) * uf, t = (calc(ppEl('t').value) || 0) * uf, L = calc(ppEl('L').value) * uf, n = parseInt(ppEl('n').value, 10);
-    const ref = ppEl('ref').value, as = ppEl('as').value, rho = parseFloat(ppEl('mat').value);
-    ppEl('as-row').style.display = ref === 'MEAN' ? '' : 'none';
+    const ref = ppEl('ref').value, rho = parseFloat(ppEl('mat').value);
     const a1 = pipeMode === 'PIPE' ? 0 : calc(ppEl('a1').value) || 0, a2 = pipeMode === 'PIPE2' ? calc(ppEl('a2').value) || 0 : 0;
     const tw = pipeMode === 'PIPE2' ? deg2rad(calc(ppEl('tw').value) || 0) : 0;
     if (!(D > 0)) return { error: 'Enter the pipe diameter.' };
     if (!(t >= 0)) return { error: 'Thickness cannot be negative.' };
     if (!(L > 0)) return { error: 'Enter the pipe length.' };
     if (!(a1 >= 0 && a1 < 80 && a2 >= 0 && a2 < 80)) return { error: 'Cut angles must be from 0° to under 80°.' };
-    const Dm = ref === 'MEAN' ? (as === 'ID' ? D + t : D - t) : D, OD = ref === 'MEAN' ? Dm + t : ref === 'ID' ? Dm + 2 * t : Dm;
-    if (!(Dm > 0 && OD > 2 * t)) return { error: 'Thickness is too large for this diameter.' };
+    // Flat pattern is always developed on the Mean (neutral axis) diameter
+    const Dm = ref === 'OD' ? D - t : ref === 'ID' ? D + t : D;
+    const OD = ref === 'OD' ? D : ref === 'ID' ? D + 2 * t : D + t;
+    const ID = ref === 'ID' ? D : ref === 'OD' ? D - 2 * t : D - t;
+    if (!(Dm > 0 && (t === 0 || ID > 0))) return { error: 'Thickness is too large for this diameter.' };
     const rm = Dm / 2, T1 = Math.tan(deg2rad(a1)), T2 = Math.tan(deg2rad(a2));
     const len = psi => L + rm * (T1 * Math.cos(psi) + T2 * Math.cos(psi - tw));
     let psiS = 0, min = Infinity, max = -Infinity;
@@ -7736,8 +8377,7 @@
       const psi = psiS + Math.PI * 2 * u / n;
       return { y: rm * Math.PI * 2 * u / n, xl: -L / 2 - rm * T1 * Math.cos(psi), xr: L / 2 + rm * T2 * Math.cos(psi - tw), len: len(psi) };
     });
-    const meanDiaW = Math.max(0, OD - t);
-    return { D, t, L, n, ref: ref === 'MEAN' ? `MEAN from ${as}` : ref, Dm, OD, rm, a1, a2, tw, T1, T2, psiS, min, max, girth, cols, weight: Math.PI * meanDiaW * L * t * rho / 1e6 };
+    return { D, t, L, n, ref, Dm, OD, ID, rm, a1, a2, tw, T1, T2, psiS, min, max, girth, cols, weight: Math.PI * Dm * L * t * rho / 1e6 };
   }
 
   const pipeOutline = (m, R) => {
@@ -7751,7 +8391,8 @@
   function updatePipe() {
     const m = calcPipe(), stats = ppEl('stats');
     ppEl('plot').disabled = !!m.error;
-    const full = { D: calc(ppEl('D').value), L: calc(ppEl('L').value) };
+    const uf = unitF();
+    const full = { D: calc(ppEl('D').value) * uf, L: calc(ppEl('L').value) * uf };
     const g = m.error ? { L: full.L > 0 ? full.L : 1000, OD: full.D > 0 ? full.D : 200, T1: 0, T2: 0, tw: 0 } : m;
     const useDefault = !(g.L > 0 && g.OD > 0);
     const demo = { L: 1000, OD: 220, T1: Math.tan(deg2rad(pipeMode === 'PIPE' ? 0 : 30)), T2: Math.tan(deg2rad(pipeMode === 'PIPE2' ? 30 : 0)), tw: 0 };
@@ -7776,7 +8417,7 @@
     drawFabPreview(ppEl('canvas'), [{ pts: o.left }, { pts: o.right }, { pts: o.top }, { pts: o.bottom }, ...pipeInnerPaths, { pts: [[left - R * 0.2, 0], [right + R * 0.2, 0]], color: '#f87171', dash: true }], labels, dims);
     const u = unitLabel();
     stats.innerHTML = m.error ? `<span style="color:#f87171">${m.error}</span>`
-      : `Circumference on ${m.ref}: ${fmtL(m.Dm)} × π = ${fmtL(m.girth)} ${u}<br>Shortest line ${fmtL(m.min)} ${u} · longest line ${fmtL(m.max)} ${u}<br><b>Approx. weight ${fmt(m.weight)} kg</b>`;
+      : `Mean circumference: ${fmtL(m.Dm)} × π = ${fmtL(m.girth)} ${u} (from ${m.ref} ${fmtL(m.D)} ${u})<br>Shortest line ${fmtL(m.min)} ${u} · longest line ${fmtL(m.max)} ${u}<br><b>Approx. weight ${fmt(m.weight)} kg</b>`;
   }
 
   function openPipeModal(mode) {
@@ -7830,15 +8471,15 @@
     m.cols.slice(1, -1).forEach(c => line('CENTER', [c.xl + dx, c.y + base], [c.xr + dx, c.y + base]));
     add('dim', 'DIM', { axis: 'h', x1: m.cols[0].xl + dx, y1: base, x2: m.cols[0].xr + dx, y2: base, px: 0, py: base - gap });
     add('dim', 'DIM', { axis: 'v', x1: pRight + dx, y1: base, x2: pRight + dx, y2: base + m.girth, px: pRight + dx + gap, py: base });
-    add('text', 'TEXT', { x: minX, y: base + m.girth + gap * 0.5, text: `1:1 WRAP-AROUND PATTERN (SEAM ON SHORTEST LINE, ${m.n} DIVISIONS)`, height: th });
+    add('text', 'TEXT', { x: minX, y: base + m.girth + gap * 0.5, text: `1:1 WRAP-AROUND PATTERN — MEAN (SEAM ON SHORTEST LINE, ${m.n} DIVISIONS)`, height: th });
 
     // Tables
     const cw = Math.max(110, th * 10), rh = Math.max(24, th * 2.2), top = base - gap * 3;
     const ppSpecTpls = [
       ['PIPE SPEC', 'VALUE'],
-      ['OD / Thickness', `{{L:${m.OD}}} / {{L:${m.t}}} {{U}}`],
-      [`Pattern dia (${m.ref})`, `{{L:${m.Dm}}} {{U}}`],
-      ['Circumference', `{{L:${m.Dm}}} × π = {{L:${m.girth}}} {{U}}`],
+      [`OD / Thickness (from ${m.ref})`, `{{L:${m.OD}}} / {{L:${m.t}}} {{U}}`],
+      ['Mean Dia (Pattern)', `{{L:${m.Dm}}} {{U}}`],
+      ['Mean Circumference', `{{L:${m.Dm}}} × π = {{L:${m.girth}}} {{U}}`],
       ['Length on centre line', `{{L:${m.L}}} {{U}}`],
       ['Shortest / Longest', `{{L:${m.min}}} / {{L:${m.max}}} {{U}}`],
       ['Est. Weight', `${fmt(m.weight)} kg`]
@@ -7868,10 +8509,16 @@
     if (!(D > 0 && d > 0 && H > 0)) return { error: 'Enter both diameters and the height (all above 0). For a cone that ends in a point, use Full Cone.' };
     if (Number.isFinite(tRaw) && tRaw < 0) return { error: 'Plate thickness cannot be negative.' };
     const t = Math.max(0, (Number.isFinite(tRaw) ? tRaw : 0) * uf);
-    const as = ecEl('as').value;
-    ecEl('as-row').style.display = ref === 'MEAN' ? '' : 'none';
-    const adj = ref === 'MEAN' ? (as === 'ID' ? t : -t) : 0, Rm = (D + adj) / 2, rm = (d + adj) / 2;
+    const cosAvg = H / Math.hypot(Math.abs(D - d) * 0.5 + Math.abs(e) * 0.5, H);
+    // Flat pattern is always developed on the Mean (neutral axis) diameter
+    const adj = ref === 'OD' ? -t * cosAvg : ref === 'ID' ? t * cosAvg : 0;
+    const Dm = D + adj, dm = d + adj, Rm = Dm / 2, rm = dm / 2;
     if (!(Rm > 0 && rm > 0)) return { error: 'Thickness is too large for these diameters.' };
+    const tCos = t * cosAvg;
+    const D_od = Dm + tCos;
+    const D_id = Math.max(0, Dm - tCos);
+    const d_od = dm + tCos;
+    const d_id = Math.max(0, dm - tCos);
     // Place seam (i = 0) at the true shortest generator for any sign of offset e or D vs d
     const a0 = (e * (rm - Rm) > 0) ? Math.PI : 0;
     const B = [], T = [];
@@ -7904,27 +8551,28 @@
       return 0.5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
     };
     const areaSteps = Math.max(n, 120);
-    const cosAvgW = H / Math.hypot(Math.abs(Rm - rm) + Math.abs(e) * 0.5, H);
-    const drEccW = (ref === 'MEAN' || t <= 0) ? 0 : (ref === 'ID' ? 1 : -1) * (t * 0.5) * cosAvgW;
-    const RmW = Math.max(0.5, Rm + drEccW), rmW = Math.max(0.5, rm + drEccW);
     let surfArea = 0;
     for (let i = 0; i < areaSteps; i++) {
       const a1 = a0 + (Math.PI * 2 * i) / areaSteps, a2 = a0 + (Math.PI * 2 * (i + 1)) / areaSteps;
-      const b1 = [RmW * Math.cos(a1), RmW * Math.sin(a1), 0], b2 = [RmW * Math.cos(a2), RmW * Math.sin(a2), 0];
-      const t1 = [e + rmW * Math.cos(a1), rmW * Math.sin(a1), H], t2 = [e + rmW * Math.cos(a2), rmW * Math.sin(a2), H];
+      const b1 = [Rm * Math.cos(a1), Rm * Math.sin(a1), 0], b2 = [Rm * Math.cos(a2), Rm * Math.sin(a2), 0];
+      const t1 = [e + rm * Math.cos(a1), rm * Math.sin(a1), H], t2 = [e + rm * Math.cos(a2), rm * Math.sin(a2), H];
       surfArea += triArea3D(b1, b2, t1) + triArea3D(t1, b2, t2);
     }
-    return { D, d, H, e, t, n, ref: ref === 'MEAN' ? `MEAN from ${as}` : ref, Rm, rm, PB, PT, gen, short: Math.min(...gen.slice(0, n)), long: Math.max(...gen.slice(0, n)), weight: surfArea * t * rho / 1e6 };
+    return { D, d, D_od, D_id, d_od, d_id, Dm, dm, H, e, t, n, ref, Rm, rm, PB, PT, gen, short: Math.min(...gen.slice(0, n)), long: Math.max(...gen.slice(0, n)), weight: surfArea * t * rho / 1e6 };
   }
 
   function updateEcc() {
     const m = calcEccentric(), stats = ecEl('stats');
     ecEl('plot').disabled = !!m.error;
     let D = calc(ecEl('D').value), d = calc(ecEl('d').value), H = calc(ecEl('H').value), e = calc(ecEl('e').value) || 0, t = Math.max(0, calc(ecEl('t').value) || 0);
-    const ref = ecEl('ref').value, as = ecEl('as').value, isID = ref === 'ID' || (ref === 'MEAN' && as === 'ID');
+    const ref = ecEl('ref').value;
     if (!(D > 0 && d > 0 && H > 0)) { D = 100; d = 50; H = 60; e = 25; t = 0; }
-    const R = isID ? D / 2 + t : D / 2, r = isID ? d / 2 + t : d / 2, off = H * 0.22;
-    const Ri = isID ? D / 2 : Math.max(0, D / 2 - t), ri = isID ? d / 2 : Math.max(0, d / 2 - t);
+    const off = H * 0.22;
+    const cosAvgP = H / Math.hypot(Math.abs(D - d) * 0.5 + Math.abs(e) * 0.5, H), tC = t * cosAvgP;
+    const adjP = ref === 'OD' ? -tC : ref === 'ID' ? tC : 0;
+    const DmP = Math.max(0.5, D + adjP), dmP = Math.max(0.5, d + adjP);
+    const R = (DmP + tC) / 2, r = (dmP + tC) / 2;
+    const Ri = Math.max(0, (DmP - tC) / 2), ri = Math.max(0, (dmP - tC) / 2);
     const eccInner = [];
     if (t > 0 && Ri > 0) {
       if (ri > 0) {
@@ -7948,7 +8596,7 @@
     ]);
     const u = unitLabel();
     stats.innerHTML = m.error ? `<span style="color:#f87171">${m.error}</span>`
-      : `Large-end circumference ${fmtL(m.Rm * 2)} × π = ${fmtL(m.Rm * 2 * Math.PI)} ${u}<br>Shortest line ${fmtL(m.short)} ${u} · longest line ${fmtL(m.long)} ${u}<br>Developed width ${fmtL(Math.max(...m.PB.concat(m.PT).map(p => p[0])) - Math.min(...m.PB.concat(m.PT).map(p => p[0])))} ${u}<br><b>Approx. weight ${fmt(m.weight)} kg</b>`;
+      : `Mean large arc: ${fmtL(m.Dm)} × π = ${fmtL(m.Dm * Math.PI)} ${u}<br>Mean small arc: ${fmtL(m.dm)} × π = ${fmtL(m.dm * Math.PI)} ${u}<br>Shortest line ${fmtL(m.short)} ${u} · longest line ${fmtL(m.long)} ${u}<br><b>Approx. weight ${fmt(m.weight)} kg</b>`;
   }
 
   function openEccModal() { syncModalLengthUnits('modal-ecc', EC_LEN_IDS); document.getElementById('modal-ecc').classList.add('open'); updateEcc(); }
@@ -7960,9 +8608,9 @@
     const fabCtx = beginFabPlot(ecEl('clear').checked);
     const add = (type, layer, props) => entities.push({ id: nextId++, type, layer, color: 'BYLAYER', ...props });
     const line = (layer, a, b, lt = 'BYLAYER') => add('line', layer, { linetype: lt, x1: a[0], y1: a[1], x2: b[0], y2: b[1] });
-    const isID = m.ref === 'ID' || m.ref === 'MEAN from ID', t = Math.max(0, m.t || 0);
-    const R = isID ? m.D / 2 + t : m.D / 2, r = isID ? m.d / 2 + t : m.d / 2;
-    const Ri = isID ? m.D / 2 : Math.max(0, m.D / 2 - t), ri = isID ? m.d / 2 : Math.max(0, m.d / 2 - t);
+    const t = Math.max(0, m.t || 0);
+    const R = m.D_od / 2, r = m.d_od / 2;
+    const Ri = m.D_id / 2, ri = m.d_id / 2;
     const H = m.H, e = m.e, th = Math.max(5, H * 0.03), gap = H * 0.15;
 
     // Elevation
@@ -7998,19 +8646,21 @@
     line('OUTLINE', mv(m.PB[0]), mv(m.PT[0])); line('OUTLINE', mv(m.PB[m.n]), mv(m.PT[m.n]));
     add('dim', 'DIM', { axis: 'h', x1: minX + dx, y1: minY + dy, x2: maxX + dx, y2: minY + dy, px: (minX + maxX) / 2 + dx, py: minY + dy - gap });
     add('dim', 'DIM', { axis: 'v', x1: maxX + dx, y1: minY + dy, x2: maxX + dx, y2: maxY + dy, px: maxX + dx + gap, py: dy });
-    add('text', 'TEXT', { x: minX + dx, y: maxY + dy + gap * 0.6, text: `1:1 FLAT PATTERN (${m.n} DIVISIONS, SEAM AT SHORTEST LINE)`, height: th });
+    add('text', 'TEXT', { x: minX + dx, y: maxY + dy + gap * 0.6, text: `1:1 FLAT PATTERN — MEAN (${m.n} DIVISIONS, SEAM AT SHORTEST LINE)`, height: th });
 
     // Tables: specification and true length of each line
     const cw = Math.max(110, H * 0.35), rh = Math.max(26, H * 0.075), top = -H * 0.55;
     const ecSpecTpls = [
       ['ECCENTRIC CONE SPEC', 'VALUE'],
       [`D / d (${m.ref}) / H`, `{{L:${m.D}}} / {{L:${m.d}}} / {{L:${m.H}}} {{U}}`],
+      ['Mean Dia (Dm / dm)', `{{L:${m.Dm}}} / {{L:${m.dm}}} {{U}}`],
+      ['Arc Large / Small (Mean)', `{{L:${m.Dm * Math.PI}}} / {{L:${m.dm * Math.PI}}} {{U}}`],
       ['Offset (e) / Thickness', `{{L:${m.e}}} / {{L:${m.t}}} {{U}}`],
       ['Shortest / Longest line', `{{L:${m.short}}} / {{L:${m.long}}} {{U}}`],
       ['Developed W × H', `{{L:${maxX - minX}}} × {{L:${maxY - minY}}} {{U}}`],
       ['Est. Weight', `${fmt(m.weight)} kg`]
     ];
-    add('table', 'TEXT', { x: -R, y: top, rows: 6, cols: 2, colW: cw, rowH: rh, ...makeUnitTable(ecSpecTpls) });
+    add('table', 'TEXT', { x: -R, y: top, rows: ecSpecTpls.length, cols: 2, colW: cw, rowH: rh, ...makeUnitTable(ecSpecTpls) });
     const half = Math.floor(m.n / 2), rowTpls = [['LINE', 'TRUE LENGTH']];
     for (let i = 0; i <= half; i++) rowTpls.push([`B${i}-T${i}`, `{{L:${m.gen[i]}}} {{U}}`]);
     add('table', 'TEXT', { x: -R + cw * 2 + gap, y: top, rows: rowTpls.length, cols: 2, colW: cw * 0.7, rowH: rh * 0.7, ...makeUnitTable(rowTpls) });
@@ -8030,11 +8680,9 @@
     const fabCtx = beginFabPlot(document.getElementById('tc-clear').checked);
 
     // 1. Front Elevation Diagram (left side)
-    const isID = c.ref === 'ID' || c.ref === 'MEAN from ID', t = Math.max(0, c.t || 0);
-    const R = isID ? c.D_in / 2 + t : c.D_in / 2;
-    const Ri = isID ? c.D_in / 2 : Math.max(0, c.D_in / 2 - t);
-    const r = c.d_in > 0 ? (isID ? c.d_in / 2 + t : c.d_in / 2) : 0;
-    const ri = c.d_in > 0 ? (isID ? c.d_in / 2 : Math.max(0, c.d_in / 2 - t)) : 0;
+    const t = Math.max(0, c.t || 0);
+    const R = c.D_od / 2, Ri = c.D_id / 2;
+    const r = c.d_od / 2, ri = c.d_id / 2;
     const H = c.H;
     entities.push({ id: nextId++, type: 'line', layer: 'OUTLINE', color: 'BYLAYER', x1: -R, y1: 0, x2: R, y2: 0 });
     if (r > 0) entities.push({ id: nextId++, type: 'line', layer: 'OUTLINE', color: 'BYLAYER', x1: -r, y1: H, x2: r, y2: H });
@@ -8087,13 +8735,15 @@
     // Overall height, clear to the right
     const lowX = Math.cos(halfA) >= 0 ? c.Rin * Math.sin(halfA) : c.Rout * Math.sin(halfA);
     entities.push({ ...dimBase, id: nextId++, type: 'dim', axis: 'v', x1: ox, y1: oy + c.Rout, x2: ox + lowX, y2: oy + yMin, px: ox + xHalf + gap * 2, py: oy });
-    entities.push({ id: nextId++, type: 'text', layer: 'TEXT', color: 'BYLAYER', x: ox - xHalf * 0.5, y: oy + c.Rout + gap * 3.4, text: `1:1 FLAT PATTERN (${c.N} SEG)`, height: gap * 0.4 });
+    entities.push({ id: nextId++, type: 'text', layer: 'TEXT', color: 'BYLAYER', x: ox - xHalf * 0.5, y: oy + c.Rout + gap * 3.4, text: `1:1 FLAT PATTERN — MEAN (${c.N} SEG)`, height: gap * 0.4 });
 
     // 3. Specification Data Table
     const cw = Math.max(110, H * 0.35), rh = Math.max(26, H * 0.075);
     const tcSpecTpls = [
       [`${c.d_in > 0 ? 'TRUNCATED' : 'FULL'} CONE SPEC`, 'VALUE'],
       [`D / d (${c.ref}) / H`, `{{L:${c.D_in}}} / {{L:${c.d_in}}} / {{L:${c.H}}} {{U}}`],
+      ['Mean Dia (Dm / dm)', `{{L:${c.Dm}}} / {{L:${c.dm}}} {{U}}`],
+      ['Arc Out / In (Mean)', `{{L:${c.arcOut}}} / {{L:${c.arcIn}}} {{U}}`],
       ['Thickness / Segs', `{{L:${c.t}}} {{U}} / ${c.N} pc(s)`],
       ['R_out / R_in', `{{L:${c.Rout}}} / {{L:${c.Rin}}} {{U}}`],
       ['Angle / Chord Out', `${fmt(c.thetaSegDeg)}° / {{L:${c.chordOut}}} {{U}}`],
@@ -8101,7 +8751,7 @@
     ];
     entities.push({
       id: nextId++, type: 'table', layer: 'TEXT', color: 'BYLAYER',
-      x: -R, y: -H * 0.55, rows: 6, cols: 2, colW: cw, rowH: rh,
+      x: -R, y: -H * 0.55, rows: tcSpecTpls.length, cols: 2, colW: cw, rowH: rh,
       ...makeUnitTable(tcSpecTpls)
     });
 
@@ -8140,17 +8790,27 @@
   }
 
   let plotIds = new Set();
-  const plotList = cfg => cfg.area === 'selected' ? entities.filter(e => plotIds.has(e.id)) : entities;
+  const plotList = cfg => (cfg.area === 'selected' ? entities.filter(e => plotIds.has(e.id)) : entities).filter(e => getLayer(e.layer).visible);
 
   function selectionExtents(list) {
     if (!list || !list.length) return { minX: 0, minY: 0, maxX: 1, maxY: 1 };
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (let i = 0; i < list.length; i++) {
+      if (list[i].type === 'xline') continue;
       const b = getEntityBBox(list[i]);
       if (b.minX < minX) minX = b.minX;
       if (b.maxX > maxX) maxX = b.maxX;
       if (b.minY < minY) minY = b.minY;
       if (b.maxY > maxY) maxY = b.maxY;
+    }
+    if (!Number.isFinite(minX)) {
+      for (let i = 0; i < list.length; i++) {
+        const b = getEntityBBox(list[i]);
+        if (b.minX < minX) minX = b.minX;
+        if (b.maxX > maxX) maxX = b.maxX;
+        if (b.minY < minY) minY = b.minY;
+        if (b.maxY > maxY) maxY = b.maxY;
+      }
     }
     return Number.isFinite(minX) ? { minX, maxX, minY, maxY } : { minX: 0, minY: 0, maxX: 1, maxY: 1 };
   }
@@ -8386,7 +9046,7 @@
               if (reg.shape) out.fill([ring(reg.shape), ...(reg.holes || []).map(ring)].map(r => r.map(q => [mapX(q[0]), mapY(q[1])])), rgb, e.opacity ?? 0.75);
             });
           } else {
-            let step = Math.max(1.5, e.scale || 6);
+            let step = Math.max(0.5, e.scale || 6);
             while (((b.maxX - b.minX) / step) * ((b.maxY - b.minY) / step) > 20000) step *= 1.5;
             const d = 0.2;
             regs.forEach(reg => {
@@ -8496,7 +9156,7 @@
     const d = document.getElementById('plot-tb-date');
     if (!d.value) d.value = new Date().toISOString().slice(0, 10);
     const areaSel = document.getElementById('plot-area');
-    if (areaSel.value === 'selected' && !entities.some(e => plotIds.has(e.id))) {
+    if (areaSel.value === 'selected' && !entities.some(e => plotIds.has(e.id) && getLayer(e.layer).visible)) {
       areaSel.value = 'extents';
     }
     document.getElementById('modal-plot').classList.add('open');
@@ -8552,10 +9212,10 @@
     out += `0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLTYPE\n70\n${ltNames.length}\n`;
     ltNames.forEach(name => {
       const pat = LINETYPES[name] || [];
-      const totalLen = pat.reduce((s, v) => s + Math.abs(v), 0) * sc;
-      out += `0\nLTYPE\n2\n${name}\n70\n0\n3\n${LT_LABELS[name] || name}\n72\n65\n73\n${pat.length}\n40\n${totalLen.toFixed(4)}\n`;
-      pat.forEach((v, idx) => {
-        const segLen = (idx % 2 === 0 ? (v <= 2 ? 0 : v) : -v) * sc;
+      const segs = pat.map((v, idx) => +((idx % 2 === 0 ? (v <= 2 ? 0 : v) : -v) * sc).toFixed(4));
+      const totalLen = segs.reduce((s, v) => s + Math.abs(v), 0);
+      out += `0\nLTYPE\n2\n${name}\n70\n0\n3\n${LT_LABELS[name] || name}\n72\n65\n73\n${segs.length}\n40\n${totalLen.toFixed(4)}\n`;
+      segs.forEach(segLen => {
         out += `49\n${segLen.toFixed(4)}\n`;
       });
     });
@@ -8628,7 +9288,7 @@
       const b = e.bounds || hatchBoundsOf(regs);
       const cxH = (b.minX + b.maxX) / 2, cyH = (b.minY + b.maxY) / 2;
       if (e.pattern === 'DOTS') {
-        let step = Math.max(1.5, e.scale || 6);
+        let step = Math.max(0.5, e.scale || 6);
         while (((b.maxX - b.minX) / step) * ((b.maxY - b.minY) / step) > 8000) step *= 1.5;
         regs.forEach(reg => {
           if (!reg.shape) return;
@@ -8985,7 +9645,7 @@
             else if (p.code === 42 && hasBulge && loopPts.length) loopPts[loopPts.length - 1].bulge = parseFloat(p.val) || 0;
             if (vertCount > 0 && loopPts.length >= vertCount && i < pairs.length && pairs[i].code !== 20 && pairs[i].code !== 42) break;
           }
-          if (loopPts.length >= 3) {
+          if (loopPts.length >= 2) {
             const dense = [];
             for (let k = 0; k < loopPts.length; k++) {
               const a = loopPts[k], b = loopPts[(k + 1) % loopPts.length];
@@ -9002,8 +9662,10 @@
                 }
               }
             }
-            const area = polygonArea(dense);
-            if (area > minArea) rawLoops.push({ kind: 'poly', pts: dense, area, bbox: ptsBBox(dense) });
+            if (dense.length >= 3) {
+              const area = polygonArea(dense);
+              if (area > minArea) rawLoops.push({ kind: 'poly', pts: dense, area, bbox: ptsBBox(dense) });
+            }
           }
         } else {
           let edgeCount = 0, edgesRead = 0;
@@ -9024,7 +9686,9 @@
               edgePts.push({ x: eg[10] || 0, y: eg[20] || 0 }, { x: eg[11] || 0, y: eg[21] || 0 });
             } else if (et === 2) {
               const cx = eg[10] || 0, cy = eg[20] || 0, r = eg[40] || 0;
-              const sa = deg2rad(eg[50] || 0), ea = deg2rad(eg[51] !== undefined ? eg[51] : 360), ccw = eg[73] !== 0;
+              const ccw = eg[73] !== 0;
+              const rawSa = eg[50] || 0, rawEa = eg[51] !== undefined ? eg[51] : 360;
+              const sa = deg2rad(ccw ? rawSa : 360 - rawSa), ea = deg2rad(ccw ? rawEa : 360 - rawEa);
               const span = normAngle(ccw ? ea - sa : sa - ea) || Math.PI * 2;
               const steps = Math.max(12, Math.ceil(span / (Math.PI / 16)));
               for (let s = 0; s <= steps; s++) {
@@ -9037,7 +9701,9 @@
               if (Math.hypot(mx, my) < 1e-9) { mx = 1; my = 0; }
               const ratio = Math.max(1e-4, Math.abs(eg[40] || 1));
               const rx = Math.hypot(mx, my) || 1, ry = rx * ratio, rot = Math.atan2(my, mx);
-              const sa = deg2rad(eg[50] || 0), ea = deg2rad(eg[51] !== undefined ? eg[51] : 360), ccw = eg[73] !== 0;
+              const ccw = eg[73] !== 0;
+              const rawSa = eg[50] || 0, rawEa = eg[51] !== undefined ? eg[51] : 360;
+              const sa = deg2rad(ccw ? rawSa : 360 - rawSa), ea = deg2rad(ccw ? rawEa : 360 - rawEa);
               const span = normAngle(ccw ? ea - sa : sa - ea) || Math.PI * 2;
               const steps = Math.max(12, Math.ceil(span / (Math.PI / 16)));
               const cr = Math.cos(rot), sr = Math.sin(rot);
@@ -9101,7 +9767,7 @@
     const rawEntities = [];
     const dxfLayers = [];
     const blocks = new Map();
-    let dxfUnit = 'mm', dxfScaleMm = 1;
+    let dxfUnit = 'mm', dxfScaleMm = 1, hasInsUnits = false, dxfMeas = null;
     const DXF_INSUNITS_MM = { 1: 25.4, 2: 304.8, 4: 1, 5: 10, 6: 1000, 8: 0.0000254, 9: 0.0254, 10: 914.4, 14: 100 };
     const DXF_IMPERIAL_CODES = new Set([1, 2, 8, 9, 10]);
     let i = 0, section = '', inLayerTable = false, headerVar = '';
@@ -9124,6 +9790,10 @@
         continue;
       }
       if (p.code === 0 && p.val === 'ENDSEC') {
+        if (section === 'HEADER' && !hasInsUnits && dxfMeas === 0) {
+          dxfScaleMm = 25.4;
+          dxfUnit = 'in';
+        }
         flushClassicPoly();
         section = ''; inLayerTable = false; headerVar = ''; curBlock = null;
         continue;
@@ -9134,9 +9804,12 @@
         else if (headerVar === '$INSUNITS' && p.code === 70) {
           const uCode = parseInt(p.val, 10);
           if (DXF_INSUNITS_MM[uCode]) {
+            hasInsUnits = true;
             dxfScaleMm = DXF_INSUNITS_MM[uCode];
             dxfUnit = DXF_IMPERIAL_CODES.has(uCode) ? 'in' : 'mm';
           }
+        } else if (headerVar === '$MEASUREMENT' && p.code === 70) {
+          dxfMeas = parseInt(p.val, 10);
         }
         continue;
       }
@@ -9391,6 +10064,7 @@
     closeEditor(false);
     if (clip) clip.autoPaste = false;
     openDoc(name);
+    undoStack = []; redoStack = [];
     ensureEntityLayers(ents, dxfLayers);
     syncEntityListUnits(ents, srcUnit || 'mm');
     ents.forEach(e => { e.id = nextId++; });
@@ -9539,7 +10213,12 @@
       if (panMode) setPanMode(false);
       if (clip) clip.autoPaste = false;
       openDoc(f.name);
+      undoStack = []; redoStack = [];
       entities = s.entities.filter(ent => ent && typeof ent === 'object' && typeof ent.type === 'string');
+      entities.forEach(ent => {
+        TRANSIENT_ENT_KEYS.forEach(k => { if (k in ent) delete ent[k]; });
+        if (ent.type === 'solid3d') ensureSolid3DBounds(ent);
+      });
       if (Array.isArray(s.layers) && s.layers.length) {
         const seenNames = new Set();
         const validLayers = [];
@@ -9570,6 +10249,8 @@
       const maxClId = clGroups.reduce((m, g) => Math.max(m, g.items.reduce((mi, it) => Math.max(mi, Number(it?.id) || 0), 0)), 0);
       clCutSeq = Math.max(1, Number(s.clCutSeq) || 1, maxClId + 1);
       clResult = null;
+      const tbTitleEl = document.getElementById('plot-tb-title');
+      if (tbTitleEl) tbTitleEl.value = typeof s.plotTitle === 'string' ? s.plotTitle : 'Drawing';
       selectedIds.clear(); lastSelBoxes = []; plotIds = new Set();
       ensureEntityLayers(entities);
       nestParts.forEach(p => ensureEntityLayers(p.entities));
@@ -9663,7 +10344,12 @@
     e.target.textContent = c ? '▾' : '▴';
     setTimeout(resizeCanvas, 160);
   };
-  const toggleFocus = () => document.body.classList.toggle('focus');
+  const toggleFocus = () => {
+    const on = document.body.classList.toggle('focus');
+    const btn = document.getElementById('nav-focus');
+    if (btn) btn.classList.toggle('active', on);
+    setTimeout(resizeCanvas, 20);
+  };
   document.getElementById('nav-focus').onclick = toggleFocus;
   window.addEventListener('keydown', e => { if (e.ctrlKey && e.code === 'Space') { e.preventDefault(); toggleFocus(); } });
   const closeMenus = () => document.querySelectorAll('.r-menu').forEach(m => m.classList.remove('open'));
@@ -9692,13 +10378,15 @@
     camera: { x: 0, y: 0, zoom: 3 }, undoStack: [], redoStack: [],
     underlay: null,
     nestParts: [], nestPartSeq: 1, nestResult: null,
-    clGroups: [], clCutSeq: 1, clResult: null
+    clGroups: [], clCutSeq: 1, clResult: null,
+    plotTitle: 'Drawing'
   });
   const snapshot = () => ({
     entities, layers, activeLayer, nextId, camera, undoStack, redoStack,
     underlay,
     nestParts, nestPartSeq, nestResult,
-    clGroups, clCutSeq, clResult
+    clGroups, clCutSeq, clResult,
+    plotTitle: document.getElementById('plot-tb-title')?.value ?? 'Drawing'
   });
   const syncTabUI = () => {
     const ubox = document.getElementById('underlay-box');
@@ -9723,6 +10411,8 @@
     underlay = d.underlay || null;
     nestParts = d.nestParts || []; nestPartSeq = d.nestPartSeq || 1; nestResult = d.nestResult || null;
     clGroups = d.clGroups || []; clCutSeq = d.clCutSeq || 1; clResult = d.clResult || null;
+    const tbTitleEl = document.getElementById('plot-tb-title');
+    if (tbTitleEl) tbTitleEl.value = typeof d.plotTitle === 'string' ? d.plotTitle : 'Drawing';
     selectedIds.clear(); lastSelBoxes = []; plotIds = new Set();
     renderLayers(); renderProperties(); syncTabUI();
   };
@@ -9790,7 +10480,7 @@
   function openDoc(name) {
     closeEditor(false);
     if (panMode) setPanMode(false);
-    const reuse = docs.length === 1 && !entities.length && !undoStack.length && !nestParts.length && !clGroups.length && !underlay && (startVisible || !(clip && clip.autoPaste));
+    const reuse = docs.length === 1 && !entities.length && !undoStack.length && !redoStack.length && !nestParts.length && !clGroups.length && !underlay && (startVisible || !(clip && clip.autoPaste));
     if (!reuse) {
       docs[activeDoc].snap = snapshot();
       docs.push({ id: ++docSeq, name, snap: null });
@@ -9839,7 +10529,12 @@
   document.getElementById('start-file-input').onchange = e => { if (e.target.files[0]) handleCADFileImport(e.target.files[0], { direct: true }); e.target.value = ''; };
   window.addEventListener('keydown', e => {
     if (startEl.style.display === 'none' || document.querySelector('.modal-backdrop.open')) return;
-    if (startEl.contains(e.target) && (e.key === 'Tab' || e.key === 'Enter' || e.key === ' ') && !e.ctrlKey && !e.metaKey && !e.altKey) return;
+    const k = e.key, kl = k.toLowerCase();
+    if (k === 'F5' || k === 'F11' || k === 'F12') return;
+    if ((e.ctrlKey || e.metaKey) && ['r', 't', 'w', 'l', 'n', 'tab', '+', '=', '-', '0'].includes(kl)) return;
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c', 'r'].includes(kl)) return;
+    if (e.altKey && (k === 'ArrowLeft' || k === 'ArrowRight')) return;
+    if (startEl.contains(e.target) && (k === 'Tab' || k === 'Enter' || k === ' ') && !e.ctrlKey && !e.metaKey && !e.altKey) return;
     e.stopImmediatePropagation(); e.preventDefault();
   }, true);
   document.getElementById('qat-open').onclick = document.getElementById('am-import-dxf').onclick = document.getElementById('ins-dxf').onclick = () => document.getElementById('dxf-file-input').click();
@@ -9848,8 +10543,9 @@
   document.getElementById('qat-save').onclick = document.getElementById('am-save-json').onclick = document.getElementById('out-json').onclick = () => {
     downloadFile('metrizcad_project.json', JSON.stringify({
       entities, layers, activeLayer, nextId, unitMode,
+      plotTitle: document.getElementById('plot-tb-title')?.value ?? 'Drawing',
       nestParts, nestPartSeq, clGroups, clCutSeq
-    }, null, 2), 'application/json');
+    }, (k, v) => (TRANSIENT_ENT_KEYS.has(k) ? undefined : v), 2), 'application/json');
     showToast('Project JSON Saved');
   };
   document.getElementById('am-export-dxf').onclick = document.getElementById('out-dxf').onclick = exportDXF;
@@ -9953,8 +10649,10 @@
       cancelCommand(); closeEditor(false);
       if (clip) clip.autoPaste = false;
       openDoc(pendingImport.name);
+      undoStack = []; redoStack = [];
+    } else {
+      saveState();
     }
-    saveState();
     if (mode === 'replace') { entities = []; selectedIds.clear(); }
     if (pendingImport.ents) {
       const addedLayers = ensureEntityLayers(pendingImport.ents, pendingImport.dxfLayers || []);
@@ -10174,7 +10872,7 @@
       for (let i = 1; i < count; i++) {
         const a = step * i, cos = Math.cos(a), sin = Math.sin(a);
         src.forEach(e => {
-          const cl = { ...JSON.parse(JSON.stringify(e)), id: nextId++ };
+          const cl = { ...cloneEntity(e, false), id: nextId++ };
           transformEntity(cl, (x, y) => ({ x: cx + (x - cx) * cos - (y - cy) * sin, y: cy + (x - cx) * sin + (y - cy) * cos }), a);
           entities.push(cl);
         });
@@ -10189,7 +10887,7 @@
       saveState();
       for (let i = 1; i < count; i++) {
         src.forEach(e => {
-          const cl = { ...JSON.parse(JSON.stringify(e)), id: nextId++ };
+          const cl = { ...cloneEntity(e, false), id: nextId++ };
           transformEntity(cl, (x, y) => ({ x: x + i * dx, y: y + i * dy }));
           entities.push(cl);
         });
@@ -10204,7 +10902,7 @@
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
         if (r === 0 && c === 0) continue;
         src.forEach(e => {
-          const cl = { ...JSON.parse(JSON.stringify(e)), id: nextId++ };
+          const cl = { ...cloneEntity(e, false), id: nextId++ };
           transformEntity(cl, (x, y) => ({ x: x + c * cs, y: y + r * rs }));
           entities.push(cl);
         });
@@ -10415,20 +11113,38 @@
   };
 
   // Taper Cone Modal
-  ['tc-D', 'tc-d', 'tc-H', 'tc-t', 'tc-ref', 'tc-as', 'tc-N', 'tc-mat'].forEach(id => {
+  ['tc-D', 'tc-d', 'tc-H', 'tc-t', 'tc-ref', 'tc-N', 'tc-mat'].forEach(id => {
     document.getElementById(id).addEventListener('input', updateTaperConePreview);
     document.getElementById(id).addEventListener('change', updateTaperConePreview);
   });
   document.getElementById('tc-close').onclick = document.getElementById('tc-cancel').onclick = () => document.getElementById('modal-taper-cone').classList.remove('open');
   document.getElementById('tc-plot').onclick = plotTaperCone;
-  ['D', 't', 'ref', 'as', 'L', 'a1', 'a2', 'tw', 'n', 'mat'].forEach(k => ppEl(k).addEventListener('input', updatePipe));
+  ['D', 't', 'ref', 'L', 'a1', 'a2', 'tw', 'n', 'mat'].forEach(k => {
+    ppEl(k).addEventListener('input', updatePipe);
+    ppEl(k).addEventListener('change', updatePipe);
+  });
   ppEl('close').onclick = ppEl('cancel').onclick = () => document.getElementById('modal-pipe').classList.remove('open');
   ppEl('plot').onclick = plotPipe;
-  ['D', 'd', 'H', 'e', 't', 'ref', 'as', 'n', 'mat'].forEach(k => ecEl(k).addEventListener('input', updateEcc));
+  ['D', 'd', 'H', 'e', 't', 'ref', 'n', 'mat'].forEach(k => {
+    ecEl(k).addEventListener('input', updateEcc);
+    ecEl(k).addEventListener('change', updateEcc);
+  });
   ecEl('close').onclick = ecEl('cancel').onclick = () => document.getElementById('modal-ecc').classList.remove('open');
   ecEl('plot').onclick = plotEccentric;
-  ['D', 't', 'R', 'S', 'div', 'mat'].forEach(k => { mbEl(k).oninput = updateMiter; });
-  ['theta', 'n', 'custom'].forEach(k => { mbEl(k).oninput = () => { mbAngleFields(); updateMiter(); }; });
+  ['D', 't', 'ref', 'R', 'S', 'div', 'mat'].forEach(k => {
+    mbEl(k).addEventListener('input', updateMiter);
+    mbEl(k).addEventListener('change', updateMiter);
+  });
+  ['theta', 'n'].forEach(k => {
+    const syncMbAngles = () => {
+      const nVal = mbNum('n');
+      if (!mbEl('custom').checked || mbEl('angles').querySelectorAll('input').length !== nVal) mbAngleFields();
+      updateMiter();
+    };
+    mbEl(k).addEventListener('input', syncMbAngles);
+    mbEl(k).addEventListener('change', syncMbAngles);
+  });
+  mbEl('custom').addEventListener('change', () => { mbAngleFields(); updateMiter(); });
   mbEl('close').onclick = mbEl('cancel').onclick = () => document.getElementById('modal-miter').classList.remove('open');
   mbEl('plot').onclick = plotMiter;
 
@@ -10809,7 +11525,8 @@
 
     const trueW = Math.max(1, Math.min(gridW, Math.ceil(Math.min(rotW, usableW) / cell - 1e-9)));
     const trueH = Math.max(1, Math.min(gridH, Math.ceil(Math.min(rotH, usableH) / cell - 1e-9)));
-    const pad = Math.ceil((gap * 0.5) / cell) + 1;
+    const hasGap = gap > 1e-6;
+    const pad = hasGap ? Math.ceil((gap * 0.5) / cell) + 1 : 0;
     const mW = trueW + pad * 2, mH = trueH + pad * 2;
 
     const off = (rasterizePartMask._cv = rasterizePartMask._cv || document.createElement('canvas'));
@@ -10820,8 +11537,8 @@
     g.strokeStyle = '#ffffff';
     g.lineJoin = 'round';
     g.lineCap = 'round';
-    // Half-kerf padding around every contour (two adjacent masks yield full gap)
-    g.lineWidth = Math.max(1.2, (gap / cell) + 0.6);
+    // Half-kerf padding around every contour (two adjacent masks yield full gap; true zero gap uses exact fill without outward stroke bloat)
+    g.lineWidth = hasGap ? Math.max(1.2, (gap / cell) + 0.6) : 1.0;
 
     const trace = pts => {
       if (!pts.length) return;
@@ -10837,7 +11554,7 @@
       outers.forEach(trace);
       if (allowHoles) holes.forEach(trace);
       g.fill('evenodd');
-      g.stroke();
+      if (hasGap) g.stroke();
     }
     if (strokes.length) {
       g.beginPath();
@@ -10850,7 +11567,17 @@
       g.stroke();
     }
 
-    const img = g.getImageData(0, 0, mW, mH).data;
+    let img = g.getImageData(0, 0, mW, mH).data;
+    if (!hasGap && outers.length) {
+      let anyPx = false;
+      for (let k = 3; k < img.length; k += 4) { if (img[k] > 20) { anyPx = true; break; } }
+      if (!anyPx) {
+        g.beginPath();
+        outers.forEach(trace);
+        g.stroke();
+        img = g.getImageData(0, 0, mW, mH).data;
+      }
+    }
     const mWords = Math.ceil(mW / 32);
     const bits = new Uint32Array(mH * mWords);
     const activeRows = [];
@@ -11539,19 +12266,19 @@
       } else if (type === 'ISA') {
         const entry = CL_CATALOG.ISA[$cl('section').selectedIndex];
         if (entry && entry[1] > 0) kgm = entry[1];
-        else if (d1 > 0 && d2 > 0 && d3 > 0 && d3 < Math.min(d1, d2)) kgm = ((d1 + d2 - d3) * d3 * rho) / 1000;
+        else kgm = (d1 > 0 && d2 > 0 && d3 > 0 && d3 < Math.min(d1, d2)) ? ((d1 + d2 - d3) * d3 * rho) / 1000 : 0;
       } else if (type === 'PIPE') {
-        if (d1 > 0 && d2 > 0 && d2 * 2 < d1) kgm = (Math.PI * (d1 - d2) * d2 * rho) / 1000;
+        kgm = (d1 > 0 && d2 > 0 && d2 * 2 < d1) ? (Math.PI * (d1 - d2) * d2 * rho) / 1000 : 0;
       } else if (type === 'SHS') {
-        if (d1 > 0 && d2 > 0 && d2 * 2 < d1) kgm = (4 * (d1 - d2) * d2 * rho) / 1000;
+        kgm = (d1 > 0 && d2 > 0 && d2 * 2 < d1) ? (4 * (d1 - d2) * d2 * rho) / 1000 : 0;
       } else if (type === 'RHS') {
-        if (d1 > 0 && d2 > 0 && d3 > 0 && d3 * 2 < Math.min(d1, d2)) kgm = (2 * (d1 + d2 - 2 * d3) * d3 * rho) / 1000;
+        kgm = (d1 > 0 && d2 > 0 && d3 > 0 && d3 * 2 < Math.min(d1, d2)) ? (2 * (d1 + d2 - 2 * d3) * d3 * rho) / 1000 : 0;
       } else if (type === 'SQBAR') {
-        if (d1 > 0) kgm = (d1 * d1 * rho) / 1000;
+        kgm = d1 > 0 ? (d1 * d1 * rho) / 1000 : 0;
       } else if (type === 'RECTBAR') {
-        if (d1 > 0 && d2 > 0) kgm = (d1 * d2 * rho) / 1000;
+        kgm = (d1 > 0 && d2 > 0) ? (d1 * d2 * rho) / 1000 : 0;
       } else if (type === 'ROUNDBAR') {
-        if (d1 > 0) kgm = (Math.PI * 0.25 * d1 * d1 * rho) / 1000;
+        kgm = d1 > 0 ? (Math.PI * 0.25 * d1 * d1 * rho) / 1000 : 0;
       }
       if (kgm !== null && Number.isFinite(kgm)) $cl('kgm').value = +kgm.toFixed(2);
     }
@@ -11871,6 +12598,11 @@
         } else {
           bars.push({ cuts: [cut], used: cut.len, net: cut.len, remaining: Math.max(0, usable - cut.len) });
         }
+      });
+      // Deduct one parting kerf separating the last cut piece from any leftover remnant
+      bars.forEach(bar => {
+        const rawRem = usable - bar.used;
+        bar.remaining = rawRem > 1e-6 ? Math.max(0, rawRem - gr.kerf) : 0;
       });
 
       const totalStockLen = bars.length * gr.stock;
@@ -12247,23 +12979,27 @@
     return { b: 63, h: 32, t1: 20, t2: 12.4 };
   }
 
-  // Involute external gear contour in 2D (CCW around origin: [x, y]; mt = transverse module, mNorm = normal module)
-  function involuteGearContour(mt, zRaw, paDeg = 20, shift = 0, subPerTooth = 6, mNorm = mt) {
+  // Involute external gear contour in 2D (CCW around origin: [x, y]; mt = transverse module, mNorm = normal module, paTransDeg = transverse pressure angle)
+  function involuteGearContour(mt, zRaw, paDeg = 20, shift = 0, subPerTooth = 6, mNorm = mt, paTransDeg = paDeg, tipAdd = null, rootDed = null) {
     const z = Math.max(4, Math.min(240, Math.round(zRaw)));
-    const pa = deg2rad(Math.max(10, Math.min(35, paDeg)));
+    const paN = deg2rad(Math.max(10, Math.min(35, paDeg)));
+    const paT = deg2rad(Math.max(10, Math.min(55, Number.isFinite(paTransDeg) ? paTransDeg : paDeg)));
     const xShift = Math.max(-0.8, Math.min(1.0, Number.isFinite(shift) ? shift : 0));
     const mn = mNorm > 0 ? mNorm : mt;
     const rp = 0.5 * mt * z;
-    const ra = rp + mn * (1 + xShift);
-    const rf = Math.max(mn * 0.5, rp - mn * (1.25 - xShift));
-    const rb = rp * Math.cos(pa);
-    const pitchToothAng = Math.max(0.15 / z, Math.min((Math.PI * 0.82) / z, (Math.PI / 2 + 2 * xShift * Math.tan(pa)) / z));
-    const invP = Math.tan(pa) - pa;
-    const baseToothAng = Math.min((Math.PI * 0.90) / z, pitchToothAng + invP);
+    const ra = rp + (tipAdd !== null && Number.isFinite(tipAdd) ? tipAdd : mn * (1 + xShift));
+    const rf = Math.max(mn * 0.5, rp - (rootDed !== null && Number.isFinite(rootDed) ? rootDed : mn * (1.25 - xShift)));
+    const rb = rp * Math.cos(paT);
+    const pitchToothAng = Math.max(0.15 / z, Math.min((Math.PI * 0.82) / z, (Math.PI / 2 + 2 * xShift * Math.tan(paN)) / z));
+    const invP = Math.tan(paT) - paT;
+    const baseToothAng = pitchToothAng + invP;
     const rStart = Math.max(rf, rb);
+    const aStart = Math.acos(Math.min(1, rb / Math.max(rb + 1e-6, rStart)));
+    const invStart = Math.tan(aStart) - aStart;
+    const startHalfAng = Math.min((Math.PI / z) * 0.90, Math.max(0.08 / z, baseToothAng - invStart));
     const aTip = Math.acos(Math.min(1, rb / Math.max(rb + 1e-6, ra)));
     const invTip = Math.tan(aTip) - aTip;
-    const rootHalfAng = Math.min((Math.PI / z) * 0.90, baseToothAng + 0.04 / Math.sqrt(z));
+    const rootHalfAng = Math.min((Math.PI / z) * 0.90, startHalfAng + 0.04 / Math.sqrt(z));
     const tipHalfAng = Math.min(rootHalfAng, Math.max(0.08 / z, baseToothAng - invTip));
     const step = (Math.PI * 2) / z;
     const pts = [];
@@ -13159,11 +13895,13 @@
         x0 = Math.max(0, Math.min(totalLen - 1, x0));
         w = Math.max(2, Math.min(totalLen - x0, w));
       }
-      const mt = g.type === 'HELICAL' ? m / Math.max(0.3, Math.cos(deg2rad(beta))) : m;
+      const cosBeta = g.type === 'HELICAL' ? Math.max(0.3, Math.cos(deg2rad(beta))) : 1;
+      const mt = m / cosBeta;
+      const paT = g.type === 'HELICAL' ? rad2deg(Math.atan(Math.tan(deg2rad(pa)) / cosBeta)) : pa;
       const rp = 0.5 * mt * z;
       const ra = rp + m;
       const rf = Math.max(m * 0.4, rp - 1.25 * m);
-      return { ...g, idx, z, m, mt, beta, pa, x0, x1: x0 + w, w, pcd: rp * 2, od: ra * 2, rootD: rf * 2, rp, ra, rf, hostIdx: host ? host.idx : -1 };
+      return { ...g, idx, z, m, mt, beta, pa, paT, x0, x1: x0 + w, w, pcd: rp * 2, od: ra * 2, rootD: rf * 2, rp, ra, rf, hostIdx: host ? host.idx : -1 };
     });
 
     const keys = shaftKeys.map((k, idx) => {
@@ -13406,7 +14144,8 @@
               g.partUid = parseInt(sel.value, 10) || 0;
               const host = shaftSteps.find(s => s.uid === g.partUid);
               if (host) {
-                g.m = +Math.max(0.5, Math.max(host.d1, host.d2) / (g.z + 2)).toFixed(2);
+                const cosB = g.type === 'HELICAL' ? Math.max(0.3, Math.cos(deg2rad(Math.max(0, Math.min(45, g.beta || 0))))) : 1;
+                g.m = +Math.max(0.5, Math.max(host.d1, host.d2) / (g.z / cosB + 2)).toFixed(2);
                 g.w = +Math.max(6, host.len * 0.78).toFixed(1);
               }
             } else {
@@ -13684,7 +14423,7 @@
         g.save();
         if (sec.kind === 'gear') {
           const gr = sec.item, k = maxR / Math.max(1, gr.ra);
-          const { pts } = involuteGearContour(gr.mt, gr.z, gr.pa, 0, 4, gr.m);
+          const { pts } = involuteGearContour(gr.mt, gr.z, gr.pa, 0, 4, gr.m, gr.paT);
           g.strokeStyle = '#facc15'; g.fillStyle = 'rgba(250, 204, 21, 0.14)'; g.lineWidth = 1.1;
           g.beginPath();
           pts.forEach((p, pi) => pi ? g.lineTo(scx + p.x * k, stripY - p.y * k) : g.moveTo(scx + p.x * k, stripY - p.y * k));
@@ -13764,7 +14503,7 @@
       const activeKeys = sg.keys.filter(kw => xm >= kw.x0 && xm <= kw.x1);
 
       if (activeGear) {
-        const { pts } = involuteGearContour(activeGear.mt, activeGear.z, activeGear.pa, 0, 4, activeGear.m);
+        const { pts } = involuteGearContour(activeGear.mt, activeGear.z, activeGear.pa, 0, 4, activeGear.m, activeGear.paT);
         const yz = pts.map(p => [p.x, p.y]);
         const handSign = activeGear.hand === 'L' ? -1 : 1;
         const spanW = xb - xa;
@@ -13890,14 +14629,18 @@
             line('OUTLINE', st.x1 - rCh, r2, st.x1 - rCh, -r2);
           }
         }
-        line('OUTLINE', st.x0, -r1 + lCh, st.x0, r1 - lCh);
-        line('OUTLINE', st.x1, -r2 + rCh, st.x1, r2 - rCh);
-        if (idx > 0) {
-          const prevR = sg.steps[idx - 1].d2 * 0.5;
-          if (Math.abs(prevR - r1) > 1e-4) {
-            const bigR = Math.max(prevR, r1);
-            line('OUTLINE', st.x0, -bigR, st.x0, bigR);
-          }
+        if (idx === 0) {
+          line('OUTLINE', st.x0, -(r1 - lCh), st.x0, r1 - lCh);
+        } else {
+          const prev = sg.steps[idx - 1];
+          const prevR = prev.d2 * 0.5;
+          const prevCh = Math.min(sg.defChamfer, prev.len * 0.25, prev.d1 * 0.125, prev.d2 * 0.125);
+          const prevRCh = prev.rEdge !== 'none' ? prevCh : 0;
+          const faceR = Math.max(prevR - prevRCh, r1 - lCh);
+          line('OUTLINE', st.x0, -faceR, st.x0, faceR);
+        }
+        if (idx === sg.steps.length - 1) {
+          line('OUTLINE', st.x1, -(r2 - rCh), st.x1, r2 - rCh);
         }
         add('dim', 'DIM', { axis: 'h', x1: ox + st.x0, y1: oy - r1, x2: ox + st.x1, y2: oy - r2, px: ox + (st.x0 + st.x1) * 0.5, py: oy - sg.maxDia * 0.65 });
         const dTpl = st.d1 === st.d2 ? `Ø{{L:${st.d1}}}` : `Ø{{L:${st.d1}}}→{{L:${st.d2}}}`;
@@ -13964,7 +14707,7 @@
 
       let secX = sg.totalLen + sg.maxDia * 1.1;
       sg.gears.forEach(gr => {
-        const { pts } = involuteGearContour(gr.mt, gr.z, gr.pa, 0, 6, gr.m);
+        const { pts } = involuteGearContour(gr.mt, gr.z, gr.pa, 0, 6, gr.m, gr.paT);
         add('polygon', 'OUTLINE', { points: pts.map(p => ({ x: ox + secX + p.x, y: oy + p.y })) });
         add('circle', 'CENTER', { cx: ox + secX, cy: oy, r: gr.rp });
         if (sg.bore > 0 && sg.bore < gr.rootD) add('circle', 'OUTLINE', { cx: ox + secX, cy: oy, r: sg.bore * 0.5 });
@@ -14035,7 +14778,7 @@
     modal.classList.add('open');
   }
 
-  ['bore', 'chamfer', 'mat'].forEach(id => $sh(id).addEventListener('input', updateShaftPreview));
+  ['bore', 'chamfer', 'mat'].forEach(id => { $sh(id).addEventListener('input', updateShaftPreview); $sh(id).addEventListener('change', updateShaftPreview); });
   $sh('fit-len').onclick = () => {
     const target = (calc($sh('total-len').value) || 0) * unitF();
     if (!(target > 1)) { showToast('Enter a valid Total Length > 0'); return; }
@@ -14066,7 +14809,22 @@
   const GR_LEN_IDS = ['gr-m', 'gr-dia', 'gr-b', 'gr-bore', 'gr-kw-w', 'gr-kw-d', 'gr-hub-d', 'gr-hub-l', 'gr-web-t', 'gr-rim-t', 'gr-holes-d'];
   let grPrevType = 'SPUR';
 
-  function computeModuleFromGearDia(type, sizeMode, diaMm, z, beta, shift) {
+  function rackToothProfile(m, paDeg) {
+    const p = Math.PI * m, hTooth = 2.25 * m;
+    const tanA = Math.tan(deg2rad(Math.max(10, Math.min(35, Number.isFinite(paDeg) ? paDeg : 20))));
+    const halfTip = Math.max(p * 0.04, p * 0.25 - m * tanA);
+    const halfRoot = Math.min(p * 0.485, p * 0.25 + 1.25 * m * tanA);
+    return { p, hTooth, xa: p * 0.5 - halfRoot, xb: p * 0.5 - halfTip, xc: p * 0.5 + halfTip, xd: p * 0.5 + halfRoot };
+  }
+
+  function readGearConeDeg(z) {
+    const z2 = Math.max(4, Math.round(calc($gr('z2').value) || z));
+    let c = calc($gr('cone').value);
+    if (!Number.isFinite(c) || c <= 1 || c >= 89) c = rad2deg(Math.atan2(z, z2));
+    return c;
+  }
+
+  function computeModuleFromGearDia(type, sizeMode, diaMm, z, beta, shift, coneDeg = 45) {
     if (!(diaMm > 0) || !(z > 0)) return 0.2;
     if (type === 'RACK') {
       return Math.max(0.2, diaMm / (Math.PI * z));
@@ -14077,9 +14835,11 @@
       return Math.max(0.2, diaMm / denom);
     }
     const isHelicalLike = type === 'HELICAL' || type === 'HERRINGBONE' || type === 'WORMWHEEL';
+    const isBevel = type === 'BEVEL' || type === 'SPIRALBEVEL';
     const cosB = isHelicalLike ? Math.max(0.3, Math.cos(deg2rad(beta))) : 1;
+    const cosCone = isBevel ? Math.cos(deg2rad(coneDeg || 45)) : 1;
     if (sizeMode === 'pcd') return Math.max(0.2, (diaMm * cosB) / z);
-    return Math.max(0.2, diaMm / Math.max(0.5, (z / cosB) + 2 * (1 + shift)));
+    return Math.max(0.2, diaMm / Math.max(0.5, (z / cosB) + 2 * (1 + shift) * cosCone));
   }
 
   function syncGearModuleFromDia() {
@@ -14092,19 +14852,23 @@
     const z = type === 'WORM' ? Math.max(1, Math.min(6, rawZ)) : Math.max(4, Math.min(240, rawZ));
     const beta = Math.max(0, Math.min(60, calc($gr('beta').value) || 0));
     const shift = Math.max(-0.8, Math.min(1.0, calc($gr('shift').value) || 0));
+    const coneDeg = readGearConeDeg(z);
     if (diaMm > 0) {
-      const mMm = computeModuleFromGearDia(type, mode, diaMm, z, beta, shift);
+      const mMm = computeModuleFromGearDia(type, mode, diaMm, z, beta, shift, coneDeg);
       $gr('m').value = String(+((mMm / uf).toFixed(unitMode === 'in' ? Math.max(4, PREC) : Math.max(3, PREC))));
     }
   }
 
-  function gearDiaFromModule(type, sizeMode, mMm, z, beta, shift) {
+  function gearDiaFromModule(type, sizeMode, mMm, z, beta, shift, coneDeg = 45) {
     if (type === 'RACK') return Math.PI * mMm * z;
-    const mt = (type === 'HELICAL' || type === 'HERRINGBONE' || type === 'WORMWHEEL') ? mMm / Math.max(0.3, Math.cos(deg2rad(beta))) : mMm;
+    const isHelicalLike = type === 'HELICAL' || type === 'HERRINGBONE' || type === 'WORMWHEEL';
+    const isBevel = type === 'BEVEL' || type === 'SPIRALBEVEL';
+    const mt = isHelicalLike ? mMm / Math.max(0.3, Math.cos(deg2rad(beta))) : mMm;
     const pcd = type === 'WORM'
       ? Math.max(mMm * 7, (mMm * z) / Math.max(0.08, Math.tan(deg2rad(Math.max(4, Math.min(35, beta || 8))))))
       : mt * z;
-    return sizeMode === 'pcd' ? pcd : (pcd + 2 * mMm * (1 + shift));
+    const cosCone = isBevel ? Math.cos(deg2rad(coneDeg || 45)) : 1;
+    return sizeMode === 'pcd' ? pcd : (pcd + 2 * mMm * (1 + shift) * cosCone);
   }
 
   function syncGearDiaFromModule(mMm) {
@@ -14115,7 +14879,8 @@
     const z = type === 'WORM' ? Math.max(1, Math.min(6, rawZ)) : Math.max(4, Math.min(240, rawZ));
     const beta = Math.max(0, Math.min(60, calc($gr('beta').value) || 0));
     const shift = Math.max(-0.8, Math.min(1.0, calc($gr('shift').value) || 0));
-    $gr('dia').value = mmToModalStr(gearDiaFromModule(type, mode, mMm, z, beta, shift));
+    const coneDeg = readGearConeDeg(z);
+    $gr('dia').value = mmToModalStr(gearDiaFromModule(type, mode, mMm, z, beta, shift, coneDeg));
   }
   let grSavedRotaryZ = 24, grSavedWormZ = 1;
   let grSavedRotaryBMm = 36, grSavedWormBMm = 72;
@@ -14235,7 +15000,7 @@
     let m;
     if (sizeMode !== 'module') {
       const diaMm = (calc($gr('dia').value) || 0) * uf;
-      m = diaMm > 0 ? computeModuleFromGearDia(type, sizeMode, diaMm, z, beta, shift) : Math.max(0.2, (calc($gr('m').value) || 0) * uf);
+      m = diaMm > 0 ? computeModuleFromGearDia(type, sizeMode, diaMm, z, beta, shift, coneDeg) : Math.max(0.2, (calc($gr('m').value) || 0) * uf);
     } else {
       m = Math.max(0.2, (calc($gr('m').value) || 0) * uf);
     }
@@ -14243,8 +15008,8 @@
     const rackHeightClamped = type === 'RACK' && rawB < minRackH - 0.05;
     const b = type === 'RACK' ? Math.max(rawB, minRackH) : rawB;
     const kwMode = parseInt($gr('kw-mode').value, 10) || 0;
-    const kwW = Math.max(1, (calc($gr('kw-w').value) || 0) * uf);
-    const kwD = Math.max(0.5, (calc($gr('kw-d').value) || 0) * uf);
+    const rawKwW = Math.max(1, (calc($gr('kw-w').value) || 0) * uf);
+    const rawKwD = Math.max(0.5, (calc($gr('kw-d').value) || 0) * uf);
     const rawKwAng = calc($gr('kw-ang').value);
     const kwAng = Number.isFinite(rawKwAng) ? rawKwAng : 90;
     const hubType = $gr('hub-type').value;
@@ -14255,15 +15020,23 @@
     const rawHolesD = Math.max(2, (calc($gr('holes-d').value) || 0) * uf);
     const rho = parseFloat($gr('mat').value) || 7.85;
 
-    const mt = (type === 'HELICAL' || type === 'HERRINGBONE' || type === 'WORMWHEEL') ? m / Math.max(0.3, Math.cos(deg2rad(beta))) : m;
+    const isHelicalLike = type === 'HELICAL' || type === 'HERRINGBONE' || type === 'WORMWHEEL';
+    const cosBeta = isHelicalLike ? Math.max(0.3, Math.cos(deg2rad(beta))) : 1;
+    const mt = m / cosBeta;
+    const paT = isHelicalLike ? rad2deg(Math.atan(Math.tan(deg2rad(pa)) / cosBeta)) : pa;
     const pcd = type === 'WORM'
       ? Math.max(m * 7, (m * z) / Math.max(0.08, Math.tan(deg2rad(Math.max(4, Math.min(35, beta || 8))))))
       : mt * z;
+    const effBeta = type === 'WORM' ? rad2deg(Math.atan((m * z) / Math.max(1e-6, pcd))) : beta;
+    const wormLeadClamped = type === 'WORM' && Math.abs(effBeta - beta) > 0.15;
     const rp = pcd * 0.5;
-    const addendum = m * (1 + shift);
-    const dedendum = m * (1.25 - shift);
-    const od = type === 'RACK' ? b : pcd + 2 * addendum;
-    const rootD = type === 'RACK' ? Math.max(2, b - 2.25 * m) : Math.max(2, pcd - 2 * dedendum);
+    const addendum = type === 'RACK' ? m : m * (1 + shift);
+    const dedendum = type === 'RACK' ? 1.25 * m : m * (1.25 - shift);
+    const cosCone = isBevel ? Math.cos(deg2rad(coneDeg)) : 1;
+    const tipAdd = addendum * cosCone;
+    const rootDed = dedendum * cosCone;
+    const od = type === 'RACK' ? b : pcd + 2 * tipAdd;
+    const rootD = type === 'RACK' ? Math.max(2, b - 2.25 * m) : Math.max(2, pcd - 2 * rootDed);
     const ra = od * 0.5, rf = rootD * 0.5;
     const rackLen = Math.PI * m * z;
     const wLen = type === 'WORM' ? Math.max(m * 3, b) : b;
@@ -14277,8 +15050,13 @@
     const hubD = Math.min(maxHubD, Math.max(bore + Math.min(2, (maxHubD - bore) * 0.5), rawHubD));
     const hubL = Math.max(b, (calc($gr('hub-l').value) || 0) * uf);
 
-    // Recessed web & weight-reduction hole geometry (unified 2D/3D clamping so holes never cut keyway, hub, rim, or neighbors)
+    // Recessed web & weight-reduction hole geometry (unified 2D/3D clamping so holes/keyways never cut hub, rim, or tooth roots)
     const rBore = bore * 0.5;
+    const maxKwW = rBore > 0.5 ? Math.max(1, rBore * 1.3) : rawKwW;
+    const kwW = Math.max(1, Math.min(maxKwW, rawKwW));
+    const kwOuterLim = hubType !== 'none' ? Math.min(rf - 0.5, hubD * 0.5 - 0.35) : (rf - 0.5);
+    const maxKwD = rBore > 0.5 ? Math.max(0.4, kwOuterLim - rBore) : rawKwD;
+    const kwD = Math.max(0.4, Math.min(maxKwD, rawKwD));
     const kwClearR = (rBore > 0.5 && kwMode > 0)
       ? Math.min(rf - 0.5, Math.max(rBore + kwD + 2.0, rBore * 1.4))
       : (rBore > 0 ? rBore + 1.5 : 0);
@@ -14302,9 +15080,17 @@
     }
     const holesClamped = !isBevel && type !== 'RACK' && type !== 'WORM' && rawHolesN > 0 && (holesN === 0 || holesD < rawHolesD - 0.05);
 
-    let volMm3 = type === 'RACK'
-      ? rackLen * b * Math.max(m * 3.5, 18)
-      : Math.PI * Math.max(1, rp * rp - (bore * 0.5) * (bore * 0.5)) * wLen;
+    let volMm3;
+    if (type === 'RACK') {
+      volMm3 = rackLen * (b - 1.125 * m) * Math.max(m * 3.5, 18);
+    } else if (isBevel) {
+      const coneScale = Math.max(0.28, 1 - (b * Math.sin(deg2rad(coneDeg))) / Math.max(1, rp));
+      const rp2 = rp * coneScale;
+      const frustumVol = (Math.PI * b / 3) * (rp * rp + rp * rp2 + rp2 * rp2);
+      volMm3 = Math.max(100, frustumVol - Math.PI * (bore * 0.5) * (bore * 0.5) * b);
+    } else {
+      volMm3 = Math.PI * Math.max(1, rp * rp - (bore * 0.5) * (bore * 0.5)) * wLen;
+    }
     if (type !== 'RACK' && type !== 'WORM') {
       if (hubType !== 'none' && hubL > b) {
         volMm3 += Math.PI * ((hubD * 0.5) ** 2 - (bore * 0.5) ** 2) * (hubL - b);
@@ -14320,11 +15106,11 @@
     const weightKg = Math.max(0.01, (volMm3 * rho) / 1e6);
 
     return {
-      type, m, mt, z, pa, b, wLen, beta, hand, z2, coneDeg, shift,
+      type, m, mt, z, pa, paT, b, wLen, beta, effBeta, wormLeadClamped, hand, z2, coneDeg, shift,
       bore, kwMode, kwW, kwD, kwAng,
       hubType, hubD, hubL, webType, webT, rimT, hasRecess, rInnerBoss, rRimIn,
       holeBandIn, holeBandOut, holesN, holesD, holesPcd, holesClamped,
-      pcd, rp, od, ra, rootD, rf, addendum, dedendum, rackLen, rackHeightClamped, weightKg
+      pcd, rp, od, ra, rootD, rf, addendum, dedendum, tipAdd, rootDed, rackLen, rackHeightClamped, weightKg
     };
   }
 
@@ -14337,7 +15123,7 @@
     if (gr.type === 'RACK') {
       const sc = Math.min((cv.width - 130) / Math.max(20, gr.rackLen), (cv.height - 96) / Math.max(10, gr.b));
       const ox = cv.width * 0.45 - (gr.rackLen * sc) / 2, oy = cv.height * 0.54 + (gr.b * sc) / 2;
-      const p = Math.PI * gr.m, hTooth = 2.25 * gr.m;
+      const { p, hTooth, xa, xb, xc, xd } = rackToothProfile(gr.m, gr.pa);
       g.save();
       g.strokeStyle = '#38bdf8'; g.fillStyle = 'rgba(56, 189, 248, 0.12)'; g.lineWidth = 1.4;
       g.beginPath();
@@ -14345,10 +15131,10 @@
       g.lineTo(ox + gr.rackLen * sc, oy - (gr.b - hTooth) * sc);
       for (let i = gr.z - 1; i >= 0; i--) {
         const x0 = i * p;
-        g.lineTo(ox + (x0 + p * 0.85) * sc, oy - (gr.b - hTooth) * sc);
-        g.lineTo(ox + (x0 + p * 0.68) * sc, oy - gr.b * sc);
-        g.lineTo(ox + (x0 + p * 0.32) * sc, oy - gr.b * sc);
-        g.lineTo(ox + (x0 + p * 0.15) * sc, oy - (gr.b - hTooth) * sc);
+        g.lineTo(ox + (x0 + xd) * sc, oy - (gr.b - hTooth) * sc);
+        g.lineTo(ox + (x0 + xc) * sc, oy - gr.b * sc);
+        g.lineTo(ox + (x0 + xb) * sc, oy - gr.b * sc);
+        g.lineTo(ox + (x0 + xa) * sc, oy - (gr.b - hTooth) * sc);
       }
       g.lineTo(ox, oy - (gr.b - hTooth) * sc);
       g.closePath(); g.fill(); g.stroke();
@@ -14398,7 +15184,7 @@
       const sideW = gr.hubType !== 'none' ? gr.hubL : gr.b;
       const sc = Math.min((cv.width * 0.35) / Math.max(10, gr.od), (cv.height - 92) / Math.max(10, gr.od), (cv.width * 0.24) / Math.max(10, sideW));
 
-      const { pts } = involuteGearContour(gr.mt, gr.z, gr.pa, gr.shift, 6, gr.m);
+      const { pts } = involuteGearContour(gr.mt, gr.z, gr.pa, gr.shift, 6, gr.m, gr.paT, gr.tipAdd, gr.rootDed);
       g.save();
       g.strokeStyle = '#38bdf8'; g.fillStyle = 'rgba(56, 189, 248, 0.10)'; g.lineWidth = 1.3;
       g.beginPath();
@@ -14455,7 +15241,8 @@
       const xW0 = rightCx - (gr.webT * 0.5) * sc, xW1 = rightCx + (gr.webT * 0.5) * sc;
       const rB = (gr.bore * 0.5) * sc, rH = (gr.hubD * 0.5) * sc, rBoss = gr.rInnerBoss * sc, rRim = gr.rRimIn * sc;
       const rF = gr.rf * sc, rA = gr.ra * sc, rP = gr.rp * sc;
-      const coneShift = isBevel ? gr.b * Math.sin(deg2rad(gr.coneDeg)) * 0.45 * sc : 0;
+      const maxConeShiftMm = Math.max(0, gr.rf - Math.max(gr.bore * 0.5 + 1.5, gr.rf * 0.25));
+      const coneShift = isBevel ? Math.min(maxConeShiftMm, gr.b * Math.sin(deg2rad(gr.coneDeg)) * 0.45) * sc : 0;
       const rHFront = isBevel ? Math.min(rH, Math.max(rB + 1, rF - coneShift - 1)) : rH;
 
       const drawHalfSection = sign => {
@@ -14540,11 +15327,14 @@
         <div class="fab-stat"><span>Estimated Weight</span><span>${fmt(gr.weightKg)} kg</span></div>${rackWarn}`;
     } else if (gr.type === 'WORM') {
       const pAx = Math.PI * gr.m, lead = pAx * gr.z;
+      const wormWarn = gr.wormLeadClamped
+        ? `<div style="color:#f59e0b;font-size:10.5px;margin-top:3px">⚠ Effective lead angle is ${fmt(gr.effBeta, 1)}° (minimum worm PCD clamped to 7·m = Ø${fmtL(gr.pcd)} ${u}).</div>`
+        : '';
       $gr('stats').innerHTML = `
         <div class="fab-stat"><span>Pitch Ø / Outer Ø / Root Ø</span><span>Ø${fmtL(gr.pcd)} / Ø${fmtL(gr.od)} / Ø${fmtL(gr.rootD)} ${u}</span></div>
         <div class="fab-stat"><span>Axial Pitch / Lead</span><span>${fmtL(pAx)} / ${fmtL(lead)} ${u}</span></div>
-        <div class="fab-stat"><span>Module / Starts / Length</span><span>m=${fmtL(gr.m)} • ${gr.z} start(s) • L=${fmtL(gr.wLen)} ${u} • γ=${fmt(gr.beta, 1)}°</span></div>
-        <div class="fab-stat"><span>Estimated Weight</span><span>${fmt(gr.weightKg)} kg</span></div>`;
+        <div class="fab-stat"><span>Module / Starts / Length</span><span>m=${fmtL(gr.m)} • ${gr.z} start(s) • L=${fmtL(gr.wLen)} ${u} • γ=${fmt(gr.effBeta, 1)}°</span></div>
+        <div class="fab-stat"><span>Estimated Weight</span><span>${fmt(gr.weightKg)} kg</span></div>${wormWarn}`;
     } else {
       const holeWarn = gr.holesClamped
         ? `<div style="color:#f59e0b;font-size:10.5px;margin-top:3px">⚠ Weight holes ${gr.holesN > 0 ? `clamped to Ø${fmtL(gr.holesD)} ${u}` : 'omitted (insufficient web room)'} to clear hub, keyway &amp; tooth root.</div>`
@@ -14564,7 +15354,8 @@
 
     // 1. Linear Gear Rack — base subdivided per tooth pitch along X so teeth NEVER sort behind the base!
     if (gr.type === 'RACK') {
-      const p = Math.PI * gr.m, hTooth = 2.25 * gr.m, faceW = Math.max(gr.m * 3.5, 18);
+      const { p, hTooth, xa: rxa, xb: rxb, xc: rxc, xd: rxd } = rackToothProfile(gr.m, gr.pa);
+      const faceW = Math.max(gr.m * 3.5, 18);
       const y0 = -faceW * 0.5, y1 = faceW * 0.5;
       const zBase = -gr.b * 0.5, zRoot = gr.b * 0.5 - hTooth, zTip = gr.b * 0.5;
       const toothTint = [1.05, 0.96, 0.78];
@@ -14572,7 +15363,7 @@
         const x0 = -gr.rackLen * 0.5 + i * p, x1 = x0 + p;
         // One base box slice directly underneath tooth i
         pushBox3D(mesh, x0, x1, y0, y1, zBase, zRoot, null, { nx: i === 0, px: i === gr.z - 1 });
-        const xa = x0 + p * 0.16, xb = x0 + p * 0.32, xc = x0 + p * 0.68, xd = x0 + p * 0.84;
+        const xa = x0 + rxa, xb = x0 + rxb, xc = x0 + rxc, xd = x0 + rxd;
         pushCCWQuad(mesh, [xa, y0, zRoot], [xd, y0, zRoot], [xc, y0, zTip], [xb, y0, zTip], toothTint);
         pushCCWQuad(mesh, [xa, y1, zRoot], [xb, y1, zTip], [xc, y1, zTip], [xd, y1, zRoot], toothTint);
         pushCCWQuad(mesh, [xb, y0, zTip], [xc, y0, zTip], [xc, y1, zTip], [xb, y1, zTip], toothTint);
@@ -14600,7 +15391,7 @@
     }
 
     // 3. Rotary Gears (Spur, Helical, Herringbone, Bevel, Spiral Bevel, Worm Wheel)
-    const { pts } = involuteGearContour(gr.mt, gr.z, gr.pa, gr.shift, 6, gr.m);
+    const { pts } = involuteGearContour(gr.mt, gr.z, gr.pa, gr.shift, 6, gr.m, gr.paT, gr.tipAdd, gr.rootDed);
     const yz = pts.map(p => [p.x, p.y]);
     const handSign = gr.hand === 'L' ? -1 : 1;
     const isBevel = gr.type === 'BEVEL' || gr.type === 'SPIRALBEVEL';
@@ -14741,14 +15532,14 @@
 
     if (mode !== '3d') {
       if (gr.type === 'RACK') {
-        const p = Math.PI * gr.m, hTooth = 2.25 * gr.m;
+        const { p, hTooth, xa, xb, xc, xd } = rackToothProfile(gr.m, gr.pa);
         const pts = [{ x: ox, y: oy }, { x: ox + gr.rackLen, y: oy }, { x: ox + gr.rackLen, y: oy + gr.b - hTooth }];
         for (let i = gr.z - 1; i >= 0; i--) {
           const x0 = i * p;
-          pts.push({ x: ox + x0 + p * 0.85, y: oy + gr.b - hTooth });
-          pts.push({ x: ox + x0 + p * 0.68, y: oy + gr.b });
-          pts.push({ x: ox + x0 + p * 0.32, y: oy + gr.b });
-          pts.push({ x: ox + x0 + p * 0.15, y: oy + gr.b - hTooth });
+          pts.push({ x: ox + x0 + xd, y: oy + gr.b - hTooth });
+          pts.push({ x: ox + x0 + xc, y: oy + gr.b });
+          pts.push({ x: ox + x0 + xb, y: oy + gr.b });
+          pts.push({ x: ox + x0 + xa, y: oy + gr.b - hTooth });
         }
         pts.push({ x: ox, y: oy + gr.b - hTooth });
         add('polygon', 'OUTLINE', { points: pts });
@@ -14777,7 +15568,7 @@
         add('dim', 'DIM', { axis: 'v', x1: ox + wLen, y1: oy - gr.ra, x2: ox + wLen, y2: oy + gr.ra, px: ox + wLen + stub + th * 3, py: oy });
       } else {
         const fcx = ox + gr.ra, fcy = oy;
-        const { pts } = involuteGearContour(gr.mt, gr.z, gr.pa, gr.shift, 6, gr.m);
+        const { pts } = involuteGearContour(gr.mt, gr.z, gr.pa, gr.shift, 6, gr.m, gr.paT, gr.tipAdd, gr.rootDed);
         add('polygon', 'OUTLINE', { points: pts.map(p => ({ x: fcx + p.x, y: fcy + p.y })) });
         add('circle', 'CENTER', { cx: fcx, cy: fcy, r: gr.rp });
         add('circle', 'OUTLINE', { cx: fcx, cy: fcy, r: gr.rf, linetype: 'HIDDEN' });
@@ -14793,13 +15584,15 @@
         if (gr.bore > 0 && gr.bore < gr.rootD) {
           const rb = gr.bore * 0.5;
           if (gr.kwMode > 0) {
-            const hw = gr.kwW * 0.5, aStart = Math.asin(Math.min(0.95, hw / Math.max(0.1, rb)));
+            const hw = Math.min(rb * 0.65, gr.kwW * 0.5);
+            const aStart = Math.asin(Math.min(0.92, hw / Math.max(0.1, rb)));
+            const kwTop = Math.min(gr.rf - 0.35, rb + gr.kwD);
             const rot0 = deg2rad(gr.kwAng);
             for (let k = 0; k < gr.kwMode; k++) {
               const rot = rot0 + k * Math.PI;
               const rp = (lx, ly) => ({ x: fcx + lx * Math.cos(rot) - ly * Math.sin(rot), y: fcy + lx * Math.sin(rot) + ly * Math.cos(rot) });
               const yc = Math.sqrt(Math.max(0, rb * rb - hw * hw));
-              add('polyline', 'OUTLINE', { points: [rp(yc, -hw), rp(rb + gr.kwD, -hw), rp(rb + gr.kwD, hw), rp(yc, hw)] });
+              add('polyline', 'OUTLINE', { points: [rp(yc, -hw), rp(kwTop, -hw), rp(kwTop, hw), rp(yc, hw)] });
             }
             if (gr.kwMode === 1) {
               add('arc', 'OUTLINE', { cx: fcx, cy: fcy, r: rb, startAngle: normAngle(rot0 + aStart), endAngle: normAngle(rot0 - aStart) });
@@ -14830,7 +15623,8 @@
         const xH1 = gr.hubType === 'both' ? scx + gr.hubL * 0.5 : (hubOnRight ? xB0 + gr.hubL : xB1);
         const xW0 = scx - gr.webT * 0.5, xW1 = scx + gr.webT * 0.5;
         const rB = gr.bore * 0.5, rH = gr.hubD * 0.5, rF = gr.rf, rA = gr.ra, rP = gr.rp;
-        const coneShift = isBevel ? gr.b * Math.sin(deg2rad(gr.coneDeg)) * 0.45 : 0;
+        const maxConeShift = Math.max(0, rF - Math.max(rB + 1.5, rF * 0.25));
+        const coneShift = isBevel ? Math.min(maxConeShift, gr.b * Math.sin(deg2rad(gr.coneDeg)) * 0.45) : 0;
         const rHFront = isBevel ? Math.min(rH, Math.max(rB + 1, rF - coneShift - 0.5)) : rH;
 
         line('CENTER', xH0 - sideW * 0.25, 0, xH1 + sideW * 0.25, 0);
@@ -14889,7 +15683,7 @@
         : gr.type === 'WORM'
           ? [
               ['WORM SHAFT DATA', 'VALUE'],
-              ['Hand / Lead Angle (γ)', `${gr.hand === 'L' ? 'Left-Hand' : 'Right-Hand'} / ${fmt(gr.beta, 1)}°`],
+              ['Hand / Lead Angle (γ)', `${gr.hand === 'L' ? 'Left-Hand' : 'Right-Hand'} / ${fmt(gr.effBeta, 1)}°`],
               ['Module m / Thread Starts', `{{L:${gr.m}}} {{U}} / ${gr.z}`],
               ['Axial Pitch / Lead', `{{L:${Math.PI * gr.m}}} / {{L:${Math.PI * gr.m * gr.z}}} {{U}}`],
               ['Pitch Dia (PCD) / Outer OD', `Ø{{L:${gr.pcd}}} / Ø{{L:${gr.od}}} {{U}}`],
@@ -14898,7 +15692,8 @@
             ]
           : [
               ['GEAR DATA', 'VALUE'],
-              ['Gear Type / Hand', `${gr.type}${gr.beta > 0 ? ` (${gr.hand}H)` : ''}`],
+              [(gr.type === 'HELICAL' || gr.type === 'SPIRALBEVEL' || gr.type === 'WORMWHEEL') && gr.beta > 0 ? 'Gear Type / Hand' : 'Gear Type',
+                `${gr.type}${(gr.type === 'HELICAL' || gr.type === 'SPIRALBEVEL' || gr.type === 'WORMWHEEL') && gr.beta > 0 ? ` (${gr.hand}H)` : ''}`],
               ['Module m / Teeth Z', `{{L:${gr.m}}} {{U}} / ${gr.z}`],
               ['Pitch Circle Dia (PCD)', `Ø{{L:${gr.pcd}}} {{U}}`],
               ['Outside Dia (Tip OD)', `Ø{{L:${gr.od}}} {{U}}`],
@@ -14946,11 +15741,13 @@
   };
   ['kw-mode', 'hub-type', 'web-type'].forEach(id => $gr(id).onchange = () => { configureGearFields($gr('type').value); updateGearPreview(); });
   ['m', 'dia', 'z', 'pa', 'b', 'beta', 'hand', 'z2', 'cone', 'shift', 'bore', 'kw-w', 'kw-d', 'kw-ang', 'hub-d', 'hub-l', 'web-t', 'rim-t', 'holes-n', 'holes-d', 'mat'].forEach(id => {
-    $gr(id).addEventListener('input', () => {
+    const onGrUpd = () => {
       if (id === 'z' || id === 'z2') syncBevelConeAngle();
-      if (id === 'dia' || id === 'z' || id === 'beta' || id === 'shift') syncGearModuleFromDia();
+      if (id === 'dia' || id === 'z' || id === 'z2' || id === 'cone' || id === 'beta' || id === 'shift') syncGearModuleFromDia();
       updateGearPreview();
-    });
+    };
+    $gr(id).addEventListener('input', onGrUpd);
+    if (id === 'hand' || id === 'mat') $gr(id).addEventListener('change', onGrUpd);
   });
   $gr('bore').addEventListener('change', () => {
     const bMm = (calc($gr('bore').value) || 0) * unitF();
@@ -15593,10 +16390,12 @@
     updateBearingPreview();
   };
   ['d', 'D', 'B', 'd1', 'D1', 'r', 'z', 'dw', 'lw', 'ang', 'seal', 'pb-h', 'pb-l', 'pb-a', 'pb-j', 'pb-n'].forEach(id => {
-    $br(id).addEventListener('input', () => {
+    const onBrUpd = () => {
       if (['d', 'D', 'B', 'z', 'dw'].includes(id)) $br('preset').value = 'custom';
       updateBearingPreview();
-    });
+    };
+    $br(id).addEventListener('input', onBrUpd);
+    if (id === 'seal') $br(id).addEventListener('change', onBrUpd);
     if (id === 'd' || id === 'D' || id === 'B') {
       $br(id).addEventListener('change', () => {
         autoSyncBearingShoulders(id);
@@ -15654,8 +16453,8 @@
     const rBlankIn = (W * Li) / Math.max(0.1, Lo - Li);
     const rBlankOut = rBlankIn + W;
     const blankID = rBlankIn * 2, blankOD = rBlankOut * 2;
-    const wrapDeg = Math.min(359, (Lo / (Math.PI * blankOD)) * 360);
-    const cutGapDeg = Math.max(0.5, 360 - wrapDeg);
+    const wrapDeg = Math.min(359.8, (Lo / (Math.PI * blankOD)) * 360);
+    const cutGapDeg = Math.max(0.2, 360 - wrapDeg);
 
     const flightArea1 = (Math.PI * (rBlankOut * rBlankOut - rBlankIn * rBlankIn)) * (wrapDeg / 360);
     let volMm3 = flightArea1 * thk * turns * starts;
@@ -15968,6 +16767,7 @@
   $sc('trough').onchange = () => { $sc('row-clr').style.display = $sc('trough').checked ? 'flex' : 'none'; updateScrewPreview(); };
   ['od', 'core', 'pitch', 'len', 'thk', 'hand', 'starts', 'wall', 'stub-l', 'stub-r', 'clr', 'mat'].forEach(id => {
     $sc(id).addEventListener('input', updateScrewPreview);
+    if (id === 'hand' || id === 'starts' || id === 'mat') $sc(id).addEventListener('change', updateScrewPreview);
   });
   $sc('plot').onclick = () => plotScrewConveyor('both');
   $sc('plot-3d').onclick = () => plotScrewConveyor('3d');
@@ -16752,13 +17552,15 @@
   };
   $fl('b-layout').onchange = () => { configureFlangeFields(); updateFlangePreview(); };
   ['od', 'bore', 'thk', 'pcd', 'bn', 'bd', 'rf-d', 'rf-h', 'rtj-d', 'rtj-w', 'rtj-h', 'hub-d', 'hub-l', 'wn-od', 'sw-d', 'sw-h', 'b-ang', 'mat'].forEach(id => {
-    $fl(id).addEventListener('input', () => {
+    const onFlUpd = () => {
       if (['od', 'bore', 'thk', 'pcd', 'bn', 'bd', 'hub-d', 'hub-l', 'wn-od'].includes(id) && $fl('std').value !== 'CUSTOM') {
         $fl('std').value = 'CUSTOM';
         $fl('row-nb').style.display = 'none';
       }
       updateFlangePreview();
-    });
+    };
+    $fl(id).addEventListener('input', onFlUpd);
+    if (id === 'mat') $fl(id).addEventListener('change', onFlUpd);
   });
   $fl('plot').onclick = () => plotFlange('both');
   $fl('plot-3d').onclick = () => plotFlange('3d');
