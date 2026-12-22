@@ -2812,6 +2812,15 @@
     const v = e.type === 'dim_ang' ? fmt(dimActual(e)) : fmtL(dimActual(e));
     return e.type === 'dim_rad' ? (e.isDia ? 'Ø' : 'R') + v : e.type === 'dim_ang' ? `${v}°` : e.type === 'dim_arc' ? `⌒${v}` : e.type === 'dim_ord' ? `${e.axis}=${v}` : v;
   };
+  // Radius: centre to rim. Diameter: rim to rim through the centre. The line runs on to a label outside the circle.
+  function radGeom(e) {
+    const d = Math.hypot(e.px - e.cx, e.py - e.cy);
+    const ux = d > 1e-9 ? (e.px - e.cx) / d : 1, uy = d > 1e-9 ? (e.py - e.cy) / d : 0;
+    const at = k => ({ x: e.cx + ux * k, y: e.cy + uy * k }), ang = Math.atan2(uy, ux);
+    const tips = [{ ...at(e.r), ang }];
+    if (e.isDia) tips.push({ ...at(-e.r), ang: ang + Math.PI });
+    return { a: at(e.isDia ? -e.r : 0), b: at(Math.max(e.r, d)), tips };
+  }
   function dimLabelPos(e) {
     if (e.type === 'dim' || e.type === 'dim_aligned') { const g = entityLines(e)[2]; return { x: (g.x1 + g.x2) / 2, y: (g.y1 + g.y2) / 2 }; }
     if (e.type === 'dim_rad') { const t = e.lt || 1; return { x: e.cx + (e.px - e.cx) * t, y: e.cy + (e.py - e.cy) * t }; }
@@ -3073,7 +3082,7 @@
       const o = (e.px - e.x1) * nx + (e.py - e.y1) * ny;
       return [seg(e.x1, e.y1, e.x1 + nx * o, e.y1 + ny * o), seg(e.x2, e.y2, e.x2 + nx * o, e.y2 + ny * o), seg(e.x1 + nx * o, e.y1 + ny * o, e.x2 + nx * o, e.y2 + ny * o)];
     }
-    if (e.type === 'dim_rad') return [seg(e.cx, e.cy, e.px, e.py)];
+    if (e.type === 'dim_rad') { const g = radGeom(e); return [seg(g.a.x, g.a.y, g.b.x, g.b.y)]; }
     if (e.type === 'dim_ang') return arcSegs(e.vx, e.vy, e.r, e.a1, normAngle(e.a2 - e.a1) || Math.PI * 2);
     if (e.type === 'dim_arc') {
       const span = normAngle(e.endAngle - e.startAngle) || Math.PI * 2;
@@ -3130,7 +3139,7 @@
     else if (e.type === 'text') { add(e.x, e.y); add(e.x + (e.text?.length || 1) * (e.height || 5) * 0.6, e.y + (e.height || 5)); }
     else if (e.type === 'mleader') { add(e.ax, e.ay); add(e.lx, e.ly); }
     else if (e.type === 'dim' || e.type === 'dim_aligned') { add(e.x1, e.y1); add(e.x2, e.y2); add(e.px, e.py); }
-    else if (e.type === 'dim_rad') { add(e.cx, e.cy); add(e.px, e.py); }
+    else if (e.type === 'dim_rad') { const g = radGeom(e); [g.a, g.b, ...g.tips].forEach(p => add(p.x, p.y)); add(e.px, e.py); }
     else if (e.type === 'dim_ang') { add(e.vx - e.r, e.vy - e.r); add(e.vx + e.r, e.vy + e.r); }
     else if (e.type === 'dim_arc') { add(e.cx - e.dimR, e.cy - e.dimR); add(e.cx + e.dimR, e.cy + e.dimR); }
     else if (e.type === 'dim_ord') { add(e.x, e.y); add(e.lx, e.ly); }
@@ -3866,10 +3875,11 @@
   }
 
   // "2000/2" -> 1000. Only digits and + - * / ( ) are ever evaluated
+  const stripExp = s => s.replace(/([\d.])[eE][+-]?\d+/g, '$1');
   function solve(text) {
     return String(text).split(/([,<@])/).map(part => {
-      const m = part.match(/^(\s*(?:[dD]\s*)?)([\d.\s+\-*\/()]+)$/);
-      if (!m || !/[\d)]\s*[+\-*\/]|\(/.test(m[2])) return part;
+      const m = part.match(/^(\s*(?:[dD]\s*)?)([\d.eE\s+\-*\/()]+)$/);
+      if (!m || !/^[\d.\s+\-*\/()]+$/.test(stripExp(m[2])) || !/[\d)]\s*[+\-*\/]|\(/.test(stripExp(m[2]))) return part;
       const expr = m[2].replace(/(^|[^\d.])0+(?=\d)/g, '$1');
       if (/\*\*|\/\//.test(expr)) return part;
       try {
@@ -3888,7 +3898,7 @@
   }, true);
 
   // In inch mode, typed lengths and coordinates are inches. Angles, counts, factors and text are left alone.
-  const LENGTH_CMDS = new Set(['LINE', 'PLINE', 'RECT', 'CIRCLE', 'CIRCLEDIA', 'CIRCLE2P', 'MOVE', 'COPY', 'COPYBASE', 'CUTBASE', 'PASTECLIP', 'OFFSET', 'FILLET', 'CHAMFER', 'DIM', 'DIMALIGN', 'DIMRAD', 'DIMDIA', 'STRETCH', 'ARCSCL', 'ARCSER', 'ARCCSL', 'XLINE', 'SPLINE', 'ELLIPSE']);
+  const LENGTH_CMDS = new Set(['LINE', 'PLINE', 'RECT', 'CIRCLE', 'CIRCLEDIA', 'CIRCLE2P', 'MOVE', 'COPY', 'COPYBASE', 'CUTBASE', 'PASTECLIP', 'OFFSET', 'FILLET', 'CHAMFER', 'DIM', 'DIMALIGN', 'DIMRAD', 'DIMDIA', 'STRETCH', 'ARCSCL', 'ARCSER', 'ARCCSL', 'XLINE', 'SPLINE', 'ELLIPSE', 'ALIGN']);
   function typedToMm(v) {
     if (cmd.data.awaiting === 'TEXT_STR' || cmd.data.awaiting === 'MLEADER_STR') return v;
     const isPolyRadius = cmd.active === 'POLYGON' && cmd.pts.length >= 1;
@@ -3897,14 +3907,14 @@
     return v.split(/([,<@])/).map(part => {
       if (part === '<') { afterAngle = true; return part; }
       if (part === ',' || part === '@') { afterAngle = false; return part; }
-      const m = part.match(/^(\s*[dD]?\s*)(-?\d*\.?\d+)\s*$/);
+      const m = part.match(/^(\s*[dD]?\s*)(-?\d*\.?\d+(?:[eE][+-]?\d+)?)\s*$/);
       return !afterAngle && m ? m[1] + parseFloat((parseFloat(m[2]) * 25.4).toFixed(6)) : part;
     }).join('');
   }
 
   const isDynNum = s => {
     const t = String(s || '').trim();
-    return t !== '' && /^[\d.\s+\-*\/()]+$/.test(t) && Number.isFinite(calc(t));
+    return t !== '' && /^[\d.\s+\-*\/()]+$/.test(stripExp(t)) && Number.isFinite(calc(t));
   };
 
   function getDynamicPoint(basePt) {
@@ -5044,7 +5054,8 @@
       openEditor({ x: a.x - 3, y: a.y - px - 2, w: (hit.text || '').length * px * 0.62 + 40, h: px + 8 }, hit.text || '', px, setText);
     } else {
       const px = Math.max(10, (hit.height || 5) * camera.zoom), l = worldToScreen(hit.lx, hit.ly);
-      openEditor({ x: l.x + 22, y: l.y + 4 - px, w: (hit.text || '').length * px * 0.62 + 40, h: px + 8 }, hit.text || '', px, setText);
+      const w = (hit.text || '').length * px * 0.62 + 40;
+      openEditor({ x: hit.lx < hit.ax ? l.x - 22 - w : l.x + 22, y: l.y + 4 - px, w, h: px + 8 }, hit.text || '', px, setText);
     }
   }
 
@@ -6261,18 +6272,18 @@
         }
 
         const last = cmd.pts.length ? cmd.pts[cmd.pts.length - 1] : null;
-        const polarMatch = v.match(/^@?\s*(-?\d*\.?\d+)\s*<\s*(-?\d*\.?\d+)$/);
+        const polarMatch = v.match(/^@?\s*(-?\d*\.?\d+(?:[eE][+-]?\d+)?)\s*<\s*(-?\d*\.?\d+(?:[eE][+-]?\d+)?)$/);
         if (polarMatch && last) {
           const len = parseFloat(polarMatch[1]), ang = deg2rad(parseFloat(polarMatch[2]));
           handleCanvasClick({ x: last.x + len * Math.cos(ang), y: last.y + len * Math.sin(ang), snap: null });
           return;
         }
-        const relMatch = v.match(/^@\s*(-?\d*\.?\d+)\s*,\s*(-?\d*\.?\d+)$/);
+        const relMatch = v.match(/^@\s*(-?\d*\.?\d+(?:[eE][+-]?\d+)?)\s*,\s*(-?\d*\.?\d+(?:[eE][+-]?\d+)?)$/);
         if (relMatch && last) {
           handleCanvasClick({ x: last.x + parseFloat(relMatch[1]), y: last.y + parseFloat(relMatch[2]), snap: null });
           return;
         }
-        const xyMatch = v.match(/^(-?\d*\.?\d+)\s*,\s*(-?\d*\.?\d+)$/);
+        const xyMatch = v.match(/^(-?\d*\.?\d+(?:[eE][+-]?\d+)?)\s*,\s*(-?\d*\.?\d+(?:[eE][+-]?\d+)?)$/);
         if (xyMatch) {
           const x = parseFloat(xyMatch[1]), y = parseFloat(xyMatch[2]);
           if (cmd.active === 'RECT' && last) handleCanvasClick({ x: last.x + x, y: last.y + y, snap: null });
@@ -6284,13 +6295,13 @@
           handleCanvasClick(pt);
           return;
         }
-        const diaMatch = v.match(/^[dD]\s*(\d*\.?\d+)$/);
+        const diaMatch = v.match(/^[dD]\s*(\d*\.?\d+(?:[eE][+-]?\d+)?)$/);
         if (diaMatch && cmd.active === 'CIRCLE' && last) {
           const r = parseFloat(diaMatch[1]) / 2;
           if (r > 0) { saveState(); entities.push({ id: nextId++, type: 'circle', layer: activeLayer, color: 'BYLAYER', cx: last.x, cy: last.y, r }); cancelCommand(); }
           return;
         }
-        const numMatch = v.match(/^-?\d*\.?\d+$/);
+        const numMatch = v.match(/^-?\d*\.?\d+(?:[eE][+-]?\d+)?$/);
         if (numMatch) {
           const num = parseFloat(v);
           if (cmd.data.awaiting === 'FILLET_R' || cmd.active === 'FILLET') {
@@ -6979,10 +6990,13 @@
       ctx.fillText(e.text || '', p.x, p.y);
     } else if (e.type === 'mleader') {
       const a = worldToScreen(e.ax, e.ay), l = worldToScreen(e.lx, e.ly);
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(l.x, l.y); ctx.lineTo(l.x + 22, l.y); ctx.stroke();
+      const dir = e.lx < e.ax ? -1 : 1;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(l.x, l.y); ctx.lineTo(l.x + dir * 22, l.y); ctx.stroke();
       drawArrowCanvas(a.x, a.y, Math.atan2(a.y - l.y, a.x - l.x));
       ctx.font = `${Math.max(10, (e.height || 5) * camera.zoom)}px Consolas, monospace`;
-      ctx.fillText(e.text || '', l.x + 26, l.y + 4);
+      ctx.textAlign = dir < 0 ? 'right' : 'left';
+      ctx.fillText(e.text || '', l.x + dir * 26, l.y + 4);
+      ctx.textAlign = 'left';
     } else if (e.type === 'dim') {
       const horiz = dimIsHoriz(e);
       ctx.font = `${e.height > 0 ? Math.max(9, e.height * camera.zoom) : 11}px Consolas, monospace`;
@@ -7009,8 +7023,9 @@
       ctx.fillText(dimText(e, fmtL(len)), (oa.x + ob.x) / 2 - 12, (oa.y + ob.y) / 2 - 6);
     } else if (e.type === 'dim_rad') {
       const c = worldToScreen(e.cx, e.cy), p = worldToScreen(e.px, e.py);
-      ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(p.x, p.y); ctx.stroke();
-      drawArrowCanvas(p.x, p.y, Math.atan2(p.y - c.y, p.x - c.x));
+      const g = radGeom(e), ga = worldToScreen(g.a.x, g.a.y), gb = worldToScreen(g.b.x, g.b.y);
+      ctx.beginPath(); ctx.moveTo(ga.x, ga.y); ctx.lineTo(gb.x, gb.y); ctx.stroke();
+      g.tips.forEach(t => { const q = worldToScreen(t.x, t.y); drawArrowCanvas(q.x, q.y, -t.ang); });
       ctx.font = `${e.height > 0 ? Math.max(9, e.height * camera.zoom) : 11}px Consolas, monospace`;
       const lp = e.lt ? { x: c.x + (p.x - c.x) * e.lt, y: c.y + (p.y - c.y) * e.lt } : p;
       ctx.fillText(dimText(e, (e.isDia ? 'Ø' : 'R') + fmtL(e.isDia ? e.r * 2 : e.r)), lp.x + 5, lp.y - 5);
@@ -9060,9 +9075,10 @@
         out.text(e.text || '', mapX(e.x), mapY(e.y), Math.max(2.5, (e.height || 6) * sc), cfg.boldDim);
       } else if (e.type === 'mleader') {
         const ax = mapX(e.ax), ay = mapY(e.ay), lx = mapX(e.lx), ly = mapY(e.ly);
-        out.line(ax, ay, lx, ly); out.line(lx, ly, lx + 6, ly);
+        const dir = e.lx < e.ax ? -1 : 1;
+        out.line(ax, ay, lx, ly); out.line(lx, ly, lx + dir * 6, ly);
         drawArrow(ax, ay, Math.atan2(ay - ly, ax - lx));
-        out.text(e.text || '', lx + 7, ly + 1, Math.max(2.5, (e.height || 5) * sc), cfg.boldDim);
+        out.text(e.text || '', lx + dir * 7, ly + 1, Math.max(2.5, (e.height || 5) * sc), cfg.boldDim, dir < 0);
       } else if (e.type === 'dim') {
         const horiz = dimIsHoriz(e), dh = e.height > 0 ? Math.max(2, e.height * sc) : 3;
         if (horiz) {
@@ -9086,7 +9102,9 @@
         out.text(dimText(e, fmtL(len)), (sx1 + sx2) / 2, (sy1 + sy2) / 2 - 1.5, dh, cfg.boldDim);
       } else if (e.type === 'dim_rad') {
         const cxm = mapX(e.cx), cym = mapY(e.cy), pxm = mapX(e.px), pym = mapY(e.py), dh = e.height > 0 ? Math.max(2, e.height * sc) : 3;
-        out.line(cxm, cym, pxm, pym); drawArrow(pxm, pym, Math.atan2(pym - cym, pxm - cxm));
+        const g = radGeom(e);
+        out.line(mapX(g.a.x), mapY(g.a.y), mapX(g.b.x), mapY(g.b.y));
+        g.tips.forEach(t => drawArrow(mapX(t.x), mapY(t.y), -t.ang));
         const lt = e.lt || 1;
         out.text(dimText(e, (e.isDia ? 'Ø' : 'R') + fmtL(e.isDia ? e.r * 2 : e.r)), cxm + (pxm - cxm) * lt + 1.5, cym + (pym - cym) * lt - 1.5, dh, cfg.boldDim);
       } else if (e.type === 'dim_ang') {
@@ -9225,7 +9243,7 @@
       circle: (x, y, r) => { pctx.beginPath(); pctx.arc(x * sc, y * sc, Math.max(0.5, r * sc), 0, Math.PI * 2); pctx.stroke(); },
       fill: (rings, c, a) => { pctx.save(); pctx.globalAlpha = a; pctx.fillStyle = `rgb(${c})`; pctx.beginPath(); rings.forEach(r => { r.forEach((q, i) => i ? pctx.lineTo(q[0] * sc, q[1] * sc) : pctx.moveTo(q[0] * sc, q[1] * sc)); pctx.closePath(); }); pctx.fill('evenodd'); pctx.restore(); },
       poly: (pts, c) => { pctx.save(); pctx.beginPath(); pts.forEach((a, i) => i ? pctx.lineTo(a[0] * sc, a[1] * sc) : pctx.moveTo(a[0] * sc, a[1] * sc)); pctx.closePath(); pctx.fillStyle = pctx.strokeStyle = `rgb(${c})`; pctx.fill(); pctx.lineWidth = 0.5; pctx.stroke(); pctx.restore(); },
-      text: (t, x, y, h, b) => { pctx.font = `${b ? 'bold ' : ''}${Math.max(7, h * sc)}px sans-serif`; pctx.fillText(String(t), x * sc, y * sc); }
+      text: (t, x, y, h, b, right) => { pctx.font = `${b ? 'bold ' : ''}${Math.max(7, h * sc)}px sans-serif`; pctx.textAlign = right ? 'right' : 'left'; pctx.fillText(String(t), x * sc, y * sc); pctx.textAlign = 'left'; }
     });
     if (cfg.wm) {
       const wmTxt = String(cfg.wm).trim();
@@ -9356,8 +9374,8 @@
       const p2x = x + size * Math.cos(ang + Math.PI + 0.28), p2y = y + size * Math.sin(ang + Math.PI + 0.28);
       put('SOLID', layer, ...extra, 10, x, 20, y, 30, 0, 11, p1x, 21, p1y, 31, 0, 12, p2x, 22, p2y, 32, 0, 13, p2x, 23, p2y, 33, 0);
     };
-    const text = (layer, x, y, value, h = th, extra = []) => put('TEXT', layer, ...extra, 10, x, 20, y, 30, 0, 40, h, 1,
-      String(value).replace(/[Ø⌀]/g, '%%c').replace(/°/g, '%%d').replace(/±/g, '%%p').replace(/[\r\n]+/g, ' '));
+    const text = (layer, x, y, value, h = th, extra = [], tail = []) => put('TEXT', layer, ...extra, 10, x, 20, y, 30, 0, 40, h, 1,
+      String(value).replace(/[Ø⌀]/g, '%%c').replace(/°/g, '%%d').replace(/±/g, '%%p').replace(/[\r\n]+/g, ' '), ...tail);
     const caution = e => {   // small yellow warning triangle beside a dimension whose text no longer matches
       const q = dimLabelPos(e), s0 = th * 1.2, x = q.x + th * 4, y = q.y + th * 2.5, c = [62, 2];
       [[x, y + s0, x + s0 * 0.6, y - s0 * 0.5], [x + s0 * 0.6, y - s0 * 0.5, x - s0 * 0.6, y - s0 * 0.5], [x - s0 * 0.6, y - s0 * 0.5, x, y + s0]]
@@ -9464,7 +9482,7 @@
       } else if (e.type === 'dim_rad') {
         const dth = e.height > 0 ? e.height : th;
         lines();
-        arrow(L, e.px, e.py, Math.atan2(e.py - e.cy, e.px - e.cx), arrSz, ex);
+        radGeom(e).tips.forEach(q => arrow(L, q.x, q.y, q.ang, arrSz, ex));
         const t = e.lt || 1;
         text(L, e.cx + (e.px - e.cx) * t, e.cy + (e.py - e.cy) * t, dimText(e, (e.isDia ? 'Ø' : 'R') + fmtL(e.isDia ? e.r * 2 : e.r)), dth, ex);
       } else if (e.type === 'dim_arc' || e.type === 'dim_ang') {
@@ -9495,11 +9513,14 @@
         });
       } else if (e.type === 'dim_ord') { lines(); text(L, e.lx, e.ly, dimText(e, `${e.axis}=${fmtL(e.axis === 'X' ? e.x : e.y)}`), e.height > 0 ? e.height : th, ex); }
       else if (e.type === 'mleader') {
-        const mh = e.height || 5, land = mh * 2.5;
+        const mh = e.height || 5, dir = e.lx < e.ax ? -1 : 1, land = dir * mh * 2.5;
         line(L, { x1: e.ax, y1: e.ay, x2: e.lx, y2: e.ly }, ex);
         line(L, { x1: e.lx, y1: e.ly, x2: e.lx + land, y2: e.ly }, ex);
         arrow(L, e.ax, e.ay, Math.atan2(e.ay - e.ly, e.ax - e.lx), Math.max(arrSz, mh * 0.6), ex);
-        text(L, e.lx + land + mh * 0.4, e.ly - mh * 0.35, e.text || '', mh, ex);
+        const tx = e.lx + land + dir * mh * 0.4, ty = e.ly - mh * 0.35;
+        // right-justified TEXT: 72=2 with alignment point 11/21; 10/20 approximates the start for readers that ignore it
+        if (dir > 0) text(L, tx, ty, e.text || '', mh, ex);
+        else text(L, tx - String(e.text || '').length * mh * 0.6, ty, e.text || '', mh, ex, [72, 2, 11, tx, 21, ty, 31, 0]);
       } else if (e.type === 'table') {
         const totW = e.cols * e.colW, totH = e.rows * e.rowH;
         for (let r = 0; r <= e.rows; r++) line(L, { x1: e.x, y1: e.y - r * e.rowH, x2: e.x + totW, y2: e.y - r * e.rowH }, ex);
@@ -9541,7 +9562,7 @@
       },
       rect: (x, y, w, h) => { flush(); parts.push(`<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" ${style()}/>`); },
       circle: (x, y, r) => { flush(); parts.push(`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" ${style()}/>`); },
-      text: (t, x, y, h, bold) => { flush(); parts.push(`<text x="${n(x)}" y="${n(y)}" font-size="${n(h)}" font-family="sans-serif"${bold ? ' font-weight="bold"' : ''} fill="${color}">${escSvg(t)}</text>`); },
+      text: (t, x, y, h, bold, right) => { flush(); parts.push(`<text${right ? ' text-anchor="end"' : ''} x="${n(x)}" y="${n(y)}" font-size="${n(h)}" font-family="sans-serif"${bold ? ' font-weight="bold"' : ''} fill="${color}">${escSvg(t)}</text>`); },
       fill: (rings, c, a) => { flush(); const f = `rgb(${c.map(v => Math.max(0, Math.min(255, v | 0))).join(',')})`; parts.push(`<path d="${rings.map(r => 'M' + r.map(q => q.map(n).join(',')).join(' L') + ' Z').join(' ')}" fill="${f}" fill-opacity="${Math.max(0, Math.min(1, +a || 1))}" fill-rule="evenodd" stroke="none"/>`); },
       poly: (pts, c) => { flush(); const f = `rgb(${c.map(v => Math.max(0, Math.min(255, v | 0))).join(',')})`; parts.push(`<polygon points="${pts.map(q => q.map(n).join(',')).join(' ')}" fill="${f}" stroke="${f}" stroke-width="0.1"/>`); },
       finish: (w, h, wm = '') => {
