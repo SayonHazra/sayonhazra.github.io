@@ -664,7 +664,7 @@
       <button class="qat-btn" id="qat-open" title="Import DXF / DWF">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#f59e0b" stroke-width="1.3"><path d="M2 4h4l2 2h6v7H2V4z"/></svg>
       </button>
-      <button class="qat-btn" id="qat-save" title="Save Project JSON">
+      <button class="qat-btn" id="qat-save" title="Save Drawing (Ctrl+S)">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#38bdf8" stroke-width="1.3"><path d="M3 2h8l2 2v10H3V2z"/><rect x="5" y="2" width="5" height="4"/><rect x="5" y="9" width="6" height="5"/></svg>
       </button>
       <button class="qat-btn" id="qat-plot" title="Plot / Print to PDF (Ctrl+P)">
@@ -795,6 +795,7 @@
           <div class="r-col">
             <button class="r-btn-sm" data-cmd="SCALE" title="Scale (SC)">⤢ Scale</button>
             <button class="r-btn-sm" data-cmd="STRETCH" title="Stretch (S)">⇔ Stretch</button>
+            <button class="r-btn-sm" data-cmd="ALIGN" title="Align (AL)">⫷ Align</button>
             <button class="r-btn-sm" data-cmd="ARRAY" title="Array (AR)">⊞ Array</button>
           </div>
           <div class="r-col">
@@ -1572,7 +1573,7 @@
     <div class="cad-modal-header"><span>MetrizCad — Command Reference</span><button class="qat-btn" id="help-close">✕</button></div>
     <div class="cad-modal-body" style="font-family:var(--font-mono);font-size:11px;line-height:1.6">
       <div><strong style="color:var(--acad-blue-soft)">DRAW:</strong> L (Line), PL (Polyline), C (Circle), REC (Rect), A (Arc), EL (Ellipse), POL (Polygon), SPL (Spline), XL (XLine), H (Hatch)</div>
-      <div><strong style="color:var(--acad-blue-soft)">MODIFY:</strong> M (Move), CO (Copy), CB (Copy Base), CUTBASE (Move to Tab), PASTE, RO (Rotate), MI (Mirror), SC (Scale), S (Stretch), O (Offset), TR (Trim), EX (Extend), F (Fillet), CHA (Chamfer), AR (Array), MA (Match Properties), X (Explode), E (Erase)</div>
+      <div><strong style="color:var(--acad-blue-soft)">MODIFY:</strong> M (Move), CO (Copy), CB (Copy Base), CUTBASE (Move to Tab), PASTE, RO (Rotate), MI (Mirror), AL (Align), SC (Scale), S (Stretch), O (Offset), TR (Trim), EX (Extend), F (Fillet), CHA (Chamfer), AR (Array), MA (Match Properties), X (Explode), E (Erase)</div>
       <div><strong style="color:var(--acad-blue-soft)">ANNOTATE:</strong> T (Text), MLEADER, DIM (Linear), DAL (Aligned), DAN (Angular), DAR (Arc Length), DRA (Radius), DDI (Diameter), DOR (Ordinate), TB (Table), DI (Distance), AA (Area)</div>
       <div><strong style="color:var(--acad-blue-soft)">INPUT:</strong> Type numbers directly while drawing. For <b>RECT</b>: type Width, press <b>Tab</b>, type Height, Enter. For <b>LINE/PLINE</b>: type Length, press <b>Tab</b>, type Angle°, Enter.</div>
       <div><strong style="color:var(--acad-blue-soft)">QUICK PARTS:</strong> SHAFT, FLANGE (FLG), SCREWCONV (Screw Conveyor), SPURGEAR, HELICALGEAR, BEVELGEAR, WORMGEAR, RACKGEAR, BALLBRG, ROLLERBRG, PILLOWBRG</div>
@@ -3940,7 +3941,7 @@
     H: 'HATCH', HATCH: 'HATCH', M: 'MOVE', MOVE: 'MOVE', CO: 'COPY', CP: 'COPY', COPY: 'COPY',
     O: 'OFFSET', OFFSET: 'OFFSET', E: 'ERASE', ERASE: 'ERASE', TR: 'TRIM', TRIM: 'TRIM', X: 'EXPLODE', EXPLODE: 'EXPLODE',
     EX: 'EXTEND', EXTEND: 'EXTEND', F: 'FILLET', FILLET: 'FILLET', CHA: 'CHAMFER', CHAMFER: 'CHAMFER',
-    RO: 'ROTATE', ROTATE: 'ROTATE', MI: 'MIRROR', MIRROR: 'MIRROR', SC: 'SCALE', SCALE: 'SCALE',
+    RO: 'ROTATE', ROTATE: 'ROTATE', MI: 'MIRROR', MIRROR: 'MIRROR', AL: 'ALIGN', ALIGN: 'ALIGN', SC: 'SCALE', SCALE: 'SCALE',
     S: 'STRETCH', STRETCH: 'STRETCH', AR: 'ARRAY', ARRAY: 'ARRAY',
     MA: 'MATCHPROP', MATCHPROP: 'MATCHPROP', MATCH: 'MATCHPROP',
     T: 'TEXT', MT: 'TEXT', DT: 'TEXT', MTEXT: 'TEXT', TEXT: 'TEXT', MLEADER: 'MLEADER',
@@ -3967,7 +3968,7 @@
     CIRCLEDIA: 'CIRCLEDIA', CIRCLE2P: 'CIRCLE2P', C2P: 'CIRCLE2P', CIRCLE3P: 'CIRCLE3P', C3P: 'CIRCLE3P',
     ARCSCE: 'ARCSCE', ARCSCA: 'ARCSCA', ARCSCL: 'ARCSCL', ARCSEA: 'ARCSEA', ARCSED: 'ARCSED', ARCSER: 'ARCSER', ARCCSE: 'ARCCSE', ARCCSA: 'ARCCSA', ARCCSL: 'ARCCSL'
   };
-  const MODIFY_SELECT_CMDS = new Set(['MOVE', 'COPY', 'COPYBASE', 'CUTBASE', 'ROTATE', 'MIRROR', 'SCALE', 'STRETCH', 'ARRAY', 'ERASE', 'EXPLODE']);
+  const MODIFY_SELECT_CMDS = new Set(['MOVE', 'COPY', 'COPYBASE', 'CUTBASE', 'ROTATE', 'MIRROR', 'SCALE', 'ALIGN', 'STRETCH', 'ARRAY', 'ERASE', 'EXPLODE']);
 
   function cancelCommand() {
     cmd = { active: null, phase: 'ACTION', step: 0, pts: [], data: {} };
@@ -4010,6 +4011,7 @@
       CUTBASE: ['Specify base point for move/cut (then switch to any tab to place):'],
       ROTATE: ['Specify base point for rotation:'],
       MIRROR: ['Specify first point of mirror line:'],
+      ALIGN: ['Specify first source point:'],
       SCALE: ['Specify base point for scale:'],
       STRETCH: ['Specify base point to stretch selected:'],
       OFFSET: [`Specify offset distance <${fmtL(toolDefaults.offsetDist)} ${unitLabel()}> or select object:`],
@@ -4218,6 +4220,17 @@
       const made = offsetCopy(cmd.data.target, pt, toolDefaults.offsetDist);
       return made ? [made] : [];
     }
+    if (c === 'ALIGN') {
+      // live preview while a destination point is being picked, and at the scale question
+      const asking = cmd.data.awaiting === 'ALIGN_SCALE';
+      if (!asking && P.length % 2 === 0) return [];
+      const t = alignTransform(asking ? P : [...P, pt], false);
+      return selectedTargets(false).slice(0, 500).map(e => {
+        const g = cloneEntity(e, true);
+        transformEntity(g, t.fn, t.ang, t.sf, t.mirrored);
+        return g;
+      });
+    }
     if (!['MOVE', 'COPY', 'STRETCH', 'ROTATE', 'SCALE', 'MIRROR'].includes(c) || !cmd.pts.length) return [];
     const b = cmd.pts[0], end = cmd.pts[1] || pt;
     let ang = 0, sf = 1, fn;
@@ -4264,10 +4277,70 @@
     }).filter(Boolean);
   }
 
+  // ALIGN (AL): cmd.pts holds source/destination points in turn: s1, d1, s2, d2, s3, d3
+  const ALIGN_PROMPTS = ['Specify first source point:', 'Specify first destination point:',
+    'Specify second source point:', 'Specify second destination point:',
+    'Specify third source point or <continue>:', 'Specify third destination point:'];
+
+  function alignTransform(P, scale) {
+    const [s1, d1, s2, d2, s3, d3] = P;
+    if (!s2 || !d2) return { fn: (x, y) => ({ x: x + d1.x - s1.x, y: y + d1.y - s1.y }), ang: 0, sf: 1, mirrored: false };
+    const da = Math.atan2(d2.y - d1.y, d2.x - d1.x), ang = da - Math.atan2(s2.y - s1.y, s2.x - s1.x);
+    const sf = scale ? dist2D(d1.x, d1.y, d2.x, d2.y) / dist2D(s1.x, s1.y, s2.x, s2.y) : 1;
+    const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+    // a third pair on the opposite side flips the objects over about the destination axis
+    const mirrored = !!(s3 && d3) && cross(s1, s2, s3) * cross(d1, d2, d3) < 0;
+    const cos = Math.cos(ang), sin = Math.sin(ang), c2 = Math.cos(2 * da), n2 = Math.sin(2 * da);
+    const fn = (x, y) => {
+      let u = ((x - s1.x) * cos - (y - s1.y) * sin) * sf, v = ((x - s1.x) * sin + (y - s1.y) * cos) * sf;
+      if (mirrored) [u, v] = [u * c2 + v * n2, u * n2 - v * c2];
+      return { x: d1.x + u, y: d1.y + v };
+    };
+    return { fn, ang, sf, mirrored };
+  }
+
+  function finishAlign(scale) {
+    const targets = selectedTargets(false);
+    if (!targets.length) { showToast('Selected object(s) are on locked layer(s)'); cancelCommand(); return; }
+    const { fn, ang, sf, mirrored } = alignTransform(cmd.pts, scale);
+    const skipped = selectedIds.size - targets.length;
+    saveState();
+    targets.forEach(e => transformEntity(e, fn, ang, sf, mirrored));
+    logCmd(`Aligned ${targets.length} object(s)${scale ? `, scaled ${fmt(sf, 4)}x` : ''}${skipped ? ` (${skipped} locked skipped)` : ''}.`, 'ok');
+    if (skipped) showToast(`${skipped} locked object(s) skipped`);
+    cancelCommand(); renderProperties();
+  }
+
+  function addAlignPoint(pt) {
+    if (cmd.data.awaiting === 'ALIGN_SCALE') return;
+    const n = cmd.pts.length;
+    // the second and third points of a set must differ from the ones already picked
+    if (n >= 2 && [n - 2, n - 4].some(k => k >= 0 && dist2D(cmd.pts[k].x, cmd.pts[k].y, pt.x, pt.y) < 1e-6)) {
+      showToast('That point is already used. Pick a different one.'); return;
+    }
+    cmd.pts.push({ x: pt.x, y: pt.y });
+    if (cmd.pts.length === 6) finishAlign(false);
+    else setPrompt('ALIGN', ALIGN_PROMPTS[cmd.pts.length]);
+  }
+
+  function alignEnter() {
+    const n = cmd.pts.length;
+    if (cmd.data.awaiting === 'ALIGN_SCALE') finishAlign(false);
+    else if (n === 0) cancelCommand();
+    else if (n === 2) finishAlign(false);          // one pair: plain move
+    else if (n === 4) {                            // two pairs: ask about scaling
+      cmd.data.awaiting = 'ALIGN_SCALE';
+      setPrompt('ALIGN', 'Scale objects based on alignment points? [Yes/No] <N>:', [
+        { label: 'No', fn: () => finishAlign(false) },
+        { label: 'Yes', fn: () => finishAlign(true) }
+      ]);
+    } else setPrompt('ALIGN', ALIGN_PROMPTS[n]);
+  }
+
   const isUnlocked = e => !getLayer(e.layer).locked;
   const selectedTargets = (allowLocked = false) =>
     entities.filter(e => selectedIds.has(e.id) && (allowLocked || isUnlocked(e)));
-  const MUTATING_MODIFY_CMDS = new Set(['ERASE', 'MOVE', 'STRETCH', 'ROTATE', 'SCALE', 'EXPLODE', 'CUTBASE']);
+  const MUTATING_MODIFY_CMDS = new Set(['ERASE', 'MOVE', 'STRETCH', 'ROTATE', 'SCALE', 'ALIGN', 'EXPLODE', 'CUTBASE']);
 
   const COMPOUND = ['rect', 'polyline', 'polygon'];
 
@@ -5740,6 +5813,9 @@
         if (skipped) showToast(`${skipped} locked object(s) skipped`);
         cancelCommand();
       }
+    } else if (c === 'ALIGN') {
+      if (!selectedIds.size) { showToast('Select objects first'); cancelCommand(); return; }
+      addAlignPoint(pt);
     } else if (c === 'MIRROR') {
       if (!selectedIds.size) { showToast('Select objects first'); cancelCommand(); return; }
       if (cmd.data.awaiting === 'MIRROR_ERASE') return;
@@ -6054,7 +6130,7 @@
   const CMD_LIST = [
     ['LINE', 'L'], ['PLINE', 'PL'], ['CIRCLE', 'C'], ['RECT', 'REC'], ['ARC', 'A'],
     ['ELLIPSE', 'EL'], ['POLYGON', 'POL'], ['SPLINE', 'SPL'], ['XLINE', 'XL'], ['HATCH', 'H'],
-    ['MOVE', 'M'], ['COPY', 'CO'], ['COPYBASE', 'CB'], ['CUTBASE', 'MOVETAB'], ['PASTECLIP', 'PASTE'], ['ROTATE', 'RO'], ['MIRROR', 'MI'], ['SCALE', 'SC'],
+    ['MOVE', 'M'], ['COPY', 'CO'], ['COPYBASE', 'CB'], ['CUTBASE', 'MOVETAB'], ['PASTECLIP', 'PASTE'], ['ROTATE', 'RO'], ['MIRROR', 'MI'], ['ALIGN', 'AL'], ['SCALE', 'SC'],
     ['STRETCH', 'S'], ['OFFSET', 'O'], ['TRIM', 'TR'], ['EXTEND', 'EX'], ['FILLET', 'F'],
     ['CHAMFER', 'CHA'], ['ARRAY', 'AR'], ['MATCHPROP', 'MA'], ['ERASE', 'E'], ['EXPLODE', 'X'],
     ['TEXT', 'T'], ['MLEADER', 'ML'], ['DIM', 'DLI'], ['DIMALIGN', 'DAL'], ['DIMANG', 'DAN'],
@@ -6132,6 +6208,7 @@
       const hasDynVal = isDynamicDualMode() && (isDynNum(dyn.val0) || isDynNum(dyn.val1));
       if (!v && !hasDynVal) {
         if (cmd.phase === 'SELECT') { confirmModifySelection(); return; }
+        if (cmd.active === 'ALIGN') { alignEnter(); return; }
         if (cmd.active === 'MIRROR' && cmd.data.awaiting === 'MIRROR_ERASE') { cmd.data.finishMirror(false); return; }
         if (cmd.active === 'PLINE' || cmd.active === 'SPLINE') {
           if (cmd.pts.length >= 2) { saveState(); entities.push({ id: nextId++, type: cmd.active === 'PLINE' ? 'polyline' : 'spline', layer: activeLayer, color: 'BYLAYER', points: [...cmd.pts] }); }
@@ -6160,6 +6237,7 @@
         v = unitMode === 'in' ? typedToMm(solved) : solved;
         const up = v.toUpperCase();
         if (cmd.active === 'MIRROR' && cmd.data.awaiting === 'MIRROR_ERASE') { cmd.data.finishMirror(up.startsWith('Y')); return; }
+        if (cmd.active === 'ALIGN' && cmd.data.awaiting === 'ALIGN_SCALE') { if (/^(Y|YES|N|NO)$/.test(up)) finishAlign(up[0] === 'Y'); return; }
         if (cmd.active === 'TRIM' && (up === 'F' || up === 'FENCE' || up === 'B' || up === 'BOX')) {
           cmd.data.trimMode = (up === 'F' || up === 'FENCE') ? 'fence' : 'box';
           enterActionPrompt('TRIM');
@@ -6231,7 +6309,7 @@
             toolDefaults.offsetDist = Math.max(0.01, Math.abs(num)); cmd.data.awaiting = null;
             enterActionPrompt('OFFSET'); showToast(`Offset distance = ${fmtL(toolDefaults.offsetDist)} ${unitLabel()}`); return;
           }
-          if ((cmd.active === 'LINE' || cmd.active === 'PLINE' || cmd.active === 'SPLINE' || cmd.active === 'MOVE' || cmd.active === 'COPY' || cmd.active === 'STRETCH' || cmd.active === 'CIRCLE2P') && last) {
+          if ((cmd.active === 'LINE' || cmd.active === 'PLINE' || cmd.active === 'SPLINE' || cmd.active === 'MOVE' || cmd.active === 'COPY' || cmd.active === 'STRETCH' || cmd.active === 'CIRCLE2P' || cmd.active === 'ALIGN') && last) {
             const cur = computeActivePoint(mouse.wx, mouse.wy);
             const ang = Math.atan2(cur.y - last.y, cur.x - last.x);
             handleCanvasClick({ x: last.x + num * Math.cos(ang), y: last.y + num * Math.sin(ang), snap: null });
@@ -6313,6 +6391,11 @@
       cancelCommand(); selectedIds.clear(); lastSelBoxes = []; renderProperties(); return;
     }
     if (e.ctrlKey && e.key.toLowerCase() === 'p') { e.preventDefault(); openPlotModal(); return; }
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      if (!startVisible && !anyModalOpen) { closeEditor(true); document.getElementById('qat-save').click(); }
+      return;
+    }
     if (e.ctrlKey && e.key === '1') { e.preventDefault(); togglePalette('props'); return; }
     if (anyModalOpen) return;
 
@@ -6496,6 +6579,7 @@
   canvas.addEventListener('contextmenu', e => {
     e.preventDefault();
     if (cmd.phase === 'SELECT') { confirmModifySelection(); return; }
+    if (cmd.active === 'ALIGN') { alignEnter(); return; }
     if (cmd.active === 'PLINE' || cmd.active === 'SPLINE') {
       if (cmd.pts.length >= 2) { saveState(); entities.push({ id: nextId++, type: cmd.active === 'PLINE' ? 'polyline' : 'spline', layer: activeLayer, color: 'BYLAYER', points: [...cmd.pts] }); }
       cancelCommand(); return;
@@ -7152,6 +7236,14 @@
       ctx.restore();
     }
 
+    if (cmd.active === 'ALIGN' && cmd.pts.length) {
+      ctx.save(); ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.2; ctx.setLineDash([5, 4]);
+      for (let i = 0; i < cmd.pts.length; i += 2) {
+        const a = worldToScreen(cmd.pts[i].x, cmd.pts[i].y), q = cmd.pts[i + 1] || ap, z = worldToScreen(q.x, q.y);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(z.x, z.y); ctx.stroke();
+      }
+      ctx.restore();
+    }
     drawGrips();
     if (cmd.active === 'STRETCH' && cmd.data.stretchBoxes && cmd.data.stretchBoxes.length) {
       ctx.save(); ctx.strokeStyle = 'rgba(34,197,94,0.65)'; ctx.fillStyle = 'rgba(34,197,94,0.08)';
@@ -9762,6 +9854,15 @@
     };
   }
 
+  const OCS_TYPES = new Set(['CIRCLE', 'ARC', 'LWPOLYLINE', 'SOLID', 'TEXT', 'HATCH', 'INSERT']);
+  function mirrorOcs(list, from) {
+    for (let k = from; k < list.length; k++) {
+      const e = list[k];
+      if (e._insert) { e.x = -e.x; e.rot = -e.rot; e.sx = -e.sx; e.colStep = -e.colStep; }
+      else transformEntity(e, (x, y) => ({ x: -x, y }), 0, 1, true);
+    }
+  }
+
   function parseDXF(text) {
     const lines = text.split(/\r?\n/);
     const rawEntities = [];
@@ -9777,7 +9878,9 @@
     const targetList = () => (curBlock ? curBlock.ents : rawEntities);
     const flushClassicPoly = () => {
       if (!classicPoly) return;
-      if (!classicPoly.skip) emitPolyVertices(targetList(), classicPoly.verts, classicPoly.closed, classicPoly.layer, classicPoly.color, classicPoly.ltProp);
+      const list = targetList(), from = list.length;
+      if (!classicPoly.skip) emitPolyVertices(list, classicPoly.verts, classicPoly.closed, classicPoly.layer, classicPoly.color, classicPoly.ltProp);
+      if (classicPoly.flip) mirrorOcs(list, from);
       classicPoly = null;
     };
 
@@ -9878,7 +9981,7 @@
         const pair = nextPair();
         if (type === 'HATCH') {
           rawPairs.push(pair);
-          if (pair.code === 8 || pair.code === 62) g[pair.code] = pair.val;
+          if (pair.code === 8 || pair.code === 62 || pair.code === 230) g[pair.code] = pair.val;
         } else if (type === 'LWPOLYLINE' && pair.code === 10) polyPts.push({ x: parseFloat(pair.val) || 0, y: 0, bulge: 0 });
         else if (type === 'LWPOLYLINE' && pair.code === 20 && polyPts.length) polyPts[polyPts.length - 1].y = parseFloat(pair.val) || 0;
         else if (type === 'LWPOLYLINE' && pair.code === 42 && polyPts.length) polyPts[polyPts.length - 1].bulge = parseFloat(pair.val) || 0;
@@ -9897,11 +10000,14 @@
       const color = colorHex || 'BYLAYER';
       const dest = targetList();
 
+      // Extrusion -Z (230 < 0): these types store coordinates in a mirrored object system (X is negated)
+      const ocsFlip = +g[230] < 0, ocsStart = dest.length;
+
       if (type === 'POLYLINE') {
         flushClassicPoly();
         const pFlags = parseInt(g[70], 10) || 0;
         const isMesh = !!(pFlags & (16 | 64));
-        classicPoly = isMesh ? { skip: true, verts: [] } : { layer, color, ltProp, closed: !!(pFlags & 1), verts: [] };
+        classicPoly = isMesh ? { skip: true, verts: [] } : { layer, color, ltProp, closed: !!(pFlags & 1), verts: [], flip: ocsFlip };
         continue;
       }
       if (type === 'VERTEX' && classicPoly) {
@@ -9938,7 +10044,7 @@
           const span = normAngle(ep - sp) || Math.PI * 2, steps = Math.max(12, Math.ceil(span / (Math.PI / 24)));
           const cr = Math.cos(rot), sr = Math.sin(rot), pts = [];
           for (let s = 0; s <= steps; s++) {
-            const a = sp + (span * s) / steps, lx = rx * Math.cos(a), ly = ry * Math.sin(a);
+            const a = sp + (span * s) / steps, lx = rx * Math.cos(a), ly = (ocsFlip ? -ry : ry) * Math.sin(a);
             pts.push({ x: cx + lx * cr - ly * sr, y: cy + lx * sr + ly * cr });
           }
           dest.push({ id: nextId++, type: 'polyline', layer, color, ...ltProp, points: pts });
@@ -9985,6 +10091,7 @@
       else if (type === 'DIMENSION') { const d = dimFromDxf(g, layer, color, ltProp); if (d) dest.push(d); }
       else if (type === 'TEXT') dest.push({ id: nextId++, type: 'text', layer, color, x: +g[10] || 0, y: +g[20] || 0, height: +g[40] || 5, text: symbols(g[1] || '') });
       else if (type === 'MTEXT') dest.push({ id: nextId++, type: 'text', layer, color, x: +g[10] || 0, y: +g[20] || 0, height: +g[40] || 5, text: cleanMText(mtextChunks.join('')) });
+      if (ocsFlip && OCS_TYPES.has(type)) mirrorOcs(dest, ocsStart);
     }
     flushClassicPoly();
 
@@ -10212,7 +10319,7 @@
       closeEditor(false);
       if (panMode) setPanMode(false);
       if (clip) clip.autoPaste = false;
-      openDoc(f.name);
+      openDoc(f.name.replace(/\.json$/i, ''));
       undoStack = []; redoStack = [];
       entities = s.entities.filter(ent => ent && typeof ent === 'object' && typeof ent.type === 'string');
       entities.forEach(ent => {
@@ -10541,12 +10648,12 @@
   document.getElementById('am-import-dwf').onclick = document.getElementById('ins-dwf').onclick = () => document.getElementById('dwf-file-input').click();
   document.getElementById('am-open-json').onclick = document.getElementById('ins-json').onclick = () => document.getElementById('json-file-input').click();
   document.getElementById('qat-save').onclick = document.getElementById('am-save-json').onclick = document.getElementById('out-json').onclick = () => {
-    downloadFile('metrizcad_project.json', JSON.stringify({
+    downloadFile(`${docs[activeDoc].name.replace(/\.(dwg|dxf|dwfx?|pdf|json)$/i, '').replace(/[\\/:*?"<>|]+/g, '_') || 'Drawing'}.json`, JSON.stringify({
       entities, layers, activeLayer, nextId, unitMode,
       plotTitle: document.getElementById('plot-tb-title')?.value ?? 'Drawing',
       nestParts, nestPartSeq, clGroups, clCutSeq
     }, (k, v) => (TRANSIENT_ENT_KEYS.has(k) ? undefined : v), 2), 'application/json');
-    showToast('Project JSON Saved');
+    showToast('Drawing saved (objects stay editable)');
   };
   document.getElementById('am-export-dxf').onclick = document.getElementById('out-dxf').onclick = exportDXF;
   document.getElementById('am-export-svg').onclick = document.getElementById('out-svg').onclick = exportSVG;
@@ -15006,7 +15113,10 @@
     }
     const minRackH = 2.25 * m + Math.max(2, 0.75 * m);
     const rackHeightClamped = type === 'RACK' && rawB < minRackH - 0.05;
-    const b = type === 'RACK' ? Math.max(rawB, minRackH) : rawB;
+    // Cap worm length at 200 pitches: every turn is drawn, so a mistyped length would freeze the app
+    const maxWormLen = Math.PI * m * 200;
+    const wormLenClamped = type === 'WORM' && rawB > maxWormLen;
+    const b = type === 'RACK' ? Math.max(rawB, minRackH) : (wormLenClamped ? maxWormLen : rawB);
     const kwMode = parseInt($gr('kw-mode').value, 10) || 0;
     const rawKwW = Math.max(1, (calc($gr('kw-w').value) || 0) * uf);
     const rawKwD = Math.max(0.5, (calc($gr('kw-d').value) || 0) * uf);
@@ -15110,7 +15220,7 @@
       bore, kwMode, kwW, kwD, kwAng,
       hubType, hubD, hubL, webType, webT, rimT, hasRecess, rInnerBoss, rRimIn,
       holeBandIn, holeBandOut, holesN, holesD, holesPcd, holesClamped,
-      pcd, rp, od, ra, rootD, rf, addendum, dedendum, tipAdd, rootDed, rackLen, rackHeightClamped, weightKg
+      pcd, rp, od, ra, rootD, rf, addendum, dedendum, tipAdd, rootDed, rackLen, rackHeightClamped, wormLenClamped, weightKg
     };
   }
 
@@ -15327,9 +15437,10 @@
         <div class="fab-stat"><span>Estimated Weight</span><span>${fmt(gr.weightKg)} kg</span></div>${rackWarn}`;
     } else if (gr.type === 'WORM') {
       const pAx = Math.PI * gr.m, lead = pAx * gr.z;
-      const wormWarn = gr.wormLeadClamped
+      let wormWarn = gr.wormLeadClamped
         ? `<div style="color:#f59e0b;font-size:10.5px;margin-top:3px">⚠ Effective lead angle is ${fmt(gr.effBeta, 1)}° (minimum worm PCD clamped to 7·m = Ø${fmtL(gr.pcd)} ${u}).</div>`
         : '';
+      if (gr.wormLenClamped) wormWarn += `<div style="color:#f59e0b;font-size:10.5px;margin-top:3px">⚠ Worm length limited to ${fmtL(gr.b)} ${u} (200 turns).</div>`;
       $gr('stats').innerHTML = `
         <div class="fab-stat"><span>Pitch Ø / Outer Ø / Root Ø</span><span>Ø${fmtL(gr.pcd)} / Ø${fmtL(gr.od)} / Ø${fmtL(gr.rootD)} ${u}</span></div>
         <div class="fab-stat"><span>Axial Pitch / Lead</span><span>${fmtL(pAx)} / ${fmtL(lead)} ${u}</span></div>
@@ -17609,6 +17720,64 @@
   resizeCanvas();
   setDocName('Untitled.dwg');
   poke(500);
+
+  // =========================================================================
+  // AUTOSAVE: all tabs are kept in IndexedDB and restored on the next launch
+  // =========================================================================
+  let saveReady = false, savedVersion = -1, saveFailed = false;
+  const sessionDb = new Promise((resolve, reject) => {
+    const req = indexedDB.open('metrizcad', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('session');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  const sessionTx = async (mode, fn) => {
+    const db = await sessionDb;
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('session', mode), req = fn(tx.objectStore('session'));
+      tx.oncomplete = () => resolve(req.result);
+      tx.onerror = tx.onabort = () => reject(tx.error);
+    });
+  };
+  const SAVE_KEYS = ['entities', 'layers', 'activeLayer', 'nextId', 'camera', 'nestParts', 'nestPartSeq', 'clGroups', 'clCutSeq', 'plotTitle'];
+  const tabsWithWork = () => docs.map((d, i) => ({ name: d.name, snap: i === activeDoc ? snapshot() : d.snap }))
+    .filter(t => t.snap && (t.snap.entities.length || t.snap.nestParts?.length || t.snap.clGroups?.length));
+  const saveFailure = err => {
+    console.error(err);
+    if (!saveFailed) showToast('Autosave is not working. Export a DXF to keep your work.');
+    saveFailed = true;
+  };
+  function autosave() {
+    if (!saveReady || savedVersion === geomVersion) return;
+    savedVersion = geomVersion;
+    const tabs = tabsWithWork().map(t => ({ name: t.name, data: Object.fromEntries(SAVE_KEYS.map(k => [k, t.snap[k]])) }));
+    const active = Math.max(0, tabs.findIndex(t => t.name === docs[activeDoc].name));
+    sessionTx('readwrite', store => tabs.length ? store.put({ unitMode, active, tabs }, 'last') : store.delete('last'))
+      .then(() => { saveFailed = false; }, saveFailure);
+  }
+  async function restoreSession() {
+    const saved = await sessionTx('readonly', store => store.get('last'));
+    // never replace something the user has already started in this window
+    if (saved?.tabs?.length && docs.length === 1 && !entities.length && !undoStack.length) {
+      docs = saved.tabs.map((t, i) => {
+        syncEntityListUnits(t.data.entities, saved.unitMode || 'mm');
+        return { id: i + 1, name: t.name, snap: { ...freshState(), ...t.data } };
+      });
+      docSeq = docs.length;
+      activeDoc = Math.min(saved.active || 0, docs.length - 1);
+      loadSnap(docs[activeDoc].snap);
+      hideStart();
+      showToast('Restored your last session');
+    }
+    saveReady = true;
+  }
+  restoreSession().catch(saveFailure);
+  setInterval(autosave, 3000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autosave(); });
+  window.addEventListener('beforeunload', e => {
+    autosave();
+    if (tabsWithWork().length) { e.preventDefault(); e.returnValue = ''; }
+  });
 })();
 </script>
 </body>
