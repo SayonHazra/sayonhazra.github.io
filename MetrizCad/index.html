@@ -4249,7 +4249,8 @@
       const cos = Math.cos(ang), sin = Math.sin(ang);
       fn = (x, y) => ({ x: b.x + (x - b.x) * cos - (y - b.y) * sin, y: b.y + (x - b.x) * sin + (y - b.y) * cos });
     } else if (c === 'SCALE') {
-      sf = Math.max(0.1, dist2D(b.x, b.y, end.x, end.y) / 20);
+      sf = scaleFromPoint(end);
+      if (!(sf > 1e-9)) return [];
       fn = (x, y) => ({ x: b.x + (x - b.x) * sf, y: b.y + (y - b.y) * sf });
     } else if (c === 'MIRROR') {
       const dx = end.x - b.x, dy = end.y - b.y, l2 = dx * dx + dy * dy;
@@ -4345,6 +4346,62 @@
         { label: 'Yes', fn: () => finishAlign(true) }
       ]);
     } else setPrompt('ALIGN', ALIGN_PROMPTS[n]);
+  }
+
+  // SCALE: factor is typed, or is the picked distance from the base point in drawing units.
+  // Reference: cmd.data.ref = { len (mm, once known), p1 (first picked point), points (new length by two points) }
+  function scaleFromPoint(pt) {
+    const bp = cmd.pts[0], ref = cmd.data.ref, from = ref?.points ? ref.p1 : bp;
+    if (ref && (!ref.len || !from)) return 0;
+    return dist2D(from.x, from.y, pt.x, pt.y) / (ref ? ref.len : unitF());
+  }
+
+  function promptScale() {
+    const ref = cmd.data.ref;
+    if (!ref) setPrompt('SCALE', 'Specify scale factor or [Reference]:', [{ label: 'Reference [R]', fn: () => { cmd.data.ref = {}; promptScale(); } }]);
+    else if (!ref.len) setPrompt('SCALE', ref.p1 ? 'Specify second point:' : `Specify reference length <${fmtL(unitF())}>:`);
+    else if (ref.points) setPrompt('SCALE', ref.p1 ? 'Specify second point:' : 'Specify first point:');
+    else setPrompt('SCALE', 'Specify new length or [Points]:', [{ label: 'Points [P]', fn: () => { ref.points = true; ref.p1 = null; promptScale(); } }]);
+  }
+
+  function applyScale(sf) {
+    if (!(sf > 1e-9) || !isFinite(sf)) { showToast('Value must be positive and nonzero'); promptScale(); return; }
+    const targets = selectedTargets(false);
+    if (!targets.length) { showToast('Selected object(s) are on locked layer(s)'); cancelCommand(); return; }
+    const bp = cmd.pts[0], skipped = selectedIds.size - targets.length;
+    saveState();
+    targets.forEach(e => transformEntity(e, (x, y) => ({ x: bp.x + (x - bp.x) * sf, y: bp.y + (y - bp.y) * sf }), 0, sf));
+    logCmd(`Scaled by ${+sf.toPrecision(6)}x${skipped ? ` (${skipped} locked skipped)` : ''}.`, 'ok');
+    if (skipped) showToast(`${skipped} locked object(s) skipped`);
+    cancelCommand();
+  }
+
+  function scalePoint(pt) {
+    const ref = cmd.data.ref;
+    if (ref && !ref.len) {                       // picking the reference length with two points
+      if (!ref.p1) ref.p1 = { x: pt.x, y: pt.y };
+      else {
+        const d = dist2D(ref.p1.x, ref.p1.y, pt.x, pt.y);
+        if (d > 1e-9) { ref.len = d; ref.p1 = null; } else showToast('Pick a different point');
+      }
+      promptScale();
+    } else if (ref?.points && !ref.p1) { ref.p1 = { x: pt.x, y: pt.y }; promptScale(); }
+    else applyScale(scaleFromPoint(pt));
+  }
+
+  function scaleNumber(num) {
+    const ref = cmd.data.ref;
+    if (!ref) applyScale(num);
+    else if (!(num > 0)) { showToast('Value must be positive and nonzero'); promptScale(); }
+    else if (!ref.len) { ref.len = num * unitF(); ref.p1 = null; promptScale(); }
+    else applyScale(num * unitF() / ref.len);
+  }
+
+  function scaleEnter() {
+    const ref = cmd.data.ref;
+    if (ref && !ref.len && !ref.p1) { ref.len = unitF(); promptScale(); }
+    else if (ref) promptScale();
+    else cancelCommand();
   }
 
   const isUnlocked = e => !getLayer(e.layer).locked;
@@ -4613,9 +4670,13 @@
   }
 
   function getTrimHoverPreview(pt) {
-    const pick = pickEditable(pt, ['line', 'circle', 'arc']);
+    const pick = pickEditable(pt, ['line', 'circle', 'arc', ...FREEFORM]);
     if (!pick) return null;
     const hit0 = pick.ent;
+    if (FREEFORM.includes(hit0.type)) {
+      const { f, idx } = freeformPick(hit0, pt);
+      return idx < 0 ? null : { ...freeformPiece(hit0, freeformSlice(f, ...f.intervals[idx]), -2), color: '#f87171' };
+    }
     if (hit0.type === 'line') {
       const dx = hit0.x2 - hit0.x1, dy = hit0.y2 - hit0.y1, l2 = dx * dx + dy * dy;
       if (l2 < 1e-9) return null;
@@ -4653,9 +4714,19 @@
   }
 
   function trimAtPoint(pt) {
-    const pick = pickEditable(pt, ['line', 'circle', 'arc']);
+    const pick = pickEditable(pt, ['line', 'circle', 'arc', ...FREEFORM]);
     if (!pick) return false;
     const hit0 = pick.ent;
+    if (FREEFORM.includes(hit0.type)) {
+      const { f, idx } = freeformPick(hit0, pt);
+      if (idx < 0) { showToast('No cutting edge crosses this curve (a closed curve needs two)'); return false; }
+      saveState();
+      entities.splice(entities.indexOf(hit0), 1, ...freeformKeep(hit0, f, f.intervals.map((_, i) => i === idx)));
+      selectedIds.delete(hit0.id);
+      renderProperties();
+      logCmd('TRIM completed (the remaining curve is now a polyline).', 'ok');
+      return true;
+    }
     if (hit0.type === 'line') {
       const dx = hit0.x2 - hit0.x1, dy = hit0.y2 - hit0.y1, l2 = dx * dx + dy * dy;
       if (l2 < 1e-9) return false;
@@ -4701,6 +4772,90 @@
     return true;
   }
 
+  function extendArc(arc, pt) {
+    const TAU = Math.PI * 2;
+    // every place the arc's full circle meets a boundary
+    const angles = getCurveCutAngles({ ...arc, type: 'circle' }, entities).cuts;
+    const span = normAngle(arc.endAngle - arc.startAngle) || TAU;
+    const end = a => ({ x: arc.cx + arc.r * Math.cos(a), y: arc.cy + arc.r * Math.sin(a) });
+    const p0 = end(arc.startAngle), p1 = end(arc.endAngle);
+    const atEnd = dist2D(pt.x, pt.y, p1.x, p1.y) <= dist2D(pt.x, pt.y, p0.x, p0.y);
+    const reach = angles.map(a => normAngle(atEnd ? a - arc.endAngle : arc.startAngle - a))
+      .filter(d => d > 1e-4 && d < TAU - span - 1e-4);
+    if (!reach.length) { showToast('No boundary ahead of that end of the arc'); return; }
+    const d = Math.min(...reach);
+    saveState();
+    if (atEnd) arc.endAngle = normAngle(arc.endAngle + d); else arc.startAngle = normAngle(arc.startAngle - d);
+    logCmd('EXTEND completed.', 'ok');
+    renderProperties();
+  }
+
+  // ---- 3. TRIM for ellipses and splines: cut a fine polyline of the curve (a parameter s = segment index + fraction)
+  const FREEFORM = ['ellipse', 'spline'];
+  function freeformPath(e) {
+    if (e.type === 'spline') return { pts: sampleSpline(e.points, 40), closed: false };
+    const c = Math.cos(e.rotation || 0), n = Math.sin(e.rotation || 0);
+    return { closed: true, pts: Array.from({ length: 361 }, (_, i) => {
+      const a = Math.PI * 2 * i / 360, x = e.rx * Math.cos(a), y = e.ry * Math.sin(a);
+      return { x: e.cx + x * c - y * n, y: e.cy + x * n + y * c };
+    }) };
+  }
+
+  function freeformCuts(e, cutSources) {
+    const { pts, closed } = freeformPath(e), N = pts.length - 1, found = [];
+    for (let i = 0; i < N; i++) {
+      const g = { x1: pts[i].x, y1: pts[i].y, x2: pts[i + 1].x, y2: pts[i + 1].y };
+      getLineCutParams(g, e.id, null, -1, cutSources, false).forEach(t => { if (t >= -1e-6 && t <= 1 + 1e-6) found.push(i + t); });
+    }
+    found.sort((a, b) => a - b);
+    const cuts = found.filter((v, i) => (!i || v - found[i - 1] > 1e-2) && (closed || (v > 1e-2 && v < N - 1e-2)));
+    if (closed && cuts.length > 1 && cuts[0] + N - cuts[cuts.length - 1] < 1e-2) cuts.pop();
+    let intervals = [];
+    if (closed) { if (cuts.length > 1) intervals = cuts.map((v, i) => [v, i + 1 < cuts.length ? cuts[i + 1] : cuts[0] + N]); }
+    else if (cuts.length) { const k = [0, ...cuts, N]; intervals = k.slice(1).map((v, i) => [k[i], v]); }
+    return { pts, closed, N, intervals };
+  }
+
+  function freeformSlice(f, a, b) {
+    const at = v => {
+      const w = f.closed ? v % f.N : v, i = Math.min(f.N - 1, Math.floor(w)), t = w - i, p = f.pts[i], q = f.pts[i + 1];
+      return { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t };
+    };
+    const out = [at(a)];
+    for (let i = Math.floor(a) + 1; i < b - 1e-6; i++) out.push(at(i));
+    out.push(at(b));
+    return out;
+  }
+
+  const freeformPiece = (e, pts, id) => ({ id, type: 'polyline', layer: e.layer, color: e.color, ...(e.linetype ? { linetype: e.linetype } : {}), points: pts });
+
+  // the parts left after removing the chosen intervals, neighbouring survivors joined together
+  function freeformKeep(e, f, remove) {
+    const n = f.intervals.length, runs = [];
+    const first = f.closed ? remove.indexOf(true) : -1;
+    for (let k = 0; k < n; k++) {
+      const i = (first + 1 + k) % n;
+      if (remove[i]) { runs.push(null); continue; }
+      let [a, b] = f.intervals[i];
+      const run = runs[runs.length - 1];
+      if (run) { while (a < run[1] - 1e-6) { a += f.N; b += f.N; } run[1] = b; } else runs.push([a, b]);
+    }
+    return runs.filter(Boolean).map(([a, b]) => freeformPiece(e, freeformSlice(f, a, b), nextId++));
+  }
+
+  function freeformPick(e, pt) {
+    const f = freeformCuts(e, entities.filter(q => getLayer(q.layer).visible));
+    let best = Infinity, s = 0;
+    for (let i = 0; i < f.N; i++) {
+      const p = f.pts[i], q = f.pts[i + 1], dx = q.x - p.x, dy = q.y - p.y;
+      const t = Math.max(0, Math.min(1, ((pt.x - p.x) * dx + (pt.y - p.y) * dy) / (dx * dx + dy * dy || 1)));
+      const d = dist2D(pt.x, pt.y, p.x + dx * t, p.y + dy * t);
+      if (d < best) { best = d; s = i + t; }
+    }
+    const idx = f.intervals.findIndex(([a, b]) => (s >= a && s <= b) || (f.closed && s + f.N >= a && s + f.N <= b));
+    return { f, idx };
+  }
+
   function trimBySelector(regionBBox, segTestFn, arcTestFn, deferSave = false) {
     const cutSources = entities.filter(e => getLayer(e.layer).visible);
     const replacements = new Map();
@@ -4709,11 +4864,20 @@
     for (let i = 0; i < entities.length; i++) {
       const e = entities[i];
       if (!getLayer(e.layer).visible || getLayer(e.layer).locked) continue;
-      if (e.type !== 'line' && e.type !== 'circle' && e.type !== 'arc' && !COMPOUND.includes(e.type)) continue;
+      if (e.type !== 'line' && e.type !== 'circle' && e.type !== 'arc' && !COMPOUND.includes(e.type) && !FREEFORM.includes(e.type)) continue;
       const bb = getEntityBBox(e);
       if (bb.maxX < regionBBox.minX - 1e-5 || bb.minX > regionBBox.maxX + 1e-5 || bb.maxY < regionBBox.minY - 1e-5 || bb.minY > regionBBox.maxY + 1e-5) continue;
 
-      if (e.type === 'line') {
+      if (FREEFORM.includes(e.type)) {
+        const f = freeformCuts(e, cutSources);
+        const remove = f.intervals.map(([a, b]) => {
+          const p = freeformSlice(f, a, b);
+          return p.slice(1).some((q, k) => segTestFn({ x1: p[k].x, y1: p[k].y, x2: q.x, y2: q.y }));
+        });
+        if (!remove.some(Boolean)) continue;
+        replacements.set(e.id, freeformKeep(e, f, remove));
+        trimmedCount++;
+      } else if (e.type === 'line') {
         if (!segTestFn(e)) continue;
         const ts = getLineCutParams(e, e.id, null, -1, cutSources, true);
         const intervals = buildLineIntervals(ts);
@@ -5527,7 +5691,14 @@
   function finishArc(kind, pts, q) { addArc(arcSpec(kind, pts.slice(0, 2), q)); cancelCommand(); }
 
   let arrCenterSet = false;
-  const mmToModalStr = mm => String(+((mm / unitF()).toFixed(unitMode === 'in' ? Math.max(3, PREC) : PREC)));
+  const mmToModalStr = mm => String(+(mm / unitF()).toFixed(6));
+  // v is the box value in the other unit. An untouched box converts from its stored exact value, so switching cannot drift.
+  function convertUnitBox(el, v) {
+    if (!Number.isFinite(v)) return;
+    const mm = el.value === el.dataset.shown ? +el.dataset.mm : v * (unitMode === 'in' ? 1 : 25.4);
+    el.value = el.dataset.shown = mmToModalStr(mm);
+    el.dataset.mm = mm;
+  }
   function syncModalLengthUnits(modalId, inputIds) {
     const modal = document.getElementById(modalId);
     if (!modal) return;
@@ -5536,12 +5707,11 @@
     modal.querySelectorAll('[data-unit-ph]').forEach(el => { el.placeholder = el.dataset.unitPh.replace('{U}', u); });
     const prev = modal.dataset.unit || 'mm';
     if (prev !== unitMode) {
-      const k = (prev === 'mm' && unitMode === 'in') ? (1 / 25.4) : 25.4;
       inputIds.forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
         const v = calc(el.value);
-        if (Number.isFinite(v)) el.value = String(+((v * k).toFixed(unitMode === 'in' ? Math.max(3, PREC) : PREC)));
+        convertUnitBox(el, v);
       });
       modal.dataset.unit = unitMode;
     }
@@ -5677,6 +5847,8 @@
       }
       return;
     } else if (c === 'LINE') {
+      const prev = cmd.pts[cmd.pts.length - 1];
+      if (prev && dist2D(prev.x, prev.y, pt.x, pt.y) < 1e-9) { showToast('Zero-length line ignored. Pick a different point.'); return; }
       cmd.pts.push(pt); resetDyn(); cmdInput.value = '';
       if (cmd.pts.length >= 2) {
         const a = cmd.pts[cmd.pts.length - 2], b = cmd.pts[cmd.pts.length - 1];
@@ -5684,7 +5856,7 @@
       }
       const lineOpts = [];
       if (cmd.pts.length >= 2) lineOpts.push({ label: 'Undo [U]', fn: () => { cmd.pts.pop(); undo(); } });
-      if (cmd.pts.length >= 3) lineOpts.push({ label: 'Close [C]', fn: () => { const a = cmd.pts[cmd.pts.length - 1], b = cmd.pts[0]; saveState(); entities.push({ id: nextId++, type: 'line', layer: activeLayer, color: 'BYLAYER', x1: a.x, y1: a.y, x2: b.x, y2: b.y }); cancelCommand(); } });
+      if (cmd.pts.length >= 3) lineOpts.push({ label: 'Close [C]', fn: () => { const a = cmd.pts[cmd.pts.length - 1], b = cmd.pts[0]; if (dist2D(a.x, a.y, b.x, b.y) > 1e-9) { saveState(); entities.push({ id: nextId++, type: 'line', layer: activeLayer, color: 'BYLAYER', x1: a.x, y1: a.y, x2: b.x, y2: b.y }); } cancelCommand(); } });
       setPrompt('LINE', 'Specify next point (Length + Tab for Angle°, Enter/Right-Click to finish):', lineOpts);
     } else if (c === 'PLINE' || c === 'SPLINE') {
       cmd.pts.push(pt); resetDyn(); cmdInput.value = '';
@@ -5733,6 +5905,7 @@
         cancelCommand();
       }
     } else if (c === 'RECT') {
+      if (cmd.pts.length && (Math.abs(pt.x - cmd.pts[0].x) < 1e-9 || Math.abs(pt.y - cmd.pts[0].y) < 1e-9)) { showToast('Width and height must both be more than zero'); return; }
       cmd.pts.push(pt); resetDyn(); cmdInput.value = '';
       if (cmd.pts.length === 1) setPrompt('RECT', 'Type Width, press Tab for Height (or click opposite corner):');
       else {
@@ -5869,17 +6042,8 @@
       if (!selectedIds.size) { showToast('Select objects first'); cancelCommand(); return; }
       const targets = selectedTargets(false);
       if (!targets.length) { showToast('Selected object(s) are on locked layer(s)'); cancelCommand(); return; }
-      cmd.pts.push(pt);
-      if (cmd.pts.length === 1) setPrompt('SCALE', 'Type scale factor (e.g. 1.5) or click reference:');
-      else {
-        const bp = cmd.pts[0], sf = Math.max(0.1, dist2D(bp.x, bp.y, pt.x, pt.y) / 20);
-        const skipped = selectedIds.size - targets.length;
-        saveState();
-        targets.forEach(e => transformEntity(e, (x, y) => ({ x: bp.x + (x - bp.x) * sf, y: bp.y + (y - bp.y) * sf }), 0, sf));
-        logCmd(`Scaled by ${fmt(sf)}x${skipped ? ` (${skipped} locked skipped)` : ''}.`, 'ok');
-        if (skipped) showToast(`${skipped} locked object(s) skipped`);
-        cancelCommand();
-      }
+      if (cmd.pts.length) scalePoint(pt);
+      else { cmd.pts.push(pt); promptScale(); }
     } else if (c === 'OFFSET') {
       const d = toolDefaults.offsetDist, dStr = `${fmtL(d)} ${unitLabel()}`;
       if (!cmd.data.target) {
@@ -5902,8 +6066,9 @@
     } else if (c === 'TRIM') {
       trimAtPoint(pt);
     } else if (c === 'EXTEND') {
-      const pick = pickEditable(pt, ['line']);
+      const pick = pickEditable(pt, ['line', 'arc']);
       if (!pick) return;
+      if (pick.ent.type === 'arc') { extendArc(pick.ent, pt); return; }
       const hit0 = pick.ent;
       const dx = hit0.x2 - hit0.x1, dy = hit0.y2 - hit0.y1, l2 = dx * dx + dy * dy;
       if (l2 < 1e-9) return;
@@ -6220,6 +6385,7 @@
       if (!v && !hasDynVal) {
         if (cmd.phase === 'SELECT') { confirmModifySelection(); return; }
         if (cmd.active === 'ALIGN') { alignEnter(); return; }
+        if (cmd.active === 'SCALE' && cmd.pts.length) { scaleEnter(); return; }
         if (cmd.active === 'MIRROR' && cmd.data.awaiting === 'MIRROR_ERASE') { cmd.data.finishMirror(false); return; }
         if (cmd.active === 'PLINE' || cmd.active === 'SPLINE') {
           if (cmd.pts.length >= 2) { saveState(); entities.push({ id: nextId++, type: cmd.active === 'PLINE' ? 'polyline' : 'spline', layer: activeLayer, color: 'BYLAYER', points: [...cmd.pts] }); }
@@ -6248,6 +6414,10 @@
         v = unitMode === 'in' ? typedToMm(solved) : solved;
         const up = v.toUpperCase();
         if (cmd.active === 'MIRROR' && cmd.data.awaiting === 'MIRROR_ERASE') { cmd.data.finishMirror(up.startsWith('Y')); return; }
+        if (cmd.active === 'SCALE' && cmd.pts.length) {
+          if (!cmd.data.ref && (up === 'R' || up === 'REFERENCE')) { cmd.data.ref = {}; promptScale(); return; }
+          if (cmd.data.ref?.len && (up === 'P' || up === 'POINTS')) { cmd.data.ref.points = true; cmd.data.ref.p1 = null; promptScale(); return; }
+        }
         if (cmd.active === 'ALIGN' && cmd.data.awaiting === 'ALIGN_SCALE') { if (/^(Y|YES|N|NO)$/.test(up)) finishAlign(up[0] === 'Y'); return; }
         if (cmd.active === 'TRIM' && (up === 'F' || up === 'FENCE' || up === 'B' || up === 'BOX')) {
           cmd.data.trimMode = (up === 'F' || up === 'FENCE') ? 'fence' : 'box';
@@ -6260,7 +6430,7 @@
         if (cmd.active === 'CIRCLE' && cmd.pts.length === 1 && (up === 'D' || up === 'DIA' || up === 'DIAMETER')) { cmd.data.useDia = true; setPrompt('CIRCLE', 'Specify diameter of circle:'); return; }
         if (cmd.active === 'LINE' && up === 'C' && cmd.pts.length >= 3) {
           const a = cmd.pts[cmd.pts.length - 1], b = cmd.pts[0];
-          saveState(); entities.push({ id: nextId++, type: 'line', layer: activeLayer, color: 'BYLAYER', x1: a.x, y1: a.y, x2: b.x, y2: b.y });
+          if (dist2D(a.x, a.y, b.x, b.y) > 1e-9) { saveState(); entities.push({ id: nextId++, type: 'line', layer: activeLayer, color: 'BYLAYER', x1: a.x, y1: a.y, x2: b.x, y2: b.y }); }
           cancelCommand(); return;
         }
         if (cmd.active === 'PLINE' && up === 'C' && cmd.pts.length >= 3) {
@@ -6365,17 +6535,7 @@
             if (skipped) showToast(`${skipped} locked object(s) skipped`);
             cancelCommand(); return;
           }
-          if (cmd.active === 'SCALE' && last) {
-            const targets = selectedTargets(false);
-            if (!targets.length) { showToast('Selected object(s) are on locked layer(s)'); cancelCommand(); return; }
-            const sf = Math.max(0.01, num);
-            const skipped = selectedIds.size - targets.length;
-            saveState();
-            targets.forEach(e => transformEntity(e, (x, y) => ({ x: last.x + (x - last.x) * sf, y: last.y + (y - last.y) * sf }), 0, sf));
-            logCmd(`Scaled by ${fmt(sf)}x${skipped ? ` (${skipped} locked skipped)` : ''}.`, 'ok');
-            if (skipped) showToast(`${skipped} locked object(s) skipped`);
-            cancelCommand(); return;
-          }
+          if (cmd.active === 'SCALE' && last) { scaleNumber(num); return; }
         }
       }
       startCommand(v);
@@ -6591,6 +6751,7 @@
     e.preventDefault();
     if (cmd.phase === 'SELECT') { confirmModifySelection(); return; }
     if (cmd.active === 'ALIGN') { alignEnter(); return; }
+    if (cmd.active === 'SCALE' && cmd.pts.length) { scaleEnter(); return; }
     if (cmd.active === 'PLINE' || cmd.active === 'SPLINE') {
       if (cmd.pts.length >= 2) { saveState(); entities.push({ id: nextId++, type: cmd.active === 'PLINE' ? 'polyline' : 'spline', layer: activeLayer, color: 'BYLAYER', points: [...cmd.pts] }); }
       cancelCommand(); return;
@@ -7971,7 +8132,8 @@
     if (!(theta > 0 && theta <= 180)) return { error: 'Bend angle must be between 0 and 180°.' };
     if (!(Number.isInteger(n) && n >= 2 && n <= 20)) return { error: 'Number of parts must be a whole number from 2 to 20.' };
     if (!(S >= 0)) return { error: 'End straight cannot be negative.' };
-    const angles = [...mbEl('angles').querySelectorAll('input')].map(i => calc(i.value));
+    const fields = [...mbEl('angles').querySelectorAll('input')].map(i => calc(i.value));
+    const angles = mbEl('custom').checked || fields.length !== n ? fields : mbAuto(theta, n);
     if (angles.length !== n || angles.some(a => !(a > 0))) return { error: 'Every part angle must be above 0.' };
     const sum = angles.reduce((a, b) => a + b, 0);
     if (Math.abs(sum - theta) > 0.01) return { error: `Part angles total ${+sum.toFixed(3)}°; they must equal ${theta}°.` };
@@ -8011,11 +8173,12 @@
     const outerIn = t > 0 ? side(R + D / 2 - t) : null, innerIn = t > 0 ? side(R - D / 2 + t) : null;
     const girth = Math.PI * 2 * rm;
     const mass = parts.reduce((a, p) => a + p.centre, 0) * girth * t * parseFloat(mbEl('mat').value) / 1e6;
+    // Developed pattern: x runs round the mean girth from the back seam (throat in the middle), y along the pipe
     const patterns = parts.map(p => {
-      const at = k => k / divs * Math.PI * 2;
-      const L = Array.from({ length: divs + 1 }, (_, k) => [p.left(at(k)), rm * at(k)]);
-      const Rt = Array.from({ length: divs + 1 }, (_, k) => [p.right(at(k)), rm * at(k)]);
-      return L.concat(Rt.reverse(), [L[0]]);
+      const fine = divs * 8, at = k => k / fine * Math.PI * 2;
+      const lower = Array.from({ length: fine + 1 }, (_, k) => [rm * at(k), p.left(at(k))]);
+      const upper = Array.from({ length: fine + 1 }, (_, k) => [rm * at(k), p.right(at(k))]);
+      return lower.concat(upper.reverse(), [lower[0]]);
     });
     return { D, D_in, Dm, ID, ref, t, R, theta, n, S, divs, rm, parts, outer, inner, outerIn, innerIn, mid, phi, girth, mass, patterns };
   }
@@ -8044,7 +8207,7 @@
     if (m.S > 0) dims.push({ a: [m.R + m.D / 2, -m.S], b: [m.R + m.D / 2, 0], off: [m.D * 0.7, 0], t: 'S' });
     drawFabPreview(mbEl('canvas'), paths, labels, dims);
     const u = unitLabel();
-    stats.innerHTML = m.parts.map((p, i) => `P${i + 1}: ${fmt(p.angle)}° · cuts ${fmt(rad2deg(p.bl))}° / ${fmt(rad2deg(p.br))}° · back ${fmtL(p.back)} · throat ${fmtL(p.throat)} ${u}`).join('<br>')
+    stats.innerHTML = `Standard cut θ / (2 × (N − 1)) = ${fmt(m.theta / (2 * (m.n - 1)))}°${mbEl('custom').checked ? ' (custom angles in use)' : ''} · seam on back<br>` + m.parts.map((p, i) => `P${i + 1}: ${fmt(p.angle)}° · cuts ${fmt(rad2deg(p.bl))}° / ${fmt(rad2deg(p.br))}° · back ${fmtL(p.back)} · throat ${fmtL(p.throat)} ${u}`).join('<br>')
       + `<br><b>Mean girth (${fmtL(m.Dm)} × π) = ${fmtL(m.girth)} ${u} · approx. ${fmt(m.mass)} kg</b>`;
   }
 
@@ -8081,7 +8244,7 @@
     const add = (type, layer, props) => entities.push({ id: nextId++, type, layer, color: 'BYLAYER', ...props });
     const poly = (pts, layer, dx = 0, dy = 0, lt = 'BYLAYER') => pts.slice(1).forEach((b, i) =>
       add('line', layer, { linetype: lt, x1: pts[i][0] + dx, y1: pts[i][1] + dy, x2: b[0] + dx, y2: b[1] + dy }));
-    const th = Math.max(5, m.girth * 0.035), gap = m.girth * 0.15;
+    const th = Math.max(5, m.girth * 0.022), gap = m.girth * 0.15;
     const elevPts = [...m.outer, ...m.inner];
     const elevMaxX = Math.max(...elevPts.map(p => p[0]));
     const top = Math.max(...elevPts.map(p => p[1]));
@@ -8100,34 +8263,42 @@
     add('dim_ang', 'DIM', { vx: 0, vy: 0, r: (m.R - m.D / 2) * 0.35, a1: 0, a2: deg2rad(m.theta) });
     const left = Math.min(0, ...elevPts.map(p => p[0]));
     const mbHdrTpl = `MITRE BEND ${fmt(m.theta)}° / ${m.n} PARTS / OD {{L:${m.D}}} (MEAN {{L:${m.Dm}}}) {{U}}`;
-    add('text', 'TEXT', { x: left, y: top + gap, text: evalUnitTpl(mbHdrTpl), unitTpl: mbHdrTpl, height: th });
+    add('text', 'TEXT', { x: left, y: top + gap + th * 3, text: evalUnitTpl(mbHdrTpl), unitTpl: mbHdrTpl, height: th });
 
-    // Flat patterns, centered by true minX/maxX and stacked to the right of the elevation
-    const patBounds = m.patterns.map(pts => {
-      let minX = Infinity, maxX = -Infinity;
-      pts.forEach(q => { if (q[0] < minX) minX = q[0]; if (q[0] > maxX) maxX = q[0]; });
-      return { minX, maxX, w: maxX - minX, cx: (minX + maxX) * 0.5 };
-    });
-    const widest = Math.max(...patBounds.map(b => b.w));
-    const px = elevMaxX + gap * 3 + widest * 0.5;
-    m.patterns.forEach((pts, i) => {
-      const y = top - m.girth - i * (m.girth + gap * 3), p = m.parts[i], pb = patBounds[i];
-      const dx = px - pb.cx;
-      poly(pts, 'OUTLINE', dx, y);
-      add('dim', 'DIM', { axis: 'h', x1: dx + pb.minX, y1: y, x2: dx + pb.maxX, y2: y, px, py: y - gap });
-      add('dim', 'DIM', { axis: 'v', x1: dx + pb.maxX, y1: y, x2: dx + pb.maxX, y2: y + m.girth, px: px + widest * 0.5 + gap, py: y });
-      add('text', 'TEXT', { x: px - widest * 0.5, y: y + m.girth + gap * 0.5, text: `P${i + 1}  ${fmt(p.angle)}°  (seam on back)`, height: th });
-    });
-
-    // Marking table: pattern length at each division from the back
+    // Marking table: length at each division from the back. Middle parts with unequal cuts also need the split
     const half = m.divs / 2;
-    const cellTpls = [['POINT ({{U}})', ...m.parts.map((_, i) => `P${i + 1}`)]];
+    const split = p => p.bl > 0 && p.br > 0 && Math.abs(p.bl - p.br) > 1e-9;
+    const cellTpls = [['POINT ({{U}})', ...m.parts.map((p, i) => split(p) ? `P${i + 1} below+above` : `P${i + 1}`)]];
     for (let k = 0; k <= half; k++) {
       const psi = k / m.divs * Math.PI * 2;
-      cellTpls.push([k === 0 ? '0 back' : k === half ? `${k} throat` : String(k), ...m.parts.map(p => `{{L:${p.right(psi) - p.left(psi)}}}`)]);
+      cellTpls.push([k === 0 ? '0 back' : k === half ? `${k} throat` : String(k),
+        ...m.parts.map(p => split(p) ? `{{L:${-p.left(psi)}}}+{{L:${p.right(psi)}}}` : `{{L:${p.right(psi) - p.left(psi)}}}`)]);
     }
-    const colW = th * 7, bottom = Math.min(-m.S, ...m.outer.map(p => p[1])) - gap * 2;
+    const colW = th * (m.parts.some(split) ? 11 : 7), bottom = Math.min(-m.S, ...m.outer.map(p => p[1])) - gap * 2;
     add('table', 'TEXT', { x: left, y: bottom, rows: cellTpls.length, cols: m.n + 1, colW, rowH: th * 1.8, ...makeUnitTable(cellTpls) });
+
+    // Flat patterns: one column to the right of the elevation, title and table, P1 at the top
+    const titleW = evalUnitTpl(mbHdrTpl).length * th * 0.65;
+    const px = Math.max(elevMaxX, left + titleW, left + colW * (m.n + 1)) + gap * 2;
+    let cursor = top + gap;
+    m.patterns.forEach((pts, i) => {
+      const p = m.parts[i], lo = Math.min(...pts.map(q => q[1])), hi = Math.max(...pts.map(q => q[1]));
+      const kind = i === 0 || i === m.n - 1 ? 'END GORE' : 'MIDDLE GORE';
+      add('text', 'TEXT', { x: px, y: cursor, text: `P${i + 1}  ${kind}  ${fmt(p.angle)}°  (cuts ${fmt(rad2deg(p.bl))}° / ${fmt(rad2deg(p.br))}°, seam on back)`, height: th });
+      const y = cursor - th * 2.5 - hi;            // y is the reference line (tangent / centre line) of this part
+      add('polyline', 'OUTLINE', { points: pts.map(q => ({ x: px + q[0], y: y + q[1] })) });
+      add('line', 'CENTER', { linetype: 'BYLAYER', x1: px, y1: y, x2: px + m.girth, y2: y });
+      for (let k = 0; k <= m.divs; k++) {
+        const psi = k / m.divs * Math.PI * 2, x = px + m.rm * psi;
+        if (k > 0 && k < m.divs) add('line', 'CENTER', { linetype: 'BYLAYER', x1: x, y1: y + p.left(psi), x2: x, y2: y + p.right(psi) });
+        add('text', 'TEXT', { x: x - th * 0.25, y: y + lo - th * 1.2, text: String(k <= half ? k : m.divs - k), height: th * 0.7 });
+      }
+      const vdim = (psi, dimX) => add('dim', 'DIM', { axis: 'v', x1: px + m.rm * psi, y1: y + p.left(psi), x2: px + m.rm * psi, y2: y + p.right(psi), px: dimX, py: y });
+      vdim(0, px - gap * 0.5);                      // back
+      vdim(Math.PI, px + m.girth / 2 + th * 1.5);   // throat
+      add('dim', 'DIM', { axis: 'h', x1: px, y1: y + lo, x2: px + m.girth, y2: y + lo, px: px + m.girth / 2, py: y + lo - th * 3 });
+      cursor = y + lo - th * 6;
+    });
 
     offsetFabPlot(fabCtx);
     maybe3D('mb', `MITRE BEND OD${fmtL(m.D)}`, `MITRE BEND OD{{L:${m.D}}} {{U}}`);
@@ -8570,18 +8741,29 @@
     const ppHdrTpl = `${PIPE_TITLES[pipeMode].toUpperCase()}  OD {{L:${m.OD}}} X {{L:${m.t}}} THK  L {{L:${m.L}}} ({{U}})`;
     add('text', 'TEXT', { x: minX, y: R + gap * 1.2, text: evalUnitTpl(ppHdrTpl), unitTpl: ppHdrTpl, height: th });
 
-    // Wrap-around pattern (seam on the shortest line), directly under the elevation
+    // Wrap-around pattern under the elevation: girth runs across, seam (shortest line) at both edges
+    const lower = psi => -m.L / 2 - m.rm * m.T1 * Math.cos(psi), upper = psi => m.L / 2 + m.rm * m.T2 * Math.cos(psi - m.tw);
     const pLeft = Math.min(...m.cols.map(c => c.xl)), pRight = Math.max(...m.cols.map(c => c.xr));
-    const dx = minX - pLeft, base = -R - gap * 2.6 - m.girth;
-    m.cols.slice(1).forEach((c, i) => { const p = m.cols[i]; line('OUTLINE', [p.xl + dx, p.y + base], [c.xl + dx, c.y + base]); line('OUTLINE', [p.xr + dx, p.y + base], [c.xr + dx, c.y + base]); });
-    [m.cols[0], m.cols[m.n]].forEach(c => line('OUTLINE', [c.xl + dx, c.y + base], [c.xr + dx, c.y + base]));
-    m.cols.slice(1, -1).forEach(c => line('CENTER', [c.xl + dx, c.y + base], [c.xr + dx, c.y + base]));
-    add('dim', 'DIM', { axis: 'h', x1: m.cols[0].xl + dx, y1: base, x2: m.cols[0].xr + dx, y2: base, px: 0, py: base - gap });
-    add('dim', 'DIM', { axis: 'v', x1: pRight + dx, y1: base, x2: pRight + dx, y2: base + m.girth, px: pRight + dx + gap, py: base });
-    add('text', 'TEXT', { x: minX, y: base + m.girth + gap * 0.5, text: `1:1 WRAP-AROUND PATTERN — MEAN (SEAM ON SHORTEST LINE, ${m.n} DIVISIONS)`, height: th });
+    const y0 = -R - gap * 3 - pRight, fine = m.n * 12;
+    const edge = f => Array.from({ length: fine + 1 }, (_, q) => ({ x: minX + m.girth * q / fine, y: y0 + f(m.psiS + Math.PI * 2 * q / fine) }));
+    const low = edge(lower);
+    add('polyline', 'OUTLINE', { points: [...low, ...edge(upper).reverse(), { ...low[0] }] });
+    line('CENTER', [minX, y0], [minX + m.girth, y0]);
+    const bottom = y0 + pLeft;
+    m.cols.forEach((c, i) => {
+      const x = minX + c.y;
+      if (i > 0 && i < m.n) line('CENTER', [x, y0 + c.xl], [x, y0 + c.xr]);
+      add('text', 'TEXT', { x: x - th * 0.25, y: bottom - th * 1.3, text: String(i % m.n), height: th * 0.7 });
+    });
+    const lengthDim = (i, px) => add('dim', 'DIM', { axis: 'v', x1: minX + m.cols[i].y, y1: y0 + m.cols[i].xl, x2: minX + m.cols[i].y, y2: y0 + m.cols[i].xr, px, py: y0 });
+    lengthDim(0, minX - gap * 0.6);                                   // shortest (seam)
+    const longest = m.cols.reduce((best, c, i) => (c.len > m.cols[best].len + 1e-6 ? i : best), 0);
+    if (longest) lengthDim(longest, minX + m.girth + gap * 0.6);
+    add('dim', 'DIM', { axis: 'h', x1: minX, y1: bottom, x2: minX + m.girth, y2: bottom, px: minX + m.girth / 2, py: bottom - th * 3.5 });
+    add('text', 'TEXT', { x: minX, y: y0 + pRight + th, text: `1:1 WRAP-AROUND PATTERN — MEAN (SEAM ON SHORTEST LINE, ${m.n} DIVISIONS)`, height: th });
 
     // Tables
-    const cw = Math.max(110, th * 10), rh = Math.max(24, th * 2.2), top = base - gap * 3;
+    const cw = Math.max(110, th * 10), rh = Math.max(24, th * 2.2), top = bottom - th * 6;
     const ppSpecTpls = [
       ['PIPE SPEC', 'VALUE'],
       [`OD / Thickness (from ${m.ref})`, `{{L:${m.OD}}} / {{L:${m.t}}} {{U}}`],
@@ -8628,9 +8810,11 @@
     const d_id = Math.max(0, dm - tCos);
     // Place seam (i = 0) at the true shortest generator for any sign of offset e or D vs d
     const a0 = (e * (rm - Rm) > 0) ? Math.PI : 0;
+    // fine mesh (k steps per marking division): straight chords between marking points would fall short of the true arc
+    const k = Math.ceil(720 / n), N = n * k;
     const B = [], T = [];
-    for (let i = 0; i <= n; i++) {
-      const a = a0 + Math.PI * 2 * i / n;
+    for (let i = 0; i <= N; i++) {
+      const a = a0 + Math.PI * 2 * i / N;
       B.push([Rm * Math.cos(a), Rm * Math.sin(a), 0]);
       T.push([e + rm * Math.cos(a), rm * Math.sin(a), H]);
     }
@@ -8646,11 +8830,11 @@
     };
     const PB = [[0, 0]], PT = [[dist(B[0], T[0]), 0]];
     PB[1] = third(PB[0], PT[0], dist(B[1], B[0]), dist(B[1], T[0]), null);
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < N; i++) {
       if (i > 0) PB[i + 1] = third(PB[i], PT[i], dist(B[i + 1], B[i]), dist(B[i + 1], T[i]), PT[i - 1]);
       PT[i + 1] = third(PT[i], PB[i + 1], dist(T[i + 1], T[i]), dist(T[i + 1], B[i + 1]), PB[i]);
     }
-    const gen = B.map((b, i) => dist(b, T[i]));
+    const all = B.map((b, i) => dist(b, T[i])), gen = all.filter((_, i) => i % k === 0);
     // True lateral surface area via high-resolution 3D strip triangulation (no seam double-count or slant overestimation)
     const triArea3D = (p, q, r) => {
       const ux = q[0] - p[0], uy = q[1] - p[1], uz = q[2] - p[2];
@@ -8665,7 +8849,7 @@
       const t1 = [e + rm * Math.cos(a1), rm * Math.sin(a1), H], t2 = [e + rm * Math.cos(a2), rm * Math.sin(a2), H];
       surfArea += triArea3D(b1, b2, t1) + triArea3D(t1, b2, t2);
     }
-    return { D, d, D_od, D_id, d_od, d_id, Dm, dm, H, e, t, n, ref, Rm, rm, PB, PT, gen, short: Math.min(...gen.slice(0, n)), long: Math.max(...gen.slice(0, n)), weight: surfArea * t * rho / 1e6 };
+    return { D, d, D_od, D_id, d_od, d_id, Dm, dm, H, e, t, n, k, ref, Rm, rm, PB, PT, gen, short: Math.min(...all), long: Math.max(...all), weight: surfArea * t * rho / 1e6 };
   }
 
   function updateEcc() {
@@ -8746,11 +8930,13 @@
     const all = m.PB.concat(m.PT), minX = Math.min(...all.map(p => p[0])), maxX = Math.max(...all.map(p => p[0]));
     const minY = Math.min(...all.map(p => p[1])), maxY = Math.max(...all.map(p => p[1]));
     const dx = right + H * 0.5 + gap * 2 - minX, dy = H / 2 - (minY + maxY) / 2, mv = p => [p[0] + dx, p[1] + dy];
-    for (let i = 0; i < m.n; i++) {
-      line('OUTLINE', mv(m.PB[i]), mv(m.PB[i + 1])); line('OUTLINE', mv(m.PT[i]), mv(m.PT[i + 1]));
-      line('CENTER', mv(m.PB[i]), mv(m.PT[i])); line('CENTER', mv(m.PB[i + 1]), mv(m.PT[i]));
+    const xy = p => ({ x: p[0] + dx, y: p[1] + dy });
+    add('polyline', 'OUTLINE', { points: [...m.PB.map(xy), ...m.PT.map(xy).reverse(), xy(m.PB[0])] });
+    for (let i = 0; i <= m.n; i++) {
+      const b = mv(m.PB[i * m.k]), t = mv(m.PT[i * m.k]), len = Math.hypot(b[0] - t[0], b[1] - t[1]) || 1;
+      if (i > 0 && i < m.n) line('CENTER', b, t);
+      add('text', 'TEXT', { x: b[0] + (b[0] - t[0]) / len * th * 1.1 - th * 0.3, y: b[1] + (b[1] - t[1]) / len * th * 1.1 - th * 0.3, text: String(i <= m.n / 2 ? i : m.n - i), height: th * 0.7 });
     }
-    line('OUTLINE', mv(m.PB[0]), mv(m.PT[0])); line('OUTLINE', mv(m.PB[m.n]), mv(m.PT[m.n]));
     add('dim', 'DIM', { axis: 'h', x1: minX + dx, y1: minY + dy, x2: maxX + dx, y2: minY + dy, px: (minX + maxX) / 2 + dx, py: minY + dy - gap });
     add('dim', 'DIM', { axis: 'v', x1: maxX + dx, y1: minY + dy, x2: maxX + dx, y2: maxY + dy, px: maxX + dx + gap, py: dy });
     add('text', 'TEXT', { x: minX + dx, y: maxY + dy + gap * 0.6, text: `1:1 FLAT PATTERN — MEAN (${m.n} DIVISIONS, SEAM AT SHORTEST LINE)`, height: th });
@@ -9580,6 +9766,28 @@
     };
   }
 
+  // Text width is only known once rendered, so measure the finished SVG and enlarge the page where needed
+  function fitSvgPage(svg, pw, ph) {
+    const host = document.createElement('div');
+    host.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden';
+    host.innerHTML = svg;
+    document.body.appendChild(host);
+    const root = host.firstElementChild, bg = root.firstElementChild, pad = 4;
+    let x0 = 0, y0 = 0, x1 = pw, y1 = ph;
+    [...root.children].slice(1).forEach(el => {
+      const b = el.getBBox?.();
+      if (!b || (!b.width && !b.height)) return;
+      x0 = Math.min(x0, b.x - pad); y0 = Math.min(y0, b.y - pad);
+      x1 = Math.max(x1, b.x + b.width + pad); y1 = Math.max(y1, b.y + b.height + pad);
+    });
+    const set = (el, o) => Object.entries(o).forEach(([k, v]) => el.setAttribute(k, v));
+    set(bg, { x: x0, y: y0, width: x1 - x0, height: y1 - y0 });
+    set(root, { width: `${x1 - x0}mm`, height: `${y1 - y0}mm`, viewBox: `${x0} ${y0} ${x1 - x0} ${y1 - y0}` });
+    const out = new XMLSerializer().serializeToString(root);
+    host.remove();
+    return out;
+  }
+
   function exportSVG() {
     if (!entities.some(e => getLayer(e.layer).visible)) { showToast('Nothing to export'); return; }
     const ext = getDrawingExtents(), m = 10, pad = 8;
@@ -9587,7 +9795,7 @@
     const cfg = { ...getPlotCfg(), area: 'extents', scale: '1:1', style: 'color', border: false, tb: false, wm: '', pw, ph };
     const w = svgWriter();
     renderPaper(cfg, w);
-    downloadFile('metrizcad_drawing.svg', w.finish(pw, ph), 'image/svg+xml');
+    downloadFile('metrizcad_drawing.svg', fitSvgPage(w.finish(pw, ph), pw, ph), 'image/svg+xml');
     showToast('Exported SVG with every object type, linetypes and hatches');
   }
 
@@ -11388,7 +11596,8 @@
   // =========================================================================
   const NEST_PALETTE = ['#38bdf8', '#4ade80', '#facc15', '#fb923c', '#c084fc', '#f472b6', '#2dd4bf', '#a3e635'];
   const NEST_CUT_TYPES = new Set(['line', 'arc', 'circle', 'rect', 'polyline', 'polygon', 'ellipse', 'spline']);
-  const NEST_SKIP_LAYERS = new Set(['DIM', 'TEXT', 'CENTER', 'HATCH']);
+  const NEST_MARK_LAYERS = new Set(['CENTER', 'MARK']); // carried along with the part, never cut
+  const NEST_SKIP_LAYERS = new Set(['DIM', 'TEXT', 'CENTER', 'HATCH', 'MARK']);
   // nestParts, nestPartSeq, nestResult are per-tab state hoisted above
 
   const $n = id => document.getElementById('nest-' + id);
@@ -11401,6 +11610,9 @@
       getLayer(e.layer).visible
     );
   }
+
+  // segments per full turn that keep the chord within 0.05 mm of the curve
+  const nestSegments = r => Math.max(48, Math.min(720, Math.ceil(Math.PI / Math.acos(Math.max(-1, 1 - 0.05 / Math.max(0.05, r))))));
 
   function extractPartContours(cutEnts) {
     const loops = [];
@@ -11417,15 +11629,17 @@
 
       if (e.type === 'circle') {
         const pts = [];
-        for (let i = 0; i < 48; i++) {
-          const a = (i / 48) * Math.PI * 2;
+        const n = nestSegments(e.r);
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2;
           pts.push({ x: e.cx + e.r * Math.cos(a), y: e.cy + e.r * Math.sin(a) });
         }
         loops.push(pts);
       } else if (e.type === 'ellipse') {
         const pts = [], rot = e.rotation || 0, cr = Math.cos(rot), sr = Math.sin(rot);
-        for (let i = 0; i < 48; i++) {
-          const a = (i / 48) * Math.PI * 2;
+        const n = nestSegments(Math.max(e.rx, e.ry) ** 2 / Math.max(0.1, Math.min(e.rx, e.ry)));
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2;
           const lx = e.rx * Math.cos(a), ly = e.ry * Math.sin(a);
           pts.push({ x: e.cx + lx * cr - ly * sr, y: e.cy + lx * sr + ly * cr });
         }
@@ -11459,7 +11673,7 @@
         }
       } else if (e.type === 'arc') {
         const span = normAngle(e.endAngle - e.startAngle) || Math.PI * 2;
-        const steps = Math.max(12, Math.ceil(span / (Math.PI / 24)));
+        const steps = Math.max(12, Math.ceil(span / (Math.PI * 2) * nestSegments(e.r)));
         const pts = [];
         for (let i = 0; i <= steps; i++) {
           const a = e.startAngle + (span * i) / steps;
@@ -11576,6 +11790,62 @@
     };
   }
 
+  // Open cut lines are fine inside a closed outline (slots, marks); anywhere else the profile is not closed
+  function hasOpenProfile(geom) {
+    if (!geom.outers.length) return true;
+    const tol = Math.max(0.5, Math.hypot(geom.width, geom.height) * 1e-3);
+    const inside = p => geom.outers.some(o => pointInPolygon(p.x, p.y, o) ||
+      o.some((a, i) => distPointToSeg(p.x, p.y, a.x, a.y, o[(i + 1) % o.length].x, o[(i + 1) % o.length].y) <= tol));
+    return geom.strokes.some(st => st.slice(1).some((b, i) => !inside({ x: (st[i].x + b.x) / 2, y: (st[i].y + b.y) / 2 })));
+  }
+
+  // points lying on an entity, used to decide which outline it belongs to
+  function nestSamplePoints(e) {
+    const at = (a, r = e.r) => ({ x: e.cx + r * Math.cos(a), y: e.cy + r * Math.sin(a) });
+    const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+    if (e.type === 'line') { const a = { x: e.x1, y: e.y1 }, b = { x: e.x2, y: e.y2 }; return [mid(a, b), a, b]; }
+    if (e.type === 'circle') return [at(0.3), at(2.4), at(4.5)];
+    if (e.type === 'arc') { const span = normAngle(e.endAngle - e.startAngle) || Math.PI * 2; return [at(e.startAngle + span / 2), at(e.startAngle), at(e.startAngle + span)]; }
+    if (e.type === 'rect') return [{ x: (e.x1 + e.x2) / 2, y: e.y1 }, { x: e.x1, y: e.y1 }, { x: e.x2, y: e.y2 }];
+    if (e.type === 'ellipse') {
+      const c = Math.cos(e.rotation || 0), n = Math.sin(e.rotation || 0);
+      return [0, 2.1, 4.2].map(a => ({ x: e.cx + e.rx * Math.cos(a) * c - e.ry * Math.sin(a) * n, y: e.cy + e.rx * Math.cos(a) * n + e.ry * Math.sin(a) * c }));
+    }
+    const pts = e.type === 'spline' ? sampleSpline(e.points, 12) : e.points;
+    return [mid(pts[0], pts[1]), ...pts];
+  }
+
+  const ringDist = (p, ring) => ring.reduce((d, a, i) => {
+    const b = ring[(i + 1) % ring.length];
+    return Math.min(d, distPointToSeg(p.x, p.y, a.x, a.y, b.x, b.y));
+  }, Infinity);
+
+  // Splits a selection into pieces: every outer outline with its holes, inner lines and marking lines
+  function splitNestPieces(cutEnts, markEnts, geom) {
+    const world = ring => ring.map(p => ({ x: p.x + geom.cx, y: p.y + geom.cy }));
+    const pieces = geom.outers.map(o => ({ outer: world(o), rings: [world(o)], area: polygonArea(o), cuts: [], marks: [] }));
+    geom.holes.map(world).forEach(h => {
+      const owners = pieces.filter(pc => pointInPolygon(h[0].x, h[0].y, pc.outer)).sort((a, b) => a.area - b.area);
+      if (owners[0]) owners[0].rings.push(h);
+    });
+    const tol = Math.max(0.5, Math.hypot(geom.width, geom.height) * 1e-3);
+    const bySize = [...pieces].sort((a, b) => a.area - b.area);
+    const containing = p => bySize.find(pc => pointInPolygon(p.x, p.y, pc.outer));
+    cutEnts.forEach(e => {
+      const p = nestSamplePoints(e)[0];
+      let best = null, d = Infinity;
+      pieces.forEach(pc => pc.rings.forEach(r => { const v = ringDist(p, r); if (v < d) { d = v; best = pc; } }));
+      if (d > tol) best = containing(p) || best;
+      best.cuts.push(e);
+    });
+    markEnts.forEach(e => {
+      const pts = nestSamplePoints(e);
+      const owner = bySize.find(pc => pts.every(p => pointInPolygon(p.x, p.y, pc.outer) || ringDist(p, pc.outer) <= tol));
+      if (owner) owner.marks.push(e);
+    });
+    return pieces.filter(pc => pc.cuts.length);
+  }
+
   function addEntitiesAsNestPart(srcEnts) {
     const cutEnts = filterNestCutEntities(srcEnts);
     if (!cutEnts.length) {
@@ -11583,19 +11853,30 @@
       return false;
     }
     const geom = extractPartContours(cutEnts);
-    const idx = nestPartSeq++;
-    nestParts.push({
-      id: idx,
-      name: `Part ${idx}`,
-      qty: 1,
-      color: NEST_PALETTE[(idx - 1) % NEST_PALETTE.length],
-      entities: JSON.parse(JSON.stringify(cutEnts)),
-      ...geom
+    if (hasOpenProfile(geom)) {
+      showToast('Open profile: close the outline (or select the whole outline) before adding it to nesting', 4500);
+      return false;
+    }
+    const markEnts = srcEnts.filter(e => e && NEST_CUT_TYPES.has(e.type) && NEST_MARK_LAYERS.has((e.layer || '').toUpperCase()) && getLayer(e.layer).visible);
+    const pieces = splitNestPieces(cutEnts, markEnts, geom);
+    const copy = list => JSON.parse(JSON.stringify(list));
+    pieces.forEach(pc => {
+      const g = extractPartContours(pc.cuts), idx = nestPartSeq++;
+      nestParts.push({
+        id: idx,
+        name: `Part ${idx}`,
+        qty: 1,
+        color: NEST_PALETTE[(idx - 1) % NEST_PALETTE.length],
+        entities: copy(pc.cuts),
+        marks: copy(pc.marks),
+        ...g
+      });
     });
     nestResult = null;
     $n('plot').disabled = true;
     renderNestPartsList();
-    showToast(`Added Part ${idx} (${fmtL(geom.width)} × ${fmtL(geom.height)} ${unitLabel()})`);
+    const last = nestParts[nestParts.length - 1];
+    showToast(pieces.length === 1 ? `Added ${last.name} (${fmtL(last.width)} × ${fmtL(last.height)} ${unitLabel()})` : `Added ${pieces.length} separate parts`);
     return true;
   }
 
@@ -11782,7 +12063,158 @@
     }
   }
 
-  function runAutoNest() {
+  const isRectPart = (p, allowHoles) => p.outers.length === 1 && !p.strokes.length && !(allowHoles && p.holes.length) &&
+    Math.abs(polygonArea(p.outers[0]) - p.width * p.height) <= p.width * p.height * 1e-6;
+
+  // Free-rectangle packing (0° or 90°). Each blank is grown by the gap, and so is the usable area.
+  function packRects(queue, maskCache, margin, usableW, usableH, gap) {
+    const EPS = 1e-6;
+    const run = key => {
+      const sheets = [];
+      for (const part of queue) {
+        const masks = maskCache.get(part.id).filter(m => m.angleDeg === 0 || m.angleDeg === 90);
+        const find = sh => {
+          let best = null;
+          sh.free.forEach(f => masks.forEach(m => {
+            const w = m.rotW + gap, h = m.rotH + gap;
+            if (w > f.w + EPS || h > f.h + EPS) return;
+            const k = key(f, w, h);
+            if (!best || k[0] < best.k[0] - EPS || (Math.abs(k[0] - best.k[0]) <= EPS && k[1] < best.k[1])) best = { f, m, w, h, k };
+          }));
+          return best;
+        };
+        let sh = null, hit = null;
+        for (const s of sheets) { hit = find(s); if (hit) { sh = s; break; } }
+        if (!hit) {
+          sh = { free: [{ x: 0, y: 0, w: usableW + gap, h: usableH + gap }], placements: [], usedArea: 0 };
+          hit = find(sh);
+          if (!hit) return null;
+          sheets.push(sh);
+        }
+        const r = { x: hit.f.x, y: hit.f.y, w: hit.w, h: hit.h };
+        sh.placements.push({ part, mask: hit.m, x: margin + r.x, y: margin + r.y, angleDeg: hit.m.angleDeg });
+        sh.usedArea += part.area;
+        const next = [];
+        sh.free.forEach(f => {
+          if (r.x >= f.x + f.w - EPS || r.x + r.w <= f.x + EPS || r.y >= f.y + f.h - EPS || r.y + r.h <= f.y + EPS) { next.push(f); return; }
+          if (r.x > f.x + EPS) next.push({ x: f.x, y: f.y, w: r.x - f.x, h: f.h });
+          if (r.x + r.w < f.x + f.w - EPS) next.push({ x: r.x + r.w, y: f.y, w: f.x + f.w - r.x - r.w, h: f.h });
+          if (r.y > f.y + EPS) next.push({ x: f.x, y: f.y, w: f.w, h: r.y - f.y });
+          if (r.y + r.h < f.y + f.h - EPS) next.push({ x: f.x, y: r.y + r.h, w: f.w, h: f.y + f.h - r.y - r.h });
+        });
+        const holds = (a, b) => b.x >= a.x - EPS && b.y >= a.y - EPS && b.x + b.w <= a.x + a.w + EPS && b.y + b.h <= a.y + a.h + EPS;
+        sh.free = next.filter((b, i) => !next.some((a, j) => i !== j && holds(a, b) && (!holds(b, a) || j < i)));
+      }
+      return sheets;
+    };
+    const tries = [
+      run((f, w) => [f.x + w, f.y]),                                  // left-most first
+      run((f, w, h) => [f.y + h, f.x]),                               // bottom-most first
+      run((f, w, h) => [Math.min(f.w - w, f.h - h), Math.max(f.w - w, f.h - h)])   // tightest fit
+    ].filter(Boolean);
+    return tries.sort((a, b) => a.length - b.length || a[a.length - 1].usedArea - b[b.length - 1].usedArea)[0] || null;
+  }
+
+  // Douglas-Peucker: fewer edges for distance work, never more than tol from the original
+  function nestSimplify(pts, tol) {
+    if (pts.length < 3) return pts;
+    const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
+    const stack = [[0, pts.length - 1]];
+    while (stack.length) {
+      const [i, j] = stack.pop();
+      let far = -1, d = tol;
+      for (let k = i + 1; k < j; k++) {
+        const v = distPointToSeg(pts[k].x, pts[k].y, pts[i].x, pts[i].y, pts[j].x, pts[j].y);
+        if (v > d) { d = v; far = k; }
+      }
+      if (far > 0) { keep[far] = 1; stack.push([i, far], [far, j]); }
+    }
+    return pts.filter((_, k) => keep[k]);
+  }
+
+  // outline edges of a rotated part, relative to the lower-left corner of its bounding box
+  function nestShape(mask, allowHoles) {
+    const rings = [...mask.outers, ...(allowHoles ? mask.holes : [])].map(r => [...r, r[0]]);
+    const pts = [], edges = [];
+    [...rings, ...mask.strokes].forEach(path => {
+      const p = nestSimplify(path, 0.02).map(q => ({ x: q.x - mask.rMinX, y: q.y - mask.rMinY }));
+      p.forEach((q, i) => { pts.push(q); if (i) edges.push([p[i - 1], q]); });
+    });
+    return { pts, edges };
+  }
+
+  // distance point p can travel along unit (dx, dy) before coming within g of segment ab
+  function rayToSegment(px, py, dx, dy, a, b, g, limit) {
+    const ex = b.x - a.x, ey = b.y - a.y, len = Math.hypot(ex, ey);
+    if (len > 1e-9) {
+      const nx = -ey / len, ny = ex / len, s0 = nx * (px - a.x) + ny * (py - a.y), v = nx * dx + ny * dy;
+      if (s0 * v < 0) {                                   // closing in on the side of the segment
+        const t = Math.max(0, (Math.abs(s0) - g) / Math.abs(v));
+        if (t < limit) {
+          const u = ((px + dx * t - a.x) * ex + (py + dy * t - a.y) * ey) / len;
+          if (u >= 0 && u <= len) limit = t;
+        }
+      }
+    }
+    for (const c of [a, b]) {                             // rounded ends
+      const fx = px - c.x, fy = py - c.y, half = fx * dx + fy * dy;
+      if (half >= -1e-9) continue;
+      const disc = half * half - (fx * fx + fy * fy - g * g);
+      if (disc > 1e-9) limit = Math.min(limit, Math.max(0, -half - Math.sqrt(disc)));
+    }
+    return limit;
+  }
+
+  // how far the shape at (x, y) can move left (dx = -1) or down (dy = -1) keeping g from every placed part
+  function nestTravel(shape, w, h, x, y, dx, dy, placed, g, limit) {
+    for (const o of placed) {
+      const ox = o.x, oy = o.y, ow = o.mask.rotW, oh = o.mask.rotH;
+      if (dx ? (oy > y + h + g || oy + oh < y - g || ox > x + w + g || ox + ow < x - limit - g)
+             : (ox > x + w + g || ox + ow < x - g || oy > y + h + g || oy + oh < y - limit - g)) continue;
+      // test each shape's points against the other's edges
+      const sweep = (pts, px, py, edges, qx, qy, sx, sy) => {
+        for (const e of edges) {
+          const a = { x: e[0].x + qx, y: e[0].y + qy }, b = { x: e[1].x + qx, y: e[1].y + qy };
+          const lo = sx ? Math.min(a.y, b.y) - g : Math.min(a.x, b.x) - g;
+          const hi = sx ? Math.max(a.y, b.y) + g : Math.max(a.x, b.x) + g;
+          for (const p of pts) {
+            const c = sx ? p.y + py : p.x + px;
+            if (c < lo || c > hi) continue;
+            limit = rayToSegment(p.x + px, p.y + py, sx, sy, a, b, g, limit);
+          }
+        }
+      };
+      sweep(shape.pts, x, y, o.shape.edges, ox, oy, dx, dy);
+      sweep(o.shape.pts, ox, oy, shape.edges, x, y, -dx, -dy);
+      if (limit <= 0) return 0;
+    }
+    return limit;
+  }
+
+  // slide a freshly placed part left and down until it rests at the requested spacing
+  function compactPlacement(pl, placed, margin, g) {
+    for (let pass = 0; pass < 8; pass++) {
+      let moved = 0;
+      for (const [dx, dy] of [[-1, 0], [0, -1]]) {
+        const room = (dx ? pl.x : pl.y) - margin;
+        if (room <= 1e-6) continue;
+        const t = nestTravel(pl.shape, pl.mask.rotW, pl.mask.rotH, pl.x, pl.y, dx, dy, placed, g, room);
+        pl.x += dx * t; pl.y += dy * t; moved += t;
+      }
+      if (moved < 0.05) break;
+    }
+  }
+
+  // lets the screen repaint during a long run (MessageChannel is not throttled in background tabs)
+  const nestPause = () => new Promise(resolve => { const ch = new MessageChannel(); ch.port1.onmessage = () => resolve(); ch.port2.postMessage(0); });
+  let nestRun = 0, nestBusy = false;
+  function setNestBusy(busy) {
+    nestBusy = busy;
+    $n('run').textContent = busy ? 'Cancel' : 'Run Auto-Nest';
+    if (busy) $n('plot').disabled = true;
+  }
+
+  async function runAutoNest() {
     const uf = unitF();
     const sheetW = (calc($n('w').value) || 0) * uf;
     const sheetH = (calc($n('h').value) || 0) * uf;
@@ -11801,29 +12233,51 @@
       return;
     }
 
-    const cell = Math.max(1, Math.max(usableW, usableH) / 300);
+    const copies = nestParts.reduce((n, p) => n + (p.qty | 0), 0);
+    const cell = Math.max(1, Math.max(usableW, usableH) / (copies <= 60 ? 600 : 300));
     const gridW = Math.max(1, Math.ceil(usableW / cell - 1e-9));
     const gridH = Math.max(1, Math.ceil(usableH / cell - 1e-9));
     const sWords = Math.ceil(gridW / 32);
     const angles = lockRot ? [0] : Array.from({ length: 24 }, (_, i) => i * 15);
 
     // Pre-build rotated masks per unique part
+    const run = ++nestRun, parts = nestParts, signature = () => parts.map(p => `${p.id}:${p.qty}`).join();
+    const before = signature();
+    let lastPaint = performance.now();
+    // returns false when the run was cancelled or the job changed underneath it
+    const breathe = async message => {
+      if (performance.now() - lastPaint < 40) return true;
+      $n('stats').textContent = message;
+      await nestPause();
+      lastPaint = performance.now();
+      return run === nestRun && nestParts === parts && signature() === before &&
+        document.getElementById('modal-nest').classList.contains('open');
+    };
+    const abort = () => {
+      if (run !== nestRun) return;
+      setNestBusy(false);
+      $n('stats').innerHTML = '<span style="color:#f59e0b">Nesting stopped. Run Auto-Nest again.</span>';
+    };
+    nestResult = null;
+    setNestBusy(true);
     const maskCache = new Map();
     const oversized = [];
-    nestParts.forEach(part => {
+    for (const part of parts) {
       const list = [];
-      angles.forEach(ang => {
+      for (const ang of angles) {
+        if (!await breathe(`Preparing ${part.name}…`)) return abort();
         const m = rasterizePartMask(part, ang, cell, gap, allowHoles, usableW, usableH, gridW, gridH);
         if (m && m.trueW <= gridW && m.trueH <= gridH) list.push(m);
-      });
+      }
       if (!list.length) oversized.push(part);
       maskCache.set(part.id, list);
-    });
+    }
 
     // Expand by Quantity (with total copy cap so true-shape packing stays responsive)
     const MAX_NEST_COPIES = 500;
     const totalFitCopies = nestParts.reduce((s, part) => s + (maskCache.get(part.id).length ? Math.max(1, Math.min(500, part.qty | 0)) : 0), 0);
     if (totalFitCopies > MAX_NEST_COPIES) {
+      setNestBusy(false);
       $n('stats').innerHTML = `<span style="color:#f87171">Too many total part copies (${totalFitCopies}). Reduce quantities to ${MAX_NEST_COPIES} or fewer for 2D nesting.</span>`;
       return;
     }
@@ -11836,7 +12290,7 @@
     queue.sort((a, b) => (b.area - a.area) || (b.width * b.height - a.width * a.height));
 
     const sheets = [];
-    const newSheet = () => ({ grid: new Uint32Array(gridH * sWords), placements: [], usedArea: 0 });
+    const newSheet = () => ({ grid: new Uint32Array(gridH * sWords), placements: [], usedArea: 0, full: new Set() });
     const tryPlaceOnSheet = (sh, masks) => {
       let best = null;
       for (let i = 0; i < masks.length; i++) {
@@ -11859,42 +12313,42 @@
     };
 
     const unplaced = [];
-    queue.forEach(part => {
-      const masks = maskCache.get(part.id);
+    // Rectangular blanks need no grid: they are packed with their exact sizes
+    const exact = queue.every(p => isRectPart(p, allowHoles)) ? packRects(queue, maskCache, margin, usableW, usableH, gap) : null;
+    if (exact) sheets.push(...exact);
+    const g = gap + 0.1;                       // allows for the 0.05 mm chord error on both parts
+    const place = (sh, part, hit) => {
+      const m = hit.mask;
+      const pl = {
+        part, mask: m, angleDeg: m.angleDeg, shape: m.shape || (m.shape = nestShape(m, allowHoles)),
+        x: Math.min(margin + hit.gx * cell, Math.max(margin, sheetW - margin - m.rotW)),
+        y: Math.min(margin + hit.gy * cell, Math.max(margin, sheetH - margin - m.rotH))
+      };
+      compactPlacement(pl, sh.placements, margin, g);
+      // mark every grid cell the slid part can touch
+      const fx = (pl.x - margin) / cell, fy = (pl.y - margin) / cell;
+      new Set([Math.floor(fx + 1e-6), Math.ceil(fx - 1e-6)]).forEach(gx =>
+        new Set([Math.floor(fy + 1e-6), Math.ceil(fy - 1e-6)]).forEach(gy => stampMask(sh.grid, gridW, gridH, sWords, m, gx, gy)));
+      sh.placements.push(pl);
+      sh.usedArea += part.area;
+    };
+    const todo = exact ? [] : queue;
+    for (let n = 0; n < todo.length; n++) {
+      const part = todo[n], masks = maskCache.get(part.id);
       let placed = false;
-      for (let s = 0; s < sheets.length; s++) {
+      for (let s = 0; s < sheets.length && !placed; s++) {
+        if (sheets[s].full.has(part.id)) continue;   // a sheet only fills up, so a part that did not fit never will
+        if (!await breathe(`Placing part ${n + 1} of ${todo.length}…`)) return abort();
         const hit = tryPlaceOnSheet(sheets[s], masks);
-        if (hit) {
-          stampMask(sheets[s].grid, gridW, gridH, sWords, hit.mask, hit.gx, hit.gy);
-          sheets[s].placements.push({
-            part, mask: hit.mask,
-            x: Math.min(margin + hit.gx * cell, Math.max(margin, sheetW - margin - hit.mask.rotW)),
-            y: Math.min(margin + hit.gy * cell, Math.max(margin, sheetH - margin - hit.mask.rotH)),
-            angleDeg: hit.mask.angleDeg
-          });
-          sheets[s].usedArea += part.area;
-          placed = true;
-          break;
-        }
+        if (hit) { place(sheets[s], part, hit); placed = true; } else sheets[s].full.add(part.id);
       }
       if (!placed) {
-        const sh = newSheet();
-        const hit = tryPlaceOnSheet(sh, masks);
-        if (hit) {
-          stampMask(sh.grid, gridW, gridH, sWords, hit.mask, hit.gx, hit.gy);
-          sh.placements.push({
-            part, mask: hit.mask,
-            x: Math.min(margin + hit.gx * cell, Math.max(margin, sheetW - margin - hit.mask.rotW)),
-            y: Math.min(margin + hit.gy * cell, Math.max(margin, sheetH - margin - hit.mask.rotH)),
-            angleDeg: hit.mask.angleDeg
-          });
-          sh.usedArea += part.area;
-          sheets.push(sh);
-        } else {
-          unplaced.push(part);
-        }
+        if (!await breathe(`Placing part ${n + 1} of ${todo.length}…`)) return abort();
+        const sh = newSheet(), hit = tryPlaceOnSheet(sh, masks);
+        if (hit) { place(sh, part, hit); sheets.push(sh); } else unplaced.push(part);
       }
-    });
+    }
+    setNestBusy(false);
 
     const sheetArea = sheetW * sheetH;
     const totalRequested = nestParts.reduce((s, p) => s + p.qty, 0);
@@ -12019,6 +12473,29 @@
     });
   }
 
+  // Part name in the widest clear stretch inside the outline (holes excluded)
+  function addNestLabel(part, place, th) {
+    const rings = [...part.outers, ...part.holes].map(r => r.map(place));
+    const ys = rings[0].map(p => p.y), minY = Math.min(...ys), span = Math.max(...ys) - minY;
+    let best = null;
+    [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9].forEach(f => {
+      const y = minY + span * f, xs = [];
+      rings.forEach(r => r.forEach((a, i) => {
+        const b = r[(i + 1) % r.length];
+        if ((a.y > y) !== (b.y > y)) xs.push(a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y));
+      }));
+      xs.sort((a, b) => a - b);
+      for (let k = 0; k + 1 < xs.length; k += 2) {
+        const w = xs[k + 1] - xs[k];
+        if (!best || w > best.w * 1.2) best = { w, x: (xs[k] + xs[k + 1]) / 2, y };
+      }
+    });
+    if (!best) return;
+    const chars = Math.max(1, part.name.length);
+    const h = Math.min(th, best.w * 0.85 / (chars * 0.6), span * 0.2);
+    entities.push({ id: nextId++, type: 'text', layer: 'TEXT', color: 'BYLAYER', x: best.x - chars * h * 0.3, y: best.y - h / 2, text: part.name, height: h });
+  }
+
   function plotNestedSheets() {
     if (!nestResult || !nestResult.sheets.length) { showToast('Run Auto-Nest first'); return; }
     const { sheetW, sheetH, sheets, totalPlaced, totalRequested, overallUtil, overallScrap } = nestResult;
@@ -12026,6 +12503,10 @@
 
     if (!layers.some(l => l.name === 'PLATE')) {
       layers.push({ name: 'PLATE', color: '#f59e0b', visible: true, locked: false, linetype: 'CONTINUOUS' });
+    }
+
+    if (sheets.some(sh => sh.placements.some(pl => pl.part.marks?.length)) && !layers.some(l => l.name === 'MARK')) {
+      layers.push({ name: 'MARK', color: '#f87171', visible: true, locked: false, linetype: 'CONTINUOUS' });
     }
 
     let startX = 0, startY = 0;
@@ -12074,6 +12555,13 @@
           transformEntity(cl, fn, m.rad, 1, false);
           entities.push(cl);
         });
+        ensureEntityLayers(part.marks || []);
+        (part.marks || []).forEach(src => {
+          const cl = { ...JSON.parse(JSON.stringify(src)), id: nextId++, layer: 'MARK', color: 'BYLAYER', linetype: 'BYLAYER' };
+          transformEntity(cl, fn, m.rad, 1, false);
+          entities.push(cl);
+        });
+        addNestLabel(part, p => fn(p.x + part.cx, p.y + part.cy), th);
       });
     });
 
@@ -12141,7 +12629,19 @@
     nestParts = []; nestResult = null; $n('plot').disabled = true;
     renderNestPartsList(); drawNestPreview(); renderNestStats();
   };
-  $n('run').onclick = runAutoNest;
+  const staleNest = () => {
+    if (nestBusy) { nestRun++; setNestBusy(false); }
+    else if (!nestResult) return;
+    nestResult = null; $n('plot').disabled = true;
+    $n('stats').innerHTML = '<span style="color:#f59e0b">Settings changed. Run Auto-Nest again.</span>';
+    drawNestPreview();
+  };
+  ['w', 'h', 'gap', 'margin', 'preset', 'holes', 'lock-rot'].forEach(id => ['input', 'change'].forEach(ev => $n(id).addEventListener(ev, staleNest)));
+  $n('run').onclick = () => {
+    if (!nestBusy) { runAutoNest().catch(err => { console.error(err); setNestBusy(false); showToast('Nesting failed'); }); return; }
+    nestRun++; setNestBusy(false);
+    $n('stats').innerHTML = '<span style="color:#f59e0b">Nesting cancelled.</span>';
+  };
   $n('plot').onclick = plotNestedSheets;
   $n('close').onclick = $n('cancel').onclick = () => document.getElementById('modal-nest').classList.remove('open');
 
@@ -14843,7 +15343,7 @@
         line('CENTER', secX, -gr.ra * 1.15, secX, gr.ra * 1.15);
         add('dim_rad', 'DIM', { cx: ox + secX, cy: oy, r: gr.ra, px: ox + secX + gr.ra * 0.707, py: oy + gr.ra * 0.707, isDia: true });
         add('text', 'TEXT', { x: ox + secX - gr.ra, y: oy - gr.ra - th * 1.8, text: `SECTION TEETH #${gr.idx + 1} (Z=${gr.z})`, height: th * 0.85 });
-        secX += gr.od + sg.maxDia * 0.7;
+        secX += Math.max(gr.od + sg.maxDia * 0.7, th * 18);
       });
       sg.keys.forEach(kw => {
         const r = kw.shaftDia * 0.5, hw = kw.w * 0.5;
@@ -14858,7 +15358,7 @@
         line('CENTER', secX, -r * 1.2, secX, r * 1.2);
         const kSecTpl = `KEYWAY #${kw.idx + 1}: {{L:${kw.w}}}×{{L:${kw.depth}}} {{U}}`;
         add('text', 'TEXT', { x: ox + secX - r, y: oy - r - th * 1.8, text: evalUnitTpl(kSecTpl), unitTpl: kSecTpl, height: th * 0.85 });
-        secX += kw.shaftDia + sg.maxDia * 0.7;
+        secX += Math.max(kw.shaftDia + sg.maxDia * 0.7, evalUnitTpl(kSecTpl).length * th * 0.6 + th * 3);
       });
 
       const cw = Math.max(85, th * 11), rh = Math.max(16, th * 1.9);
@@ -14892,11 +15392,10 @@
     modal.querySelectorAll('.unit-lbl').forEach(sp => { sp.textContent = u; });
     const prev = modal.dataset.unit || 'mm';
     if (prev !== unitMode) {
-      const k = (prev === 'mm' && unitMode === 'in') ? (1 / 25.4) : 25.4;
       ['sh-bore', 'sh-chamfer'].forEach(id => {
         const el = document.getElementById(id);
         const v = calc(el.value);
-        if (Number.isFinite(v)) el.value = String(+((v * k).toFixed(unitMode === 'in' ? Math.max(3, PREC) : PREC)));
+        convertUnitBox(el, v);
       });
       modal.dataset.unit = unitMode;
     }
@@ -15110,6 +15609,24 @@
     $gr('title').textContent = `Quick Parts — ${titles[type] || 'Gear Builder'}`;
   }
 
+  // rows: [input element, label, value actually used (mm or count), isLength, zeroMeansAuto]
+  function inputAdjustments(rows) {
+    const out = [];
+    rows.forEach(([el, label, used, isLength, zeroAuto]) => {
+      const raw = el ? String(el.value).trim() : '';
+      if (!raw) return;
+      const v = calc(raw), typed = v * (isLength ? unitF() : 1);
+      if (zeroAuto && v === 0) return;
+      if (!Number.isFinite(v)) out.push(`${label}: “${raw.replace(/[<>&]/g, '')}” is not a number`);
+      else if (Math.abs(typed - used) > 0.01)
+        out.push(`${label}: ${isLength ? fmtL(typed) : +typed.toFixed(3)} is not possible (nearest usable ${isLength ? `${fmtL(used)} ${unitLabel()}` : +used.toFixed(3)})`);
+    });
+    return out;
+  }
+  const inputWarnHtml = (adjusted, note) =>
+    (adjusted.length ? `<div style="color:#f59e0b;font-size:11px;margin-bottom:6px">⚠ Correct these before plotting. The preview uses the nearest usable values.<br>${adjusted.join('<br>')}</div>` : '') +
+    (note ? `<div style="color:#f59e0b;font-size:11px;margin-bottom:6px">⚠ ${note}</div>` : '');
+
   function calcGear() {
     const uf = unitF();
     const type = $gr('type').value;
@@ -15236,8 +15753,29 @@
     }
     const weightKg = Math.max(0.01, (volMm3 * rho) / 1e6);
 
+    const plain = type !== 'RACK' && type !== 'WORM';
+    const adjusted = inputAdjustments([
+      [$gr('z'), type === 'WORM' ? 'Starts' : 'Teeth', z],
+      sizeMode === 'module' && [$gr('m'), 'Module', m, true],
+      [$gr('pa'), 'Pressure angle', pa],
+      type !== 'RACK' && type !== 'WORM' && [$gr('b'), 'Face width', b, true],
+      isHelicalLike && [$gr('beta'), 'Helix angle', beta],
+      type !== 'RACK' && [$gr('shift'), 'Profile shift', shift],
+      plain && [$gr('bore'), 'Bore', bore, true]
+    ].filter(Boolean));
+    // a standard cutter undercuts the root below this tooth count (virtual teeth for bevel and helical)
+    let undercut = '';
+    if (plain) {
+      const cosB = isHelicalLike ? cosBeta : 1;
+      const zMin = 2 * Math.max(0, 1 - shift) * cosB / Math.pow(Math.sin(deg2rad(paT)), 2) * (isBevel ? cosCone : 1);
+      if (z < Math.floor(zMin)) {
+        const xNeed = 1 - z * Math.pow(Math.sin(deg2rad(paT)), 2) / (2 * cosB * (isBevel ? cosCone : 1));
+        undercut = `Undercut: ${z} teeth is below the minimum of about ${Math.floor(zMin)}. Use more teeth, or a profile shift of at least ${(Math.ceil(xNeed * 100) / 100).toFixed(2)}. The drawn root does not show the undercut.`;
+      }
+    }
+
     return {
-      type, m, mt, z, pa, paT, b, wLen, beta, effBeta, wormLeadClamped, hand, z2, coneDeg, shift,
+      adjusted, undercut, type, m, mt, z, pa, paT, b, wLen, beta, effBeta, wormLeadClamped, hand, z2, coneDeg, shift,
       bore, kwMode, kwW, kwD, kwAng,
       hubType, hubD, hubL, webType, webT, rimT, hasRecess, rInnerBoss, rRimIn,
       holeBandIn, holeBandOut, holesN, holesD, holesPcd, holesClamped,
@@ -15451,7 +15989,7 @@
       const rackWarn = gr.rackHeightClamped
         ? `<div style="color:#f59e0b;font-size:10.5px;margin-top:3px">⚠ Rack height clamped to ${fmtL(gr.b)} ${u} to keep solid backing below tooth roots (${fmtL(2.25 * gr.m)} ${u} deep).</div>`
         : '';
-      $gr('stats').innerHTML = `
+      $gr('stats').innerHTML = inputWarnHtml(gr.adjusted, gr.undercut) + `
         <div class="fab-stat"><span>Rack Length / Linear Pitch</span><span>${fmtL(gr.rackLen)} / ${fmtL(Math.PI * gr.m)} ${u}</span></div>
         <div class="fab-stat"><span>Rack Height / Tooth Depth</span><span>${fmtL(gr.b)} / ${fmtL(gr.addendum + gr.dedendum)} ${u}</span></div>
         <div class="fab-stat"><span>Module / Teeth</span><span>m=${fmtL(gr.m)} • Z=${gr.z}</span></div>
@@ -15462,7 +16000,7 @@
         ? `<div style="color:#f59e0b;font-size:10.5px;margin-top:3px">⚠ Effective lead angle is ${fmt(gr.effBeta, 1)}° (minimum worm PCD clamped to 7·m = Ø${fmtL(gr.pcd)} ${u}).</div>`
         : '';
       if (gr.wormLenClamped) wormWarn += `<div style="color:#f59e0b;font-size:10.5px;margin-top:3px">⚠ Worm length limited to ${fmtL(gr.b)} ${u} (200 turns).</div>`;
-      $gr('stats').innerHTML = `
+      $gr('stats').innerHTML = inputWarnHtml(gr.adjusted, gr.undercut) + `
         <div class="fab-stat"><span>Pitch Ø / Outer Ø / Root Ø</span><span>Ø${fmtL(gr.pcd)} / Ø${fmtL(gr.od)} / Ø${fmtL(gr.rootD)} ${u}</span></div>
         <div class="fab-stat"><span>Axial Pitch / Lead</span><span>${fmtL(pAx)} / ${fmtL(lead)} ${u}</span></div>
         <div class="fab-stat"><span>Module / Starts / Length</span><span>m=${fmtL(gr.m)} • ${gr.z} start(s) • L=${fmtL(gr.wLen)} ${u} • γ=${fmt(gr.effBeta, 1)}°</span></div>
@@ -15471,7 +16009,7 @@
       const holeWarn = gr.holesClamped
         ? `<div style="color:#f59e0b;font-size:10.5px;margin-top:3px">⚠ Weight holes ${gr.holesN > 0 ? `clamped to Ø${fmtL(gr.holesD)} ${u}` : 'omitted (insufficient web room)'} to clear hub, keyway &amp; tooth root.</div>`
         : '';
-      $gr('stats').innerHTML = `
+      $gr('stats').innerHTML = inputWarnHtml(gr.adjusted, gr.undercut) + `
         <div class="fab-stat"><span>Pitch Circle Ø (PCD) / Outer Ø</span><span>Ø${fmtL(gr.pcd)} / Ø${fmtL(gr.od)} ${u}</span></div>
         <div class="fab-stat"><span>Root Ø / Tooth Depth</span><span>Ø${fmtL(gr.rootD)} / ${fmtL(gr.addendum + gr.dedendum)} ${u}</span></div>
         <div class="fab-stat"><span>Module / Teeth / Width</span><span>m=${fmtL(gr.m)} • Z=${gr.z} • b=${fmtL(gr.b)} ${u}</span></div>
@@ -15652,6 +16190,7 @@
 
   function plotGear(mode = 'both') {
     const gr = calcGear();
+    if (gr.adjusted.length) { updateGearPreview(); showToast(gr.adjusted[0], 4500); return; }
     saveState();
     if ($gr('clear').checked) { entities = []; selectedIds.clear(); }
 
@@ -15845,6 +16384,7 @@
     renderLayers(); renderProperties(); zoomExtents();
     logCmd(`Plotted ${gr.type} gear (m=${fmtL(gr.m)} ${unitLabel()}, Z=${gr.z}, OD=${fmtL(gr.od)} ${unitLabel()}).`, 'ok');
     showToast(`${gr.type} gear plotted to drawing`);
+    if (gr.undercut) showToast(gr.undercut, 6000);
   }
 
   function openGearModal(type = 'SPUR') {
@@ -16073,7 +16613,9 @@
     const volMm3 = Math.PI * ((D * 0.5) ** 2 - (d * 0.5) ** 2) * B * 0.78 + (type === 'PILLOW' ? pbL * pbA * pbH * 0.55 : 0);
     const weightKg = Math.max(0.01, (volMm3 * 7.85) / 1e6);
     const desig = $br('preset').value !== 'custom' ? $br('preset').options[$br('preset').selectedIndex]?.text.split(' ')[0] : 'CUSTOM';
-    return { type, desig, d, D, B, d1, D1, r, z, dw, wThk, lw, ang, seal, pbH, pbL, pbA, pbJ, pbN, pitchD, weightKg };
+    const adjusted = inputAdjustments([[$br('d'), 'Bore d', d, true], [$br('D'), 'Outer diameter D', D, true], [$br('B'), 'Width B', B, true],
+      [$br('z'), 'Rolling elements', z], [$br('dw'), 'Element diameter', dw, true]]);
+    return { adjusted, type, desig, d, D, B, d1, D1, r, z, dw, wThk, lw, ang, seal, pbH, pbL, pbA, pbJ, pbN, pitchD, weightKg };
   }
 
   function updateBearingPreview() {
@@ -16236,7 +16778,7 @@
       drawPreviewDim(g, x1, cy - rOut, x1, cy + rOut, 50, 0, 'D');
     }
 
-    $br('stats').innerHTML = `
+    $br('stats').innerHTML = inputWarnHtml(br.adjusted) + `
       <div class="fab-stat"><span>Bore d / Outer Dia D / Width B</span><span>Ø${fmtL(br.d)} / Ø${fmtL(br.D)} / ${fmtL(br.B)} ${u}</span></div>
       <div class="fab-stat"><span>Rolling Elements (Count × Ø)</span><span>${br.z} × Ø${fmtL(br.dw)} ${u}${br.ang ? ` • α=${br.ang}°` : ''}</span></div>
       <div class="fab-stat"><span>Estimated Weight</span><span>${fmt(br.weightKg)} kg</span></div>`;
@@ -16346,6 +16888,7 @@
 
   function plotBearing(mode = 'both') {
     const br = calcBearing();
+    if (br.adjusted.length) { updateBearingPreview(); showToast(br.adjusted[0], 4500); return; }
     saveState();
     if ($br('clear').checked) { entities = []; selectedIds.clear(); }
 
@@ -16575,6 +17118,16 @@
     const clr = Math.max(2, rawClr > 0 ? rawClr * uf : 12);
     const rho = parseFloat($sc('mat').value) || 7.85;
 
+    // Values the geometry limits had to change: shown in the dialog, and plotting is refused until they are corrected
+    const adjusted = [];
+    const check = (id, label, used) => {
+      const typed = (calc($sc(id).value) || 0) * uf;
+      if (Math.abs(typed - used) > 1e-6) adjusted.push(`${label}: ${fmtL(typed)} is not possible (limit ${fmtL(used)} ${unitLabel()})`);
+    };
+    check('od', 'Screw OD', od); check('core', hasShaft ? 'Shaft OD' : 'Core ID', core); check('pitch', 'Pitch', pitch);
+    check('len', 'Length', len); check('thk', 'Flight thickness', thk);
+    if (hasShaft) { check('wall', 'Pipe wall', wall); check('stub-l', 'Left stub', stubL); check('stub-r', 'Right stub', stubR); }
+
     const Ro = od * 0.5, Ri = core * 0.5;
     const turns = len / pitch;
     const totalLen = len + stubL + stubR;
@@ -16597,7 +17150,7 @@
     const weightKg = Math.max(0.01, (volMm3 * rho) / 1e6);
 
     return {
-      hasShaft, od, core, pitch, len, thk, hand, starts, wall, stubL, stubR,
+      adjusted, hasShaft, od, core, pitch, len, thk, hand, starts, wall, stubL, stubR,
       showTrough, clr, Ro, Ri, turns, totalLen,
       Lo, Li, W, rBlankIn, rBlankOut, blankID, blankOD, wrapDeg, cutGapDeg, weightKg
     };
@@ -16755,7 +17308,7 @@
     drawPreviewLeader(g, endCx - s.Ri * endSc * 0.7, cy - s.Ri * endSc * 0.7, endCx - s.Ro * endSc - 6, cy - s.Ro * endSc - 14, s.hasShaft ? 'Shaft Ø' : 'Core ID', { side: 'left', fontSize: 8.5, lineColor: '#38bdf8', textColor: '#38bdf8' });
     drawPreviewDim(g, endCx - s.Ro * endSc, cy + s.Ro * endSc, endCx + s.Ro * endSc, cy + s.Ro * endSc, 0, 16, 'Screw OD', { fontSize: 8.5 });
 
-    $sc('stats').innerHTML = `
+    $sc('stats').innerHTML = (s.adjusted.length ? `<div style="color:#f59e0b;font-size:11px;margin-bottom:6px">⚠ Correct these before plotting. The preview uses the limit values.<br>${s.adjusted.join('<br>')}</div>` : '') + `
       <div class="fab-stat"><span>Mode / Turns / Hand</span><span>${s.hasShaft ? 'With Center Shaft' : 'Shaftless Spiral'} • ${fmt(s.turns, 2)} turns • ${s.hand > 0 ? 'RH' : 'LH'}</span></div>
       <div class="fab-stat"><span>Flat Flight Blank (1 Turn)</span><span>OD Ø${fmtL(s.blankOD)} / ID Ø${fmtL(s.blankID)} ${u} • Cut ${fmt(s.cutGapDeg, 1)}°</span></div>
       <div class="fab-stat"><span>Estimated Weight</span><span>${fmt(s.weightKg)} kg</span></div>`;
@@ -16787,6 +17340,7 @@
 
   function plotScrewConveyor(mode = 'both') {
     const s = calcScrewConveyor();
+    if (s.adjusted.length) { updateScrewPreview(); showToast(s.adjusted[0], 4500); return; }
     saveState();
     if ($sc('clear').checked) { entities = []; selectedIds.clear(); }
 
@@ -17132,8 +17686,11 @@
     const totalLen = thk + hubExt + rfH;
     const nbText = (std !== 'CUSTOM' && $fl('nb').selectedIndex >= 0) ? $fl('nb').options[$fl('nb').selectedIndex].text.split(' (OD')[0] : 'CUSTOM';
 
+    const adjusted = inputAdjustments([[$fl('od'), 'Outer diameter', od, true], !isBlind && [$fl('bore'), 'Bore', bore, true],
+      [$fl('thk'), 'Thickness', thk, true], [$fl('pcd'), 'Bolt circle PCD', pcd, true, true],
+      [$fl('bn'), 'Bolt holes', bn], rawBn > 0 && [$fl('bd'), 'Bolt hole diameter', bd, true]].filter(Boolean));
     return {
-      type, std, nbText, isBlind, hasHub, isWN, isSW,
+      adjusted, type, std, nbText, isBlind, hasHub, isWN, isSW,
       od, bore, thk, pcd, bn, bd, boltsClamped, bLayout, startAngDeg, startAngRad,
       face, hasRF, isRTJ, rfD, rfH, rtjD, rtjW, rtjH,
       hubD, hubL, hubExt, wnOd, swD, swH, totalLen, weightKg
@@ -17341,7 +17898,7 @@
     const boltWarn = fl.boltsClamped
       ? `<div style="color:#f59e0b;font-size:10.5px;margin-top:3px">⚠ Bolt holes ${fl.bn > 0 ? `clamped to Ø${fmtL(fl.bd)} ${u}` : 'omitted (insufficient ring width)'} to clear hub, face &amp; outer rim.</div>`
       : '';
-    $fl('stats').innerHTML = `
+    $fl('stats').innerHTML = inputWarnHtml(fl.adjusted) + `
       <div class="fab-stat"><span>OD / ${fl.isBlind ? 'Center' : 'Bore'} / Thickness</span><span>Ø${fmtL(fl.od)} / ${fl.isBlind ? 'SOLID' : 'Ø' + fmtL(fl.bore)} / ${fmtL(fl.thk)} ${u}</span></div>
       <div class="fab-stat"><span>Bolt Circle (PCD) / Holes</span><span>${fl.bn > 0 ? `Ø${fmtL(fl.pcd)} ${u} • ${fl.bn} × Ø${fmtL(fl.bd)}` : 'No Bolt Holes'}</span></div>
       <div class="fab-stat"><span>Face / Total Height</span><span>${fl.face}${fl.hasRF ? ` Ø${fmtL(fl.rfD)}×${fmtL(fl.rfH)}` : ''} • Y=${fmtL(fl.totalLen)} ${u}</span></div>
@@ -17492,6 +18049,7 @@
 
   function plotFlange(mode = 'both') {
     const fl = calcFlange();
+    if (fl.adjusted.length) { updateFlangePreview(); showToast(fl.adjusted[0], 4500); return; }
     saveState();
     if ($fl('clear').checked) { entities = []; selectedIds.clear(); }
 
@@ -17704,11 +18262,10 @@
       const m = document.getElementById('modal-shaft');
       m.querySelectorAll('.unit-lbl').forEach(sp => { sp.textContent = unitLabel(); });
       if (prevUnit !== unitMode) {
-        const k = (prevUnit === 'mm' && unitMode === 'in') ? (1 / 25.4) : 25.4;
         ['sh-bore', 'sh-chamfer'].forEach(id => {
           const el = document.getElementById(id);
           const v = calc(el.value);
-          if (Number.isFinite(v)) el.value = String(+((v * k).toFixed(unitMode === 'in' ? Math.max(3, PREC) : PREC)));
+          convertUnitBox(el, v);
         });
         m.dataset.unit = unitMode;
       }
