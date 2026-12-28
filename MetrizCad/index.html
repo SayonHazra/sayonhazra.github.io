@@ -131,12 +131,12 @@
     #btn-ribbon-collapse:hover { color: #fff; }
 
     #ribbon-body {
-      height: 86px; background: var(--acad-ribbon);
+      height: auto; min-height: 86px; background: var(--acad-ribbon); scrollbar-width: thin;
       border-bottom: 1px solid var(--acad-border-dark);
       display: flex; align-items: stretch; overflow-x: auto; overflow-y: hidden;
       flex-shrink: 0; transition: height 0.15s;
     }
-    #ribbon-body.collapsed { height: 0; border-bottom: none; }
+    #ribbon-body.collapsed { height: 0; min-height: 0; border-bottom: none; }
     .ribbon-pane { display: none; align-items: stretch; padding: 3px 4px 0 4px; width: 100%; }
     .ribbon-pane.active { display: flex; }
 
@@ -536,7 +536,7 @@
     @media (max-width: 640px) { #coord-readout { display: none; } }
     @media (max-height: 540px) {
       #title-bar { height: 28px; }
-      #ribbon-body:not(.collapsed) { height: 66px; }
+      #ribbon-body:not(.collapsed) { min-height: 66px; }
       .ribbon-pane { zoom: 0.76; }
       #file-tabs-bar, #cmd-history { display: none; }
       #status-bar { height: 22px; }
@@ -757,6 +757,11 @@
             <button class="r-btn-sm" data-cmd="HATCH" title="Hatch Fill (H)">▤ Hatch</button>
           </div>
           <div class="r-col">
+            <button class="r-btn-sm" data-cmd="BLOCK" title="Make Block (B)">▣ Block</button>
+            <button class="r-btn-sm" data-cmd="INSERT" title="Insert Block (I)">⤵ Insert</button>
+            <button class="r-btn-sm" data-cmd="BEDIT" title="Edit Block (BEDIT, then BCLOSE)">✎ Edit Blk</button>
+          </div>
+          <div class="r-col">
             <button class="r-btn-sm" data-cmd="RAY" title="Ray (RAY)">→ Ray</button>
             <button class="r-btn-sm" data-cmd="POINT" title="Point (PO)">· Point</button>
             <button class="r-btn-sm" data-cmd="PTYPE" title="Point Style (PTYPE)">⊗ Pt Style</button>
@@ -806,9 +811,25 @@
             <button class="r-btn-sm" data-cmd="ARRAY" title="Array (AR)">⊞ Array</button>
           </div>
           <div class="r-col">
+            <button class="r-btn-sm" data-cmd="QSELECT" title="Quick Select (QS)">⚲ Q-Select</button>
+            <button class="r-btn-sm" data-cmd="SELECTSIMILAR" title="Select Similar (SS)">≋ Similar</button>
+            <button class="r-btn-sm" data-cmd="COUNT" title="Count palette (COUNT)"># Count</button>
+          </div>
+          <div class="r-col">
+            <button class="r-btn-sm" data-cmd="CLEANUP" title="Geometry Cleanup (CLEANUP)">✧ Cleanup</button>
+            <button class="r-btn-sm" data-cmd="OPENCHECK" title="Open-Contour Check (OC)">◌ Open Ends</button>
+          </div>
+          <div class="r-col">
             <button class="r-btn-sm" data-cmd="ERASE" title="Erase (E / Del)" style="color:#f87171">✕ Erase</button>
             <button class="r-btn-sm" data-cmd="EXPLODE" title="Explode (X)">✱ Explode</button>
             <button class="r-btn-sm" data-cmd="COPYCLIP" title="Quick copy to clipboard (Ctrl+C)">⎘ Copy Clip</button>
+          </div>
+          <div class="r-col">
+            <button class="r-btn-sm" data-cmd="JOIN" title="Join (J)">⛓ Join</button>
+            <button class="r-btn-sm" data-cmd="BREAK" title="Break (BR)">⌿ Break</button>
+          </div>
+          <div class="r-col">
+            <button class="r-btn-sm" data-cmd="LENGTHEN" title="Lengthen (LEN)">↔ Lengthen</button>
           </div>
           <div class="r-col">
             <button class="r-btn-sm" data-cmd="COPYBASE" title="Copy with Base Point to any tab (COPYBASE / Ctrl+Shift+C)">⊕ Copy Base</button>
@@ -839,6 +860,14 @@
             <button class="r-btn-sm" data-cmd="DIMRAD" title="Radius Dimension (DRA)">R Radius</button>
             <button class="r-btn-sm" data-cmd="DIMDIA" title="Diameter Dimension (DDI)">Ø Diameter</button>
             <button class="r-btn-sm" data-cmd="DIMORD" title="Ordinate Dimension (DOR)">⌖ Ordinate</button>
+          </div>
+          <div class="r-col">
+            <button class="r-btn-sm" data-cmd="DIMCONTINUE" title="Continue Dimension (DCO)">⊢⊣ Continue</button>
+            <button class="r-btn-sm" data-cmd="DIMBASELINE" title="Baseline Dimension (DBA)">≡ Baseline</button>
+          </div>
+          <div class="r-col">
+            <button class="r-btn-sm" data-cmd="CENTERMARK" title="Centre Mark (CM)">⊕ Centermark</button>
+            <button class="r-btn-sm" data-cmd="CENTERLINE" title="Centerline (CL)">┆ Centerline</button>
           </div>
           <div class="r-col">
             <button class="r-btn-sm" data-cmd="MLEADER" title="Multileader (MLEADER)">⬈ Leader</button>
@@ -1321,6 +1350,7 @@
     </div>
 
     <div class="status-right">
+      <button class="st-btn" id="st-drive" title="Drive Geometry: edited dimension values resize the geometry (DRIVE)">DRIVE</button>
       <button class="st-btn" id="st-unit" title="Drawing units shown and typed: click to switch millimetres / inches">MM</button>
       <button class="st-btn" id="st-prec" title="Decimal places shown: click to cycle">0.00</button>
       <button class="st-btn" id="st-conv" title="Unit and scale converter">⇄</button>
@@ -1356,6 +1386,7 @@
         <label><input type="checkbox" id="sn-perp" checked /> Perpendicular (⊥)</label>
         <label><input type="checkbox" id="sn-tan" checked /> Tangent (◷)</label>
         <label><input type="checkbox" id="sn-node" checked /> Node (⊗)</label>
+        <label><input type="checkbox" id="sn-track" checked /> Alignment guides</label>
       </div>
     </div>
   </div>
@@ -1437,6 +1468,7 @@
       <div class="modal-row"><label>Type</label>
         <select id="arr-type" class="cad-input"><option value="rect">Rectangular</option><option value="polar">Polar</option><option value="path">Path (Linear)</option></select>
       </div>
+      <label style="display:block;margin:6px 0"><input type="checkbox" id="arr-assoc" checked/> Associative (editable in Properties)</label>
       <div id="arr-rect-fields">
         <div class="modal-row"><label>Rows</label><input type="text" inputmode="decimal" id="arr-rows" class="cad-input" value="2" min="1" max="20" style="width:80px"/></div>
         <div class="modal-row" style="margin-top:6px"><label>Columns</label><input type="text" inputmode="decimal" id="arr-cols" class="cad-input" value="3" min="1" max="20" style="width:80px"/></div>
@@ -1589,11 +1621,41 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="modal-qs">
+  <div class="cad-modal" style="width:320px">
+    <div class="cad-modal-header"><span>Quick Select (QSELECT)</span><button class="qat-btn" id="qs-close">✕</button></div>
+    <div class="cad-modal-body" style="display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center">
+      <label for="qs-type">Object type</label><select id="qs-type" class="prop-input"></select>
+      <label for="qs-layer">Layer</label><select id="qs-layer" class="prop-input"></select>
+      <label for="qs-color">Color</label><select id="qs-color" class="prop-input"></select>
+      <label for="qs-lt">Linetype</label><select id="qs-lt" class="prop-input"></select>
+      <label for="qs-size"><select id="qs-mode" class="prop-input"><option value="dia">Diameter Ø</option><option value="rad">Radius</option></select></label>
+      <input id="qs-size" class="prop-input" inputmode="decimal" placeholder="any" style="border:1px solid #64748b;padding:3px 6px">
+      <label style="grid-column:1/-1"><input type="checkbox" id="qs-add"> Add to current selection</label>
+      <div id="qs-count" style="grid-column:1/-1;color:#38bdf8"></div>
+    </div>
+    <div class="cad-modal-footer"><button class="cad-btn primary" id="qs-ok">Select</button></div>
+  </div>
+</div>
+
+<div id="count-panel" style="display:none;position:fixed;right:8px;top:200px;bottom:90px;width:230px;z-index:20;background:var(--acad-ribbon);color:#e2e8f0;border:1px solid var(--acad-border);border-radius:6px;overflow:auto;font-size:12px;padding:8px">
+  <div style="display:flex;justify-content:space-between;align-items:center"><b>Count</b><button class="qat-btn" id="count-close">✕</button></div>
+  <div id="count-body"></div>
+</div>
+
+<div id="cleanup-panel" style="display:none;position:fixed;right:8px;top:200px;bottom:90px;width:250px;z-index:21;background:var(--acad-ribbon);color:#e2e8f0;border:1px solid var(--acad-border);border-radius:6px;overflow:auto;font-size:12px;padding:8px">
+  <div style="display:flex;justify-content:space-between;align-items:center"><b>Geometry Cleanup</b><button class="qat-btn" id="cu-close">✕</button></div>
+  <label style="display:block;margin:6px 0">Gap tolerance <input id="cu-tol" inputmode="decimal" style="width:70px;background:#0f172a;color:#e2e8f0;border:1px solid #64748b;padding:2px 4px"></label>
+  <label style="display:block;margin-bottom:6px">Angle tolerance° <input id="cu-ang" inputmode="decimal" value="0.5" style="width:50px;background:#0f172a;color:#e2e8f0;border:1px solid #64748b;padding:2px 4px"></label>
+  <button class="cad-btn" id="cu-scan">Rescan</button> <button class="cad-btn primary" id="cu-all">Fix all</button>
+  <div id="cu-list" style="margin-top:8px"></div>
+</div>
+
 <div class="modal-backdrop" id="modal-help">
   <div class="cad-modal" style="width:460px">
     <div class="cad-modal-header"><span>MetrizCad — Command Reference</span><button class="qat-btn" id="help-close">✕</button></div>
     <div class="cad-modal-body" style="font-family:var(--font-mono);font-size:11px;line-height:1.6">
-      <div><strong style="color:var(--acad-blue-soft)">DRAW:</strong> L (Line), PL (Polyline), C (Circle), REC (Rect), A (Arc), EL (Ellipse), POL (Polygon), SPL (Spline), XL (XLine), RAY (Ray), PO (Point), PTYPE (Point Style), H (Hatch)</div>
+      <div><strong style="color:var(--acad-blue-soft)">DRAW:</strong> L (Line), PL (Polyline), C (Circle), REC (Rect), A (Arc), EL (Ellipse), POL (Polygon), SPL (Spline), XL (XLine), RAY (Ray), HM (Hover Measure on/off, D freezes), OC (Open-Contour Check), CLEANUP (Geometry Cleanup), DCO (Continue Dim), DBA (Baseline Dim), LEN (Lengthen), BR (Break), J (Join), QS (Quick Select), SS (Select Similar), B (Block), I (Insert), CM (Centermark), CL (Centerline), PO (Point), PTYPE (Point Style), H (Hatch)</div>
       <div><strong style="color:var(--acad-blue-soft)">MODIFY:</strong> M (Move), CO (Copy), CB (Copy Base), CUTBASE (Move to Tab), PASTE, RO (Rotate), MI (Mirror), AL (Align), SC (Scale), S (Stretch), O (Offset), TR (Trim), EX (Extend), F (Fillet), CHA (Chamfer), AR (Array), MA (Match Properties), X (Explode), E (Erase)</div>
       <div><strong style="color:var(--acad-blue-soft)">ANNOTATE:</strong> T (Text), MLEADER, DIM (Linear), DAL (Aligned), DAN (Angular), DAR (Arc Length), DRA (Radius), DDI (Diameter), DOR (Ordinate), TB (Table), DI (Distance), AA (Area)</div>
       <div><strong style="color:var(--acad-blue-soft)">INPUT:</strong> Type numbers directly while drawing. For <b>RECT</b>: type Width, press <b>Tab</b>, type Height, Enter. For <b>LINE/PLINE</b>: type Length, press <b>Tab</b>, type Angle°, Enter.</div>
@@ -2591,6 +2653,132 @@
   // =========================================================================
   const canvas = document.getElementById('cad-canvas');
   const ctx = canvas.getContext('2d');
+
+  // ---- fast dashed strokes: a canvas generates every dash along the whole path, even far off screen. At high zoom that is
+  // millions of dashes, so dashed paths that leave the view are clipped to it first (dash phase preserved).
+  (function fastDashes(g) {
+    const native = {};
+    ['beginPath', 'moveTo', 'lineTo', 'closePath', 'arc', 'ellipse', 'rect', 'stroke', 'strokeRect', 'bezierCurveTo', 'quadraticCurveTo', 'arcTo']
+      .forEach(k => { native[k] = g[k].bind(g); });
+    let ops = [], plain = true, start = null, pen = null;
+    const TAU = Math.PI * 2;
+    g.beginPath = () => { ops = []; plain = true; start = pen = null; native.beginPath(); };
+    g.moveTo = (x, y) => { start = pen = [x, y]; native.moveTo(x, y); };
+    g.lineTo = (x, y) => { if (pen) ops.push([pen[0], pen[1], x, y]); else start = [x, y]; pen = [x, y]; native.lineTo(x, y); };
+    g.closePath = () => { if (pen && start) { ops.push([pen[0], pen[1], start[0], start[1]]); pen = start; } native.closePath(); };
+    const curve = (cx, cy, rx, ry, rot, a0, a1, ccw) => {
+      let sweep = a1 - a0;
+      if (!ccw) sweep = sweep >= TAU ? TAU : ((sweep % TAU) + TAU) % TAU;
+      else sweep = sweep <= -TAU ? -TAU : -(((-sweep % TAU) + TAU) % TAU);
+      const c = Math.cos(rot), n = Math.sin(rot);
+      const at = t => [cx + rx * Math.cos(t) * c - ry * Math.sin(t) * n, cy + rx * Math.cos(t) * n + ry * Math.sin(t) * c];
+      const from = at(a0);
+      if (pen) ops.push([pen[0], pen[1], from[0], from[1]]); else start = from;
+      ops.push({ rx, ry, a0, sweep, at });
+      pen = at(a0 + sweep);
+    };
+    g.arc = (x, y, r, a0, a1, ccw) => { curve(x, y, r, r, 0, a0, a1, ccw); native.arc(x, y, r, a0, a1, ccw); };
+    g.ellipse = (x, y, rx, ry, rot, a0, a1, ccw) => { curve(x, y, rx, ry, rot, a0, a1, ccw); native.ellipse(x, y, rx, ry, rot, a0, a1, ccw); };
+    ['rect', 'bezierCurveTo', 'quadraticCurveTo', 'arcTo'].forEach(k => { g[k] = (...args) => { plain = false; native[k](...args); }; });
+
+    function strokeVisible(list, dash) {
+      const view = g.canvas, pad = 40, x0 = -pad, y0 = -pad, x1 = view.width + pad, y1 = view.height + pad;
+      const period = dash.reduce((a, b) => a + b, 0) * (dash.length % 2 ? 2 : 1), offset = g.lineDashOffset;
+      let travelled = 0, run = null, runStart = 0;
+      const flush = () => {
+        if (!run) return;
+        if (period) g.lineDashOffset = offset + (runStart % period);
+        native.beginPath(); native.moveTo(run[0], run[1]);
+        for (let i = 2; i < run.length; i += 2) native.lineTo(run[i], run[i + 1]);
+        native.stroke(); run = null;
+      };
+      // Liang-Barsky clip of one segment; consecutive visible pieces are stroked as one run
+      const segment = (ax, ay, bx, by, length) => {
+        const dx = bx - ax, dy = by - ay;
+        let lo = 0, hi = 1;
+        for (const [p, q] of [[-dx, ax - x0], [dx, x1 - ax], [-dy, ay - y0], [dy, y1 - ay]]) {
+          if (p === 0) { if (q < 0) { lo = 2; break; } } else if (p < 0) lo = Math.max(lo, q / p); else hi = Math.min(hi, q / p);
+        }
+        if (lo <= hi) {
+          const sx = ax + dx * lo, sy = ay + dy * lo, ex = ax + dx * hi, ey = ay + dy * hi;
+          if (!run || Math.abs(run[run.length - 2] - sx) > 0.01 || Math.abs(run[run.length - 1] - sy) > 0.01) {
+            flush(); run = [sx, sy]; runStart = travelled + length * lo;
+          }
+          run.push(ex, ey);
+          if (hi < 1) flush();
+        } else flush();
+        travelled += length;
+      };
+      list.forEach(op => {
+        if (Array.isArray(op)) { segment(op[0], op[1], op[2], op[3], Math.hypot(op[2] - op[0], op[3] - op[1])); return; }
+        // curve: subdivide, dropping whole spans that cannot reach the view
+        const { rx, ry, a0, sweep, at } = op, rMax = Math.max(rx, ry);
+        const lengthOf = (t, d) => Math.hypot(rx * Math.sin(t), ry * Math.cos(t)) * Math.abs(d);
+        const walk = (t, d, p, q, depth) => {
+          const sag = rMax * (1 - Math.cos(d / 2));
+          if (Math.abs(d) <= Math.PI / 2) {
+            if (Math.max(p[0], q[0]) + sag < x0 || Math.min(p[0], q[0]) - sag > x1 || Math.max(p[1], q[1]) + sag < y0 || Math.min(p[1], q[1]) - sag > y1) {
+              flush();
+              const n = rx === ry ? 1 : 4;
+              for (let i = 0; i < n; i++) travelled += lengthOf(t + d * (i + 0.5) / n, d / n);
+              return;
+            }
+            if (sag <= 0.25 || depth > 40) { segment(p[0], p[1], q[0], q[1], lengthOf(t + d / 2, d)); return; }
+          }
+          const half = d / 2, mid = at(t + half);
+          walk(t, half, p, mid, depth + 1); walk(t + half, half, mid, q, depth + 1);
+        };
+        walk(a0, sweep, at(a0), at(a0 + sweep), 0);
+      });
+      flush();
+      g.lineDashOffset = offset;
+    }
+
+    // true when some of the path lies well outside the canvas
+    const leavesView = list => {
+      const w = g.canvas.width * 2, h = g.canvas.height * 2;
+      const far = (x, y) => x < -w || x > w || y < -h || y > h;
+      return list.some(op => Array.isArray(op) ? far(op[0], op[1]) || far(op[2], op[3]) : op.rx > w || op.ry > h);
+    };
+    const needsClip = list => {
+      if (!leavesView(list)) return null;
+      const dash = g.getLineDash();
+      const m = g.getTransform();
+      return m.b === 0 && m.c === 0 && m.e === 0 && m.f === 0 ? dash : null;     // only in plain screen coordinates
+    };
+    g.stroke = path => {
+      if (path) return native.stroke(path);
+      const dash = plain && needsClip(ops);
+      if (dash) strokeVisible(ops, dash); else native.stroke();
+    };
+    // huge text: the canvas caps font sizes (about 10000px), so draw at a moderate size and scale up.
+    // The requested size is remembered when the font is set, and saved and restored along with the canvas state.
+    const proto = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font');
+    const fillText = g.fillText.bind(g), save = g.save.bind(g), restore = g.restore.bind(g), MAX_FONT = 200;
+    let textScale = 1;
+    const scales = [];
+    Object.defineProperty(g, 'font', {
+      get: () => proto.get.call(g),
+      set: value => {
+        const size = /([\d.]+)px/.exec(value);
+        textScale = size && +size[1] > MAX_FONT ? +size[1] / MAX_FONT : 1;
+        proto.set.call(g, textScale > 1 ? value.replace(size[0], MAX_FONT + 'px') : value);
+      }
+    });
+    g.save = () => { scales.push(textScale); save(); };
+    g.restore = () => { if (scales.length) textScale = scales.pop(); restore(); };
+    g.fillText = (text, x, y, ...rest) => {
+      if (textScale === 1) return fillText(text, x, y, ...rest);
+      save(); g.translate(x, y); g.scale(textScale, textScale);
+      fillText(text, 0, 0);
+      restore();
+    };
+    g.strokeRect = (x, y, w, h) => {
+      const sides = [[x, y, x + w, y], [x + w, y, x + w, y + h], [x + w, y + h, x, y + h], [x, y + h, x, y]];
+      const dash = needsClip(sides);
+      if (dash) strokeVisible(sides, dash); else native.strokeRect(x, y, w, h);
+    };
+  })(ctx);
   const container = document.getElementById('canvas-container');
   const cmdInput = document.getElementById('cmd-input');
   const acBox = document.getElementById('cmd-autocomplete');
@@ -2654,20 +2842,34 @@
   const unitF = () => (unitMode === 'in' ? 25.4 : 1);
   const unitLabel = () => (unitMode === 'in' ? 'in' : 'mm');
   const fmt = (n, d = PREC) => (Number.isFinite(n) ? Number(n).toFixed(d) : '0');
-  const fmtL = (mm, d = PREC) => fmt(mm / unitF(), d);
+  let markLengths = false;                 // true while a dialog summary is being written
+  const fmtL = (mm, d = PREC) => fmt(mm / unitF(), d) + (markLengths ? unitMark() : '');
+  function markSummary() {
+    if (unitMode !== 'in' || markLengths) return;
+    markLengths = true;
+    queueMicrotask(() => {
+      markLengths = false;
+      // the symbol replaces a following "in" unit word
+      document.querySelectorAll('.modal-backdrop.open [id$="stats"]').forEach(box => {
+        const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) n.nodeValue = n.nodeValue.replace(/" in(?![a-z²³])/g, '"');
+      });
+    });
+  }
   const fmtA = (mm2, d = PREC) => fmt(mm2 / (unitF() * unitF()), d);
   const fmtLC = (mm) => {
     if (unitMode === 'in') return fmtL(mm);
     const r = Math.round(mm * 10) / 10;
     return Number.isInteger(r) ? String(r) : r.toFixed(1);
   };
-  const evalUnitTpl = tpl => String(tpl).replace(/\{\{(L|LC|A|U)(?::(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?))?\}\}/g, (_, kind, raw) => {
+  const evalUnitTpl = tpl => evalUnitTokens(tpl).replace(/" in(?![²³a-z])/g, '"');
+  const evalUnitTokens = tpl => String(tpl).replace(/\{\{(L|LC|A|U)(?::(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?))?\}\}/g, (_, kind, raw) => {
     if (kind === 'U') return unitLabel();
     const v = parseFloat(raw);
     if (!Number.isFinite(v)) return '0';
-    if (kind === 'LC') return fmtLC(v);
+    if (kind === 'LC') return fmtLC(v).replace(/"/g, '') + unitMark();
     if (kind === 'A') return fmtA(v);
-    return fmtL(v);
+    return fmtL(v).replace(/"/g, '') + unitMark();
   });
   const scaleUnitTpl = (tpl, sf) => (!tpl || Math.abs(sf - 1) < 1e-9) ? tpl : String(tpl).replace(/\{\{(L|LC|A):(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)\}\}/g, (_, kind, raw) => {
     const v = parseFloat(raw);
@@ -2720,6 +2922,13 @@
     return out;
   }
 
+  // converted values get the inch symbol at once: "9.843" and "9.843 in" both become 9.843"
+  const withInchMark = (out, from) => {
+    if (unitMode !== 'in' || out === from) return out;
+    const marked = String(out).replace(/(\d)\s*in\b(?![²³a-z])/g, '$1"');
+    return /^\s*[Ø⌀R]?\s*-?\d+(\.\d+)?\s*$/.test(marked) ? marked.trim() + '"' : marked;
+  };
+
   function syncEntityListUnits(list, prevUnit) {
     if (!Array.isArray(list)) return;
     const target = unitMode;
@@ -2763,7 +2972,7 @@
               e.cells[r][c] = base.text;
             } else {
               const allowBare = !isNonDimCol(c) && !(c > 0 && isNonDimRow(r));
-              e.cells[r][c] = convertUnitString(base.text, base.unit, target, allowBare ? 'cell' : false);
+              e.cells[r][c] = withInchMark(convertUnitString(base.text, base.unit, target, allowBare ? 'cell' : false), base.text);
             }
           }
         }
@@ -2777,7 +2986,7 @@
           }
           e.text = e._baseText.unit === target
             ? e._baseText.text
-            : convertUnitString(e._baseText.text, e._baseText.unit, target, false);
+            : withInchMark(convertUnitString(e._baseText.text, e._baseText.unit, target, false), e._baseText.text);
         }
       } else if (e.type.startsWith('dim') && e.type !== 'dim_ang' && e.textOverride) {
         if (!e._baseOverride) {
@@ -2844,6 +3053,7 @@
     document.getElementById('modal-ptype').classList.remove('open');
   }
   document.getElementById('ptype-ok').onclick = applyPointStyle;
+  document.getElementById('sn-track').onchange = ev => { settings.track = ev.target.checked; };
   document.getElementById('ptype-close').onclick = () => document.getElementById('modal-ptype').classList.remove('open');
 
   // Point display (AutoCAD PDMODE / PDSIZE). size < 0: % of screen height, size > 0: drawing size in mm
@@ -2888,7 +3098,7 @@
     return 0;
   }
   const dimAutoText = e => {
-    const v = e.type === 'dim_ang' ? fmt(dimActual(e)) : fmtL(dimActual(e));
+    const v = e.type === 'dim_ang' ? fmt(dimActual(e)) : fmtL(dimActual(e)).replace(/"/g, '') + unitMark();
     return e.type === 'dim_rad' ? (e.isDia ? 'Ø' : 'R') + v : e.type === 'dim_ang' ? `${v}°` : e.type === 'dim_arc' ? `⌒${v}` : e.type === 'dim_ord' ? `${e.axis}=${v}` : v;
   };
   // Radius: centre to rim. Diameter: rim to rim through the centre. The line runs on to a label outside the circle.
@@ -3111,6 +3321,8 @@
   }
 
   function getEntitySegments(e) {
+    if (isGroup(e)) return blockParts(e).flatMap(p => getEntitySegments(p));
+    if (isCenterObj(e)) return centerStrokes(e);
     if (e.type === 'line') return [{ x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2 }];
     if (e.type === 'rect') {
       return [
@@ -3210,7 +3422,11 @@
   function getEntityBBox(e) {
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     const add = (x, y) => { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; };
-    if (e.type === 'arc' || e.type === 'dim_arc') entityLines(e).forEach(g => { add(g.x1, g.y1); add(g.x2, g.y2); });
+    if (e.type === 'arc') {
+      const at = a => add(e.cx + e.r * Math.cos(a), e.cy + e.r * Math.sin(a));
+      at(e.startAngle); at(e.endAngle);
+      [0, 0.5, 1, 1.5].forEach(k => { if (isAngleBetweenCCW(k * Math.PI, e.startAngle, e.endAngle)) at(k * Math.PI); });
+    } else if (e.type === 'dim_arc') entityLines(e).forEach(g => { add(g.x1, g.y1); add(g.x2, g.y2); });
     else if (e.type === 'line' || e.type === 'rect') { add(e.x1, e.y1); add(e.x2, e.y2); }
     else if (e.type === 'circle' || e.type === 'arc') { add(e.cx - e.r, e.cy - e.r); add(e.cx + e.r, e.cy + e.r); }
     else if (e.type === 'ellipse') { const m = Math.max(e.rx, e.ry); add(e.cx - m, e.cy - m); add(e.cx + m, e.cy + m); }
@@ -3226,6 +3442,8 @@
     else if (e.type === 'hatch') { const b = e.bounds || hatchBoundsOf(hatchRegions(e)); add(b.minX, b.minY); add(b.maxX, b.maxY); }
     else if (e.type === 'table') { add(e.x, e.y); add(e.x + e.cols * e.colW, e.y - e.rows * e.rowH); }
     else if (e.type === 'xline') { add(e.x - 50, e.y - 50); add(e.x + 50, e.y + 50); }
+    else if (isCenterObj(e)) centerStrokes(e).forEach(g => { add(g.x1, g.y1); add(g.x2, g.y2); });
+    else if (isGroup(e)) blockParts(e).forEach(p => { const b = getEntityBBox(p); if (b) { add(b.minX, b.minY); add(b.maxX, b.maxY); } });
     else if (e.type === 'ray') { add(e.x, e.y); add(e.x + 50 * Math.cos(e.angle), e.y + 50 * Math.sin(e.angle)); }
     else if (e.type === 'point') { const h = e.size > 0 ? e.size / 2 : 0; add(e.x - h, e.y - h); add(e.x + h, e.y + h); }
     if (!Number.isFinite(minX)) return { minX: 0, minY: 0, maxX: 0, maxY: 0 };
@@ -3303,6 +3521,8 @@
       const dx = Math.cos(e.angle), dy = Math.sin(e.angle), t = Math.max(0, (wx - e.x) * dx + (wy - e.y) * dy);
       return dist2D(wx, wy, e.x + dx * t, e.y + dy * t) <= tol;
     }
+    if (isGroup(e)) return blockParts(e).some(p => hitTestEntity(p, wx, wy, tol));
+    if (isCenterObj(e)) return centerStrokes(e).some(g => distPointToSeg(wx, wy, g.x1, g.y1, g.x2, g.y2) <= tol);
     if (e.type === 'point') return dist2D(wx, wy, e.x, e.y) <= Math.max(tol, e.size > 0 ? e.size / 2 : 0);
     if (e.type === 'hatch') {
       return hatchRegions(e).some(reg => pointInHatchRegion(wx, wy, reg));
@@ -3438,6 +3658,25 @@
         e.cellTpls = e.cellTpls.map(r => r.map(c => c ? scaleUnitTpl(c, scaleFactor) : c));
         e.cells = e.cells.map((r, ri) => r.map((v, ci) => e.cellTpls[ri]?.[ci] ? evalUnitTpl(e.cellTpls[ri][ci]) : v));
       }
+    } else if (e.type === 'array') {
+      const o = fn(0, 0), vec = (x, y) => { const q = fn(x, y); return [q.x - o.x, q.y - o.y]; }, p = { ...e.p };
+      if (e.kind === 'polar') { const q = fn(p.cx, p.cy); p.cx = q.x; p.cy = q.y; if (mirrored) p.fill = -p.fill; }
+      else { [p.ux, p.uy] = vec(p.ux, p.uy); if (e.kind === 'rect') [p.vx, p.vy] = vec(p.vx, p.vy); }
+      e.src = e.src.map(src => { const q = cloneEntity(src, false); transformEntity(q, fn, rotAngle, scaleFactor, mirrored); return q; });
+      e.p = p;
+    } else if (e.type === 'block') {
+      const c = Math.cos(e.rot), n = Math.sin(e.rot), o = fn(e.x, e.y);
+      const u = fn(e.x + c * e.sx, e.y + n * e.sx), w = fn(e.x - n * e.sy, e.y + c * e.sy);
+      const ux = u.x - o.x, uy = u.y - o.y, vx = w.x - o.x, vy = w.y - o.y;
+      e.x = o.x; e.y = o.y; e.sx = Math.hypot(ux, uy); e.sy = Math.hypot(vx, vy) * Math.sign(ux * vy - uy * vx || 1); e.rot = Math.atan2(uy, ux);
+    } else if (e.type === 'centermark') {
+      const a = e.rot || 0, c = fn(e.cx, e.cy), p = fn(e.cx + Math.cos(a), e.cy + Math.sin(a)), q = fn(e.cx - Math.sin(a), e.cy + Math.cos(a));
+      if ((p.x - c.x) * (q.y - c.y) - (p.y - c.y) * (q.x - c.x) < 0) e.exe = [e.exe[0], e.exe[3], e.exe[2], e.exe[1]];   // mirrored
+      else e.exe = [...e.exe];
+      e.cx = c.x; e.cy = c.y; e.r *= scaleFactor; e.rot = Math.atan2(p.y - c.y, p.x - c.x);
+    } else if (e.type === 'centerline') {
+      const move = g => { const p = fn(g.x1, g.y1), q = fn(g.x2, g.y2); return { x1: p.x, y1: p.y, x2: q.x, y2: q.y, t: g.t }; };
+      e.a = move(e.a); e.b = move(e.b);
     } else if (e.type === 'point') {
       const p = fn(e.x, e.y); e.x = p.x; e.y = p.y;
       if (e.size > 0) e.size *= scaleFactor;
@@ -3455,6 +3694,13 @@
       return;
     }
     const inBox = (x, y) => boxes.some(b => x >= b.minX - 1e-6 && x <= b.maxX + 1e-6 && y >= b.minY - 1e-6 && y <= b.maxY + 1e-6);
+    if (e.type === 'array') { const b = getEntityBBox(e); if (b && inBox(b.minX, b.minY) && inBox(b.maxX, b.maxY)) transformEntity(e, (x, y) => ({ x: x + dx, y: y + dy })); return; }
+    if (e.type === 'block') { if (inBox(e.x, e.y)) { e.x += dx; e.y += dy; } return; }
+    if (e.type === 'centermark') { if (inBox(e.cx, e.cy)) { e.cx += dx; e.cy += dy; } return; }
+    if (e.type === 'centerline') {
+      const move = g => ({ ...g, ...(inBox(g.x1, g.y1) ? { x1: g.x1 + dx, y1: g.y1 + dy } : {}), ...(inBox(g.x2, g.y2) ? { x2: g.x2 + dx, y2: g.y2 + dy } : {}) });
+      e.a = move(e.a); e.b = move(e.b); return;
+    }
     if (e.type === 'point' || e.type === 'ray') { if (inBox(e.x, e.y)) { e.x += dx; e.y += dy; } return; }
     if (e.type === 'line') {
       if (inBox(e.x1, e.y1)) { e.x1 += dx; e.y1 += dy; }
@@ -3876,8 +4122,48 @@
     dyn = { activeField: 0, val0: '', val1: '', locked0: false, locked1: false };
   }
 
+  // Alignment guides: lock onto the horizontal / vertical of the chain's points and nearby endpoints
+  function trackPoint(px, py, last, wx, wy) {
+    const tol = 7 / camera.zoom, view = 2000 / camera.zoom;
+    const sources = [...cmd.pts];
+    for (const e of entities) {
+      if (sources.length > 4000) break;
+      if (!['line', 'rect', 'polyline', 'polygon'].includes(e.type) || !getLayer(e.layer).visible) continue;
+      for (const g of getEntitySegments(e)) {
+        if (Math.abs(g.x1 - px) < tol || Math.abs(g.y1 - py) < tol) sources.push({ x: g.x1, y: g.y1 });
+        if (Math.abs(g.x2 - px) < tol || Math.abs(g.y2 - py) < tol) sources.push({ x: g.x2, y: g.y2 });
+      }
+    }
+    // nearest source on each axis, ignoring ones too far away to be seen
+    const best = (axis, value) => sources.reduce((hit, p) => {
+      const d = Math.abs(p[axis] - value);
+      if (d >= tol || dist2D(p.x, p.y, px, py) > view || dist2D(p.x, p.y, px, py) < tol) return hit;
+      return !hit || d < hit.d - 1e-9 || (Math.abs(d - hit.d) <= 1e-9 && dist2D(p.x, p.y, px, py) < dist2D(hit.p.x, hit.p.y, px, py)) ? { p, d } : hit;
+    }, null)?.p;
+    let vx = best('x', px), hy = best('y', py);
+    let x = px, y = py;
+    const locked = px !== wx || py !== wy;                    // polar tracking has fixed the angle
+    if (locked) {
+      // keep the angle and stop where the ray meets a guide
+      const dx = px - last.x, dy = py - last.y;
+      const tx = vx && Math.abs(dx) > 1e-9 ? (vx.x - last.x) / dx : NaN, ty = hy && Math.abs(dy) > 1e-9 ? (hy.y - last.y) / dy : NaN;
+      const t = tx > 0 ? tx : ty > 0 ? ty : NaN;
+      if (!(t > 0) || Math.abs(t - 1) * Math.hypot(dx, dy) > tol) return null;
+      x = last.x + dx * t; y = last.y + dy * t;
+      if (!(tx > 0)) vx = null; else hy = null;
+    } else {
+      if (vx) x = vx.x;
+      if (hy) y = hy.y;
+    }
+    const guides = [vx, hy].filter(Boolean);
+    return guides.length ? { x, y, snap: null, guides } : null;
+  }
+
   function computeActivePoint(wx, wy) {
-    if (['TRIM', 'EXTEND', 'FILLET', 'CHAMFER', 'MATCHPROP'].includes(cmd.active)) return { x: wx, y: wy, snap: null };
+    if ((cmd.active === 'DIMCONTINUE' || cmd.active === 'DIMBASELINE') && dimChainState().select) return { x: wx, y: wy, snap: null };
+    if (cmd.active === 'LENGTHEN' && !cmd.data.pick && !cmd.data.ask) return { x: wx, y: wy, snap: null };
+    if (cmd.active === 'BREAK' && !cmd.data.ent) return { x: wx, y: wy, snap: null };
+    if (['TRIM', 'EXTEND', 'FILLET', 'CHAMFER', 'MATCHPROP', 'CENTERMARK', 'CENTERLINE', 'CENTERDISASSOCIATE', 'CENTERREASSOCIATE', 'BEDIT'].includes(cmd.active)) return { x: wx, y: wy, snap: null };
     let px = wx, py = wy, snap = null;
     const last = cmd.pts.length ? cmd.pts[cmd.pts.length - 1] : null;
 
@@ -3900,7 +4186,7 @@
     }
 
     if (settings.osnap) {
-      const tol = 10 / camera.zoom;
+      const tol = 14 / camera.zoom;
       let bestD = tol;
       const check = (x, y, type) => {
         const d = dist2D(wx, wy, x, y);
@@ -3909,7 +4195,8 @@
 
       for (const e of entities) {
         if (e.id === snapSkip || farFrom(e, wx, wy, tol) || !getLayer(e.layer).visible) continue;
-        if (e.type === 'point' && settings.snaps.node) check(e.x, e.y, 'NODE');
+        if ((e.type === 'point' || e.type === 'block') && settings.snaps.node) check(e.x, e.y, 'NODE');
+        if (isGroup(e) && settings.snaps.cen) blockParts(e).forEach(p => { if (p.type === 'circle') check(p.cx, p.cy, 'CEN'); });
         if (e.type === 'ray') {
           if (settings.snaps.end) check(e.x, e.y, 'END');
           if (settings.snaps.perp && last) {
@@ -3972,6 +4259,15 @@
       }
       if (snap) { px = snap.x; py = snap.y; }
     }
+    const chaining = (cmd.active === 'LINE' || cmd.active === 'PLINE') && cmd.phase === 'ACTION' && last;
+    // back to the first point of this chain: closes the shape
+    if (chaining && cmd.pts.length >= 3 && dist2D(wx, wy, cmd.pts[0].x, cmd.pts[0].y) < 14 / camera.zoom) {
+      snap = { x: cmd.pts[0].x, y: cmd.pts[0].y, type: 'CLOSE' };
+    }
+    if (chaining && !snap && settings.track !== false && !settings.ortho) {
+      const found = trackPoint(px, py, last, wx, wy);
+      if (found) return found;
+    }
     return { x: px, y: py, snap };
   }
 
@@ -3989,7 +4285,8 @@
       } catch { return part; }
     }).join('');
   }
-  const calc = text => parseFloat(solve(String(text).replace(/[+\-*\/(.\s]+$/, '')));
+  const calc = text => parseFloat(solve(String(text).replace(/"/g, '').replace(/[+\-*\/(.\s]+$/, '')));
+  const unitMark = () => (unitMode === 'in' ? '"' : '');   // inch symbol shown after lengths in inch mode
 
   document.addEventListener('change', e => {
     const el = e.target;
@@ -4002,6 +4299,7 @@
   const LENGTH_CMDS = new Set(['LINE', 'PLINE', 'RECT', 'CIRCLE', 'CIRCLEDIA', 'CIRCLE2P', 'MOVE', 'COPY', 'COPYBASE', 'CUTBASE', 'PASTECLIP', 'OFFSET', 'FILLET', 'CHAMFER', 'DIM', 'DIMALIGN', 'DIMRAD', 'DIMDIA', 'STRETCH', 'ARCSCL', 'ARCSER', 'ARCCSL', 'XLINE', 'SPLINE', 'ELLIPSE', 'ALIGN']);
   function typedToMm(v) {
     if (cmd.data.awaiting === 'TEXT_STR' || cmd.data.awaiting === 'MLEADER_STR') return v;
+    if (unitMode === 'in') v = v.replace(/"/g, '');
     const isPolyRadius = cmd.active === 'POLYGON' && cmd.pts.length >= 1;
     if (!LENGTH_CMDS.has(cmd.active) && !isPolyRadius && !/[,@]/.test(v)) return v;
     let afterAngle = false;
@@ -4014,7 +4312,7 @@
   }
 
   const isDynNum = s => {
-    const t = String(s || '').trim();
+    const t = String(s || '').replace(/"/g, '').trim();
     return t !== '' && /^[\d.\s+\-*\/()]+$/.test(stripExp(t)) && Number.isFinite(calc(t));
   };
 
@@ -4048,7 +4346,7 @@
   const COMMANDS = {
     L: 'LINE', LINE: 'LINE', PL: 'PLINE', PLINE: 'PLINE', C: 'CIRCLE', CIRCLE: 'CIRCLE',
     REC: 'RECT', RECT: 'RECT', A: 'ARC', ARC: 'ARC', EL: 'ELLIPSE', ELLIPSE: 'ELLIPSE',
-    POL: 'POLYGON', POLYGON: 'POLYGON', SPL: 'SPLINE', SPLINE: 'SPLINE', XL: 'XLINE', XLINE: 'XLINE', RAY: 'RAY', PO: 'POINT', POINT: 'POINT', PTYPE: 'PTYPE', DDPTYPE: 'PTYPE',
+    POL: 'POLYGON', POLYGON: 'POLYGON', SPL: 'SPLINE', SPLINE: 'SPLINE', XL: 'XLINE', XLINE: 'XLINE', RAY: 'RAY', DCO: 'DIMCONTINUE', DIMCONTINUE: 'DIMCONTINUE', DIMCONT: 'DIMCONTINUE', DBA: 'DIMBASELINE', DIMBASELINE: 'DIMBASELINE', DIMBASE: 'DIMBASELINE', HM: 'HOVERMEASURE', HOVERMEASURE: 'HOVERMEASURE', OC: 'OPENCHECK', OPENCHECK: 'OPENCHECK', CLEANUP: 'CLEANUP', COUNT: 'COUNT', DRIVE: 'DRIVE', LEN: 'LENGTHEN', LENGTHEN: 'LENGTHEN', BR: 'BREAK', BREAK: 'BREAK', J: 'JOIN', JOIN: 'JOIN', B: 'BLOCK', BLOCK: 'BLOCK', I: 'INSERT', INSERT: 'INSERT', BEDIT: 'BEDIT', BCLOSE: 'BCLOSE', QS: 'QSELECT', QSELECT: 'QSELECT', SS: 'SELECTSIMILAR', SELECTSIMILAR: 'SELECTSIMILAR', CM: 'CENTERMARK', CENTERMARK: 'CENTERMARK', CENTERDISASSOCIATE: 'CENTERDISASSOCIATE', CENTERREASSOCIATE: 'CENTERREASSOCIATE', CL: 'CENTERLINE', CENTERLINE: 'CENTERLINE', PO: 'POINT', POINT: 'POINT', PTYPE: 'PTYPE', DDPTYPE: 'PTYPE',
     H: 'HATCH', HATCH: 'HATCH', M: 'MOVE', MOVE: 'MOVE', CO: 'COPY', CP: 'COPY', COPY: 'COPY',
     O: 'OFFSET', OFFSET: 'OFFSET', E: 'ERASE', ERASE: 'ERASE', TR: 'TRIM', TRIM: 'TRIM', X: 'EXPLODE', EXPLODE: 'EXPLODE',
     EX: 'EXTEND', EXTEND: 'EXTEND', F: 'FILLET', FILLET: 'FILLET', CHA: 'CHAMFER', CHAMFER: 'CHAMFER',
@@ -4079,7 +4377,7 @@
     CIRCLEDIA: 'CIRCLEDIA', CIRCLE2P: 'CIRCLE2P', C2P: 'CIRCLE2P', CIRCLE3P: 'CIRCLE3P', C3P: 'CIRCLE3P',
     ARCSCE: 'ARCSCE', ARCSCA: 'ARCSCA', ARCSCL: 'ARCSCL', ARCSEA: 'ARCSEA', ARCSED: 'ARCSED', ARCSER: 'ARCSER', ARCCSE: 'ARCCSE', ARCCSA: 'ARCCSA', ARCCSL: 'ARCCSL'
   };
-  const MODIFY_SELECT_CMDS = new Set(['MOVE', 'COPY', 'COPYBASE', 'CUTBASE', 'ROTATE', 'MIRROR', 'SCALE', 'ALIGN', 'STRETCH', 'ARRAY', 'ERASE', 'EXPLODE']);
+  const MODIFY_SELECT_CMDS = new Set(['MOVE', 'COPY', 'COPYBASE', 'CUTBASE', 'ROTATE', 'MIRROR', 'SCALE', 'ALIGN', 'STRETCH', 'ARRAY', 'ERASE', 'EXPLODE', 'BLOCK', 'JOIN']);
 
   function cancelCommand() {
     cmd = { active: null, phase: 'ACTION', step: 0, pts: [], data: {} };
@@ -4117,6 +4415,17 @@
       SPLINE: ['Specify first spline point:'],
       XLINE: ['Specify a point on construction line:'],
       RAY: ['Specify start point:'],
+      LENGTHEN: ['Select an object to measure, or choose a method:'],
+      DIMCONTINUE: ['Specify second extension line origin:'],
+      DIMBASELINE: ['Specify second extension line origin:'],
+      BREAK: ['Select object to break:'],
+      BLOCK: ['Specify insertion base point:'],
+      INSERT: ['Enter block name:'],
+      BEDIT: ['Select block to edit:'],
+      CENTERDISASSOCIATE: ['Select centre mark or centerline:'],
+      CENTERREASSOCIATE: ['Select centre mark or centerline:'],
+      CENTERMARK: ['Select circle or arc:', [{ label: 'Overrun [O]', fn: () => askCenterOverrun() }]],
+      CENTERLINE: ['Select first line:', [{ label: 'Overrun [O]', fn: () => askCenterOverrun() }]],
       POINT: ['Specify a point:', [{ label: 'Style [PTYPE]', fn: () => openPointStyle() }]],
       MOVE: ['Specify base point (switch tab after picking to move to another tab):'],
       COPY: ['Specify base point (switch tab after picking to copy to another tab):'],
@@ -4319,7 +4628,7 @@
   function previewShapes(pt) {
     if (!cmd.active || cmd.phase !== 'ACTION') return [];
     const c = cmd.active;
-    if (c.startsWith('DIM')) return previewDimension(c, pt);
+    if (c.startsWith('DIM') && c !== 'DIMCONTINUE' && c !== 'DIMBASELINE') return previewDimension(c, pt);
     const P = cmd.pts, base = { id: -1, layer: activeLayer, color: 'BYLAYER' };
     if (c === 'PASTECLIP') return clip ? clipPreviewShapes(pt.x - clip.base.x, pt.y - clip.base.y).slice(0, 500) : [];
     const circ = (cx, cy, r) => [{ ...base, type: 'circle', cx, cy, r }];
@@ -4332,6 +4641,21 @@
       if (!cmd.data.target || cmd.data.awaiting) return [];
       const made = offsetCopy(cmd.data.target, pt, toolDefaults.offsetDist);
       return made ? [made] : [];
+    }
+    if ((c === 'CENTERMARK' || c === 'CENTERLINE') && !cmd.data.awaiting) {
+      if (c === 'CENTERMARK') { const round = pickRound(pt); return round ? centerParts({ id: -2, ...markFor(round) }) : []; }
+      const seg = cmd.data.first && pickStraight(pt);
+      const line = seg && lineFor(cmd.data.first, { seg, t: seg.t });
+      return line ? centerParts({ id: -2, ...line }) : [];
+    }
+    if (c === 'DIMCONTINUE' || c === 'DIMBASELINE') {
+      const d = dimChainState(), make = !d.select && !d.awaiting && nextDim(pt);
+      return make ? [{ id: -2, ...make }] : [];
+    }
+    if (c === 'LENGTHEN') {
+      if (cmd.data.ask || !cmd.data.ready) return [];
+      const pick = cmd.data.pick || (lenMode !== 'DY' && pickLengthen(pt)), result = pick && lengthenResult(pick, pt);
+      return result ? [{ ...result, id: -2 }] : [];
     }
     if (c === 'ALIGN') {
       // live preview while a destination point is being picked, and at the scale question
@@ -4507,6 +4831,1520 @@
     else cancelCommand();
   }
 
+  // ---- CENTERMARK (CM) and CENTERLINE (CL). Overrun = how far the lines run past the object (mm)
+  let centerOverrun = 3.5;
+
+  function askCenterOverrun() {
+    cmd.data.awaiting = 'CEXE';
+    setPrompt(cmd.active, `Specify overrun length <${fmtL(centerOverrun)}>:`);
+  }
+  function centerPrompt() {
+    delete cmd.data.awaiting;
+    const text = cmd.active === 'CENTERMARK' ? 'Select circle or arc:' : cmd.data.first ? 'Select second line:' : 'Select first line:';
+    setPrompt(cmd.active, text, [{ label: 'Overrun [O]', fn: () => askCenterOverrun() }]);
+  }
+
+  function pickRound(pt) {
+    let best = null, bestD = 10 / camera.zoom;
+    entities.forEach(e => {
+      if ((e.type !== 'circle' && e.type !== 'arc') || !getLayer(e.layer).visible) return;
+      if (e.type === 'arc' && !isAngleBetweenCCW(Math.atan2(pt.y - e.cy, pt.x - e.cx), e.startAngle, e.endAngle)) return;
+      const d = Math.abs(dist2D(pt.x, pt.y, e.cx, e.cy) - e.r);
+      if (d <= bestD) { bestD = d; best = e; }
+    });
+    return best;
+  }
+
+  // a straight edge of a line, rectangle, polyline or polygon (the object itself is left untouched)
+  function pickStraight(pt) {
+    let best = null, bestD = 10 / camera.zoom;
+    entities.forEach(e => {
+      if (!['line', 'rect', 'polyline', 'polygon'].includes(e.type) || !getLayer(e.layer).visible) return;
+      getEntitySegments(e).forEach(g => {
+        if (dist2D(g.x1, g.y1, g.x2, g.y2) < 1e-9) return;
+        const d = distPointToSeg(pt.x, pt.y, g.x1, g.y1, g.x2, g.y2);
+        if (d <= bestD) {
+          const dx = g.x2 - g.x1, dy = g.y2 - g.y1;
+          bestD = d;
+          best = { ...segOf(g), id: e.id, k: getEntitySegments(e).findIndex(q => round4([q.x1, q.y1, q.x2, q.y2]) === round4([g.x1, g.y1, g.x2, g.y2])),
+            t: Math.max(0, Math.min(1, ((pt.x - g.x1) * dx + (pt.y - g.y1) * dy) / (dx * dx + dy * dy))) };
+        }
+      });
+    });
+    return best;
+  }
+
+  const isCenterObj = e => e.type === 'centermark' || e.type === 'centerline';
+  const segOf = g => ({ x1: g.x1, y1: g.y1, x2: g.x2, y2: g.y2 });
+  const segPoint = g => ({ x: g.x1 + (g.x2 - g.x1) * g.t, y: g.y1 + (g.y2 - g.y1) * g.t });
+
+  // Base centerline (no overrun) of two edges: the midline if parallel, else the bisector on the picked sides
+  function centerLineBase(A, B) {
+    const unit = g => { const l = Math.hypot(g.x2 - g.x1, g.y2 - g.y1) || 1; return { x: (g.x2 - g.x1) / l, y: (g.y2 - g.y1) / l }; };
+    let u = unit(A), v = unit(B);
+    const cross = u.x * v.y - u.y * v.x;
+    const ends = g => [{ x: g.x1, y: g.y1 }, { x: g.x2, y: g.y2 }];
+    let origin, dir, t0, t1;
+    if (Math.abs(cross) < 1e-4) {
+      const along = p => (p.x - A.x1) * u.x + (p.y - A.y1) * u.y;
+      const offset = p => (p.x - A.x1) * -u.y + (p.y - A.y1) * u.x;
+      const gap = (offset(ends(B)[0]) + offset(ends(B)[1])) / 2;
+      if (Math.abs(gap) < 1e-6) return null;                     // same line
+      const all = [...ends(A), ...ends(B)].map(along);
+      origin = { x: A.x1 - u.y * gap / 2, y: A.y1 + u.x * gap / 2 };
+      dir = u; t0 = Math.min(...all); t1 = Math.max(...all);
+    } else {
+      const t = ((B.x1 - A.x1) * v.y - (B.y1 - A.y1) * v.x) / cross;
+      origin = { x: A.x1 + u.x * t, y: A.y1 + u.y * t };
+      const side = (w, g) => { const p = segPoint(g); return (p.x - origin.x) * w.x + (p.y - origin.y) * w.y < 0 ? { x: -w.x, y: -w.y } : w; };
+      u = side(u, A); v = side(v, B);
+      const len = Math.hypot(u.x + v.x, u.y + v.y);
+      if (len < 1e-9) return null;
+      dir = { x: (u.x + v.x) / len, y: (u.y + v.y) / len };
+      const cosHalf = dir.x * u.x + dir.y * u.y;
+      const reach = (g, w) => ends(g).map(p => (p.x - origin.x) * w.x + (p.y - origin.y) * w.y).sort((m, n) => m - n);
+      const ra = reach(A, u), rb = reach(B, v);
+      t0 = (ra[0] + rb[0]) / 2 * cosHalf; t1 = (ra[1] + rb[1]) / 2 * cosHalf;
+    }
+    return { x1: origin.x + dir.x * t0, y1: origin.y + dir.y * t0, x2: origin.x + dir.x * t1, y2: origin.y + dir.y * t1 };
+  }
+
+  // The visible strokes. solid = the centre cross, drawn continuous; the rest takes the centre linetype
+  function centerStrokes(e) {
+    const out = [], add = (x1, y1, x2, y2, solid) => out.push({ x1, y1, x2, y2, solid });
+    if (e.type === 'centermark') {
+      // AutoCAD defaults: cross 0.1 × diameter, gap 0.05 × diameter, then extensions to radius + overrun
+      const half = e.r * 0.1, start = half + e.r * 0.1;
+      [0, 1, 2, 3].forEach(i => {
+        const a = (e.rot || 0) + i * Math.PI / 2, c = Math.cos(a), n = Math.sin(a), end = e.r + e.exe[i];
+        add(e.cx, e.cy, e.cx + c * half, e.cy + n * half, true);
+        if (e.ext !== false && end > start) add(e.cx + c * start, e.cy + n * start, e.cx + c * end, e.cy + n * end, false);
+      });
+    } else {
+      const g = centerLineBase(e.a, e.b);
+      if (!g) return out;
+      const l = Math.hypot(g.x2 - g.x1, g.y2 - g.y1) || 1, ux = (g.x2 - g.x1) / l, uy = (g.y2 - g.y1) / l;
+      add(g.x1 - ux * e.exe[0], g.y1 - uy * e.exe[0], g.x2 + ux * e.exe[1], g.y2 + uy * e.exe[1], false);
+    }
+    return out;
+  }
+
+  // plain lines, for explode, export, plot and nesting
+  const centerParts = e => centerStrokes(e).map(g => ({
+    id: e.id, type: 'line', layer: e.layer, color: e.color, ...segOf(g),
+    ...(g.solid ? { linetype: 'CONTINUOUS' } : e.linetype ? { linetype: e.linetype } : {})
+  }));
+  const withCenterParts = list => list.flatMap(e => isCenterObj(e) ? centerParts(e) : isGroup(e) ? withCenterParts(blockParts(e)) : [e]);
+
+  const round4 = list => list.map(v => Math.round(v * 1e4)).join();
+  const sourceEdge = ref => { const src = entities.find(q => q.id === ref[0]); return src ? getEntitySegments(src)[ref[1]] : null; };
+  const sourceSig = e => {
+    if (e.type === 'centermark') { const c = entities.find(q => q.id === e.src); return c ? round4([c.cx, c.cy, c.r]) : null; }
+    const g = e.src.map(sourceEdge);
+    return g[0] && g[1] ? round4([g[0].x1, g[0].y1, g[0].x2, g[0].y2, g[1].x1, g[1].y1, g[1].x2, g[1].y2]) : null;
+  };
+  const ownSig = e => e.type === 'centermark' ? round4([e.cx, e.cy, e.r]) : round4([e.a.x1, e.a.y1, e.a.x2, e.a.y2, e.b.x1, e.b.y1, e.b.x2, e.b.y2]);
+
+  function associate(e, src) { e.src = src; e.sig = sourceSig(e); e.own = ownSig(e); }
+  function disassociate(e) { delete e.src; delete e.sig; delete e.own; }
+
+  // after the object itself was copied, mirrored or moved: is there geometry that it now fits exactly?
+  function findSource(e) {
+    if (e.type === 'centermark') {
+      const c = entities.find(q => (q.type === 'circle' || q.type === 'arc') && round4([q.cx, q.cy, q.r]) === ownSig(e));
+      return c ? c.id : null;
+    }
+    const refs = [e.a, e.b].map(g => {
+      const want = round4([g.x1, g.y1, g.x2, g.y2]);
+      for (const q of entities) {
+        if (isCenterObj(q)) continue;
+        const k = getEntitySegments(q).findIndex(s => round4([s.x1, s.y1, s.x2, s.y2]) === want);
+        if (k >= 0) return [q.id, k];
+      }
+      return null;
+    });
+    return refs[0] && refs[1] ? refs : null;
+  }
+
+  // keeps centre marks and centerlines on the geometry they were made from
+  function syncCenterObjects() {
+    for (const e of entities) {
+      if (!isCenterObj(e) || e.src === undefined) continue;
+      const now = sourceSig(e);
+      if (now === null) disassociate(e);                  // source erased: the object stays where it is
+      else if (now !== e.sig) {                           // source changed: follow it
+        if (e.type === 'centermark') { const c = entities.find(q => q.id === e.src); e.cx = c.cx; e.cy = c.cy; e.r = c.r; }
+        else {
+          const g = e.src.map(sourceEdge), a = { ...segOf(g[0]), t: e.a.t }, b = { ...segOf(g[1]), t: e.b.t };
+          if (centerLineBase(a, b)) { e.a = a; e.b = b; }
+        }
+        e.sig = now; e.own = ownSig(e);
+      } else if (ownSig(e) !== e.own) {                   // the object was changed without its source
+        const src = findSource(e);
+        if (src !== null) associate(e, src); else disassociate(e);
+      }
+    }
+  }
+
+  const newCenterObj = props => ({ type: props.type, layer: 'CENTER', color: 'BYLAYER', ...props });
+  function addCenterObj(obj, src) {
+    const key = q => q.type === 'centermark' ? String(q.src) : JSON.stringify(q.src);
+    if (entities.some(q => q.type === obj.type && q.src !== undefined && key(q) === key({ ...obj, src }))) {
+      showToast('That centre mark or centerline is already there'); return;
+    }
+    ensureEntityLayers([obj]);
+    saveState();
+    const e = { id: nextId++, ...obj };
+    entities.push(e);
+    associate(e, src);
+  }
+  const markFor = c => newCenterObj({ type: 'centermark', cx: c.cx, cy: c.cy, r: c.r, rot: 0, exe: Array(4).fill(centerOverrun) });
+  const lineFor = (p, q) => {
+    const edge = s => ({ ...segOf(s.seg), t: s.t });
+    const obj = newCenterObj({ type: 'centerline', a: edge(p), b: edge(q), exe: [centerOverrun, centerOverrun] });
+    return centerLineBase(obj.a, obj.b) ? obj : null;
+  };
+
+  function pickCenterObj(pt) {
+    const tol = 10 / camera.zoom;
+    return [...entities].reverse().find(e => isCenterObj(e) && getLayer(e.layer).visible &&
+      centerStrokes(e).some(g => distPointToSeg(pt.x, pt.y, g.x1, g.y1, g.x2, g.y2) <= tol));
+  }
+
+  // ---- BLOCKS. An instance {type:'block', name, x, y, sx, sy, rot, def} carries its definition (entities around the
+  // base point), so undo, save, copy and paste need nothing extra. Redefining replaces def in every instance.
+  const blockLib = new Map(), blockCache = new WeakMap();
+  const clone = v => JSON.parse(JSON.stringify(v));
+  const BOLTS = { M8: 13, M10: 17, M12: 19, M16: 24, M20: 30, M24: 36 };   // ISO across-flats
+  const GUSSETS = [150, 200, 300];
+  const dynNames = [...Object.keys(BOLTS).map(k => 'BOLT_' + k), ...GUSSETS.map(g => 'GUSSET_' + g)];
+  function dynDef(name) {
+    const base = { layer: '0', color: 'BYLAYER' }, out = [];
+    const bolt = /^BOLT_(M\d+)$/.exec(name), gus = /^GUSSET_(\d+)$/.exec(name);
+    if (bolt && BOLTS[bolt[1]]) {
+      const R = BOLTS[bolt[1]] / Math.sqrt(3);
+      out.push({ ...base, type: 'polyline', points: Array.from({ length: 7 }, (_, i) => ({ x: R * Math.cos(i * Math.PI / 3), y: R * Math.sin(i * Math.PI / 3) })) },
+        { ...base, type: 'circle', cx: 0, cy: 0, r: +bolt[1].slice(1) / 2 });
+    } else if (gus && GUSSETS.includes(+gus[1])) {
+      const a = +gus[1], c = a * 0.15;
+      out.push({ ...base, type: 'polyline', points: [[0, 0], [a, 0], [a, c], [c, a], [0, a], [0, 0]].map(([x, y]) => ({ x, y })) });
+      [0.35, 0.7].forEach(k => out.push({ ...base, type: 'circle', cx: a * k, cy: a * 0.12, r: a * 0.045 }, { ...base, type: 'circle', cx: a * 0.12, cy: a * k, r: a * 0.045 }));
+    } else return null;
+    return out.map((e, i) => ({ id: i + 1, ...e }));
+  }
+  function findBlockDef(name) {
+    const used = entities.find(e => e.type === 'block' && e.name === name);
+    return used?.def || blockLib.get(name) || dynDef(name);
+  }
+  const blockNames = () => [...new Set([...entities.filter(e => e.type === 'block').map(e => e.name), ...blockLib.keys()])];
+
+  function blockFn(b) {
+    const c = Math.cos(b.rot), n = Math.sin(b.rot);
+    return (x, y) => ({ x: b.x + x * b.sx * c - y * b.sy * n, y: b.y + x * b.sx * n + y * b.sy * c });
+  }
+  // the instance's geometry in drawing coordinates
+  const isGroup = e => e.type === 'block' || e.type === 'array';
+
+  // ---- ASSOCIATIVE ARRAYS {type:'array', kind, src:[entities], p:{...}}: items are generated from src and p
+  function arrayMoves(a) {
+    const p = a.p, out = [];
+    const shift = (dx, dy) => out.push([(x, y) => ({ x: x + dx, y: y + dy }), 0]);
+    if (a.kind === 'polar') {
+      const full = Math.abs(Math.abs(p.fill) - 360) < 1e-6, step = deg2rad(p.fill) / (full ? p.count : Math.max(1, p.count - 1));
+      for (let i = 0; i < p.count; i++) {
+        const c = Math.cos(step * i), n = Math.sin(step * i);
+        out.push([(x, y) => ({ x: p.cx + (x - p.cx) * c - (y - p.cy) * n, y: p.cy + (x - p.cx) * n + (y - p.cy) * c }), step * i]);
+      }
+    } else if (a.kind === 'path') for (let i = 0; i < p.count; i++) shift(i * p.ux, i * p.uy);
+    else for (let r = 0; r < p.rows; r++) for (let c = 0; c < p.cols; c++) shift(c * p.ux + r * p.vx, c * p.uy + r * p.vy);
+    return out;
+  }
+  function arrayParts(a) {
+    const sig = `${a.id},${JSON.stringify(a.p)}`, hit = blockCache.get(a);
+    if (hit && hit.sig === sig && hit.def === a.src) return hit.parts;
+    const parts = [];
+    arrayMoves(a).forEach(([fn, ang]) => a.src.forEach(src => {
+      const e = cloneEntity(src, false);
+      transformEntity(e, fn, ang, 1, false);
+      e.id = a.id;
+      parts.push(e);
+    }));
+    blockCache.set(a, { sig, def: a.src, parts });
+    return parts;
+  }
+  const arraySize = (kind, p) => kind === 'rect' ? p.rows * p.cols : p.count;
+
+  function blockParts(b) {
+    if (b.type === 'array') return arrayParts(b);
+    const sig = `${b.x},${b.y},${b.sx},${b.sy},${b.rot},${b.layer},${b.color},${b.id}`;
+    let hit = blockCache.get(b);
+    if (hit && hit.sig === sig && hit.def === b.def) return hit.parts;
+    const fn = blockFn(b);
+    const parts = b.def.map(src => {
+      const e = clone(src);
+      if (e.layer === '0') e.layer = b.layer;
+      if (e.color === 'BYLAYER' && b.color !== 'BYLAYER') e.color = b.color;
+      transformEntity(e, fn, b.rot, Math.abs(b.sx), b.sx * b.sy < 0);
+      e.id = b.id;
+      return e;
+    });
+    blockCache.set(b, { sig, def: b.def, parts });
+    return parts;
+  }
+  const newBlock = (name, def, x, y, layer = activeLayer) => ({ type: 'block', layer, color: 'BYLAYER', name, x, y, sx: 1, sy: 1, rot: 0, def });
+
+  function makeBlock(name) {
+    const base = cmd.pts[0], targets = selectedTargets(false);
+    if (!targets.length) { showToast('Selected object(s) are on locked layer(s)'); cancelCommand(); return; }
+    const def = clone(targets).map((e, i) => {
+      if (isCenterObj(e)) disassociate(e);
+      transformEntity(e, (x, y) => ({ x: x - base.x, y: y - base.y }), 0, 1, false);
+      return { ...e, id: i + 1 };
+    });
+    saveState();
+    const gone = new Set(targets.map(e => e.id));
+    entities = entities.filter(e => !gone.has(e.id));
+    entities.forEach(e => { if (e.type === 'block' && e.name === name) e.def = def; });   // redefinition
+    blockLib.set(name, def);
+    entities.push({ id: nextId++, ...newBlock(name, def, base.x, base.y) });
+    selectedIds.clear(); cancelCommand(); renderProperties();
+    logCmd(`Block "${name}" defined.`, 'ok');
+  }
+
+  // BEDIT edits in place: the instance is opened into its objects; BCLOSE turns them back into the definition
+  let bedit = null;
+  function openBlockEdit(b) {
+    if (bedit) { showToast('Close the current block first (BCLOSE)'); return; }
+    const before = new Set(entities.filter(e => e !== b).map(e => e.id));
+    saveState();
+    entities = entities.filter(e => e !== b);
+    blockParts(b).forEach(p => entities.push({ ...clone(p), id: nextId++ }));
+    bedit = { block: clone(b), before };
+    selectedIds.clear(); cancelCommand(); renderProperties();
+    showToast(`Editing "${b.name}". Type BCLOSE to save it to all copies.`, 6000);
+  }
+  function closeBlockEdit() {
+    if (!bedit) { showToast('No block is being edited'); return; }
+    const b = bedit.block, mine = entities.filter(e => !bedit.before.has(e.id) && e.type !== 'block' || (!bedit.before.has(e.id) && e.name !== b.name));
+    if (!mine.length) { showToast('Nothing to save: the block would be empty'); return; }
+    const c = Math.cos(b.rot), n = Math.sin(b.rot);
+    const back = (x, y) => ({ x: ((x - b.x) * c + (y - b.y) * n) / b.sx, y: (-(x - b.x) * n + (y - b.y) * c) / b.sy });
+    const def = clone(mine).map((e, i) => {
+      if (isCenterObj(e)) disassociate(e);
+      transformEntity(e, back, -b.rot, 1 / Math.abs(b.sx), b.sx * b.sy < 0);
+      return { ...e, id: i + 1 };
+    });
+    saveState();
+    const gone = new Set(mine.map(e => e.id));
+    entities = entities.filter(e => !gone.has(e.id));
+    entities.forEach(e => { if (e.type === 'block' && e.name === b.name) e.def = def; });
+    blockLib.set(b.name, def);
+    entities.push({ ...b, id: nextId++, def });
+    bedit = null; selectedIds.clear(); renderProperties(); geomVersion++;
+    logCmd(`Block "${b.name}" updated.`, 'ok');
+  }
+
+  function askInsert() {
+    cmd.data.awaiting = 'INAME';
+    const names = [...new Set([...blockNames(), ...dynNames])].slice(0, 16);
+    setPrompt('INSERT', 'Enter block name:', names.map(n => ({ label: n, fn: () => chooseInsert(n) })));
+  }
+  function chooseInsert(name) {
+    const def = findBlockDef(name);
+    if (!def) { showToast(`No block named "${name}"`); return; }
+    cmd.data = { name, def };
+    setPrompt('INSERT', `Specify insertion point for "${name}":`);
+  }
+
+  // ---- QSELECT and SELECTSIMILAR: only objects on visible, unlocked layers are taken
+  const QS = id => document.getElementById('qs-' + id);
+  const selectable = () => entities.filter(e => getLayer(e.layer).visible && !getLayer(e.layer).locked);
+  const QS_PROPS = { type: e => e.type, layer: e => e.layer, color: e => e.color || 'BYLAYER', lt: e => e.linetype || 'BYLAYER' };
+
+  function quickMatches() {
+    const raw = QS('size').value.trim();
+    const size = raw ? calc(raw) * unitF() / (QS('mode').value === 'dia' ? 2 : 1) : null;
+    if (raw && !(size > 0)) return [];
+    return selectable().filter(e =>
+      Object.entries(QS_PROPS).every(([id, get]) => !QS(id).value || get(e) === QS(id).value) &&
+      (size === null || ((e.type === 'circle' || e.type === 'arc') && Math.abs(e.r - size) < 1e-3)));
+  }
+  const showQuickCount = () => { QS('count').textContent = `${quickMatches().length} object(s) match`; };
+
+  function setSelection(list, add) {
+    if (!add) selectedIds.clear();
+    list.forEach(e => selectedIds.add(e.id));
+    renderProperties(); poke(200);
+    showToast(`${selectedIds.size} object(s) selected`);
+  }
+
+  function openQuickSelect() {
+    const all = selectable(), one = selectedIds.size === 1 ? entities.find(e => selectedIds.has(e.id)) : null;
+    Object.entries(QS_PROPS).forEach(([id, get]) => {
+      const values = [...new Set(all.map(get))].sort();
+      QS(id).replaceChildren(new Option('Any', ''), ...values.map(v => new Option(id === 'type' ? v.toUpperCase() : v, v)));
+      // a single selected object fills in the filter, so picking one hole finds its twins
+      QS(id).value = one && (id === 'type' || id === 'layer') && values.includes(get(one)) ? get(one) : '';
+    });
+    QS('size').value = one && (one.type === 'circle' || one.type === 'arc') ? +(one.r * (QS('mode').value === 'dia' ? 2 : 1) / unitF()).toFixed(6) : '';
+    QS('add').checked = false;
+    showQuickCount();
+    document.getElementById('modal-qs').classList.add('open');
+  }
+  ['type', 'layer', 'color', 'lt', 'mode', 'size'].forEach(id => ['input', 'change'].forEach(ev => QS(id).addEventListener(ev, showQuickCount)));
+  QS('close').onclick = () => document.getElementById('modal-qs').classList.remove('open');
+  QS('ok').onclick = () => {
+    const list = quickMatches();
+    if (!list.length) { showToast('Nothing matches'); return; }
+    document.getElementById('modal-qs').classList.remove('open');
+    setSelection(list, QS('add').checked);
+  };
+
+  // AutoCAD's default: same object type on the same layer (and the same block name)
+  function selectSimilar() {
+    const key = e => `${e.type}|${e.layer}|${e.type === 'block' ? e.name : ''}`;
+    const keys = new Set(entities.filter(e => selectedIds.has(e.id)).map(key));
+    if (!keys.size) { showToast('Select an object first, then Select Similar'); return; }
+    setSelection(selectable().filter(e => keys.has(key(e))), true);
+  }
+
+  // ---- JOIN (J). Collinear lines and concentric arcs merge across gaps; a lone arc closes to a circle;
+  // anything else that touches end to end becomes one polyline.
+  function joinPoints(e) {
+    if (e.type === 'line') return [{ x: e.x1, y: e.y1 }, { x: e.x2, y: e.y2 }];
+    if (e.type === 'polyline') return e.points.map(p => ({ x: p.x, y: p.y }));
+    if (e.type === 'spline') return sampleSpline(e.points, 40).map(p => ({ x: p.x, y: p.y }));
+    const span = normAngle(e.endAngle - e.startAngle) || Math.PI * 2;
+    // polylines here hold straight segments only, so arcs are divided to within 0.001 mm
+    const n = Math.max(8, Math.min(4000, Math.ceil(span / (2 * Math.acos(Math.max(-1, 1 - 0.001 / Math.max(0.001, e.r)))))));
+    return Array.from({ length: n + 1 }, (_, i) => ({ x: e.cx + e.r * Math.cos(e.startAngle + span * i / n), y: e.cy + e.r * Math.sin(e.startAngle + span * i / n) }));
+  }
+
+  function joinSelected() {
+    const TOL = 0.01, TAU = Math.PI * 2;
+    const near = (a, b) => dist2D(a.x, a.y, b.x, b.y) <= TOL;
+    const picked = [...selectedIds].map(id => entities.find(e => e.id === id)).filter(e => e && !getLayer(e.layer).locked &&
+      ['line', 'arc', 'polyline', 'spline'].includes(e.type) &&
+      !(e.type === 'polyline' && e.points.length > 2 && near(e.points[0], e.points[e.points.length - 1])));
+    if (!picked.length) { showToast('Select open lines, arcs, polylines or splines to join'); return; }
+    const first = picked[0];
+    const style = e => ({ layer: e.layer, color: e.color, ...(e.linetype ? { linetype: e.linetype } : {}) });
+    const circle = a => ({ type: 'circle', ...style(a), cx: a.cx, cy: a.cy, r: a.r });
+    const results = [];                                        // [used entities, new entity]
+
+    const collinear = () => {
+      const l = Math.hypot(first.x2 - first.x1, first.y2 - first.y1);
+      const ux = (first.x2 - first.x1) / l, uy = (first.y2 - first.y1) / l;
+      const ends = picked.flatMap(joinPoints);
+      if (!(l > 0) || ends.some(p => Math.abs((p.x - first.x1) * -uy + (p.y - first.y1) * ux) > TOL)) return null;
+      const t = ends.map(p => (p.x - first.x1) * ux + (p.y - first.y1) * uy), a = Math.min(...t), b = Math.max(...t);
+      return { type: 'line', ...style(first), x1: first.x1 + ux * a, y1: first.y1 + uy * a, x2: first.x1 + ux * b, y2: first.y1 + uy * b };
+    };
+    // counter-clockwise from the first arc picked, as AutoCAD does
+    const concentric = () => {
+      if (picked.some(e => Math.hypot(e.cx - first.cx, e.cy - first.cy) > TOL || Math.abs(e.r - first.r) > TOL)) return null;
+      const eps = TOL / first.r;
+      const spans = picked.map(e => { const a = normAngle(e.startAngle - first.startAngle); return [a, a + (normAngle(e.endAngle - e.startAngle) || TAU)]; });
+      let start = 0, end = spans[0][1];
+      spans.forEach(([a, b]) => { if (b > TAU + eps) { start = Math.min(start, a - TAU); end = Math.max(end, b - TAU); } else end = Math.max(end, b); });
+      const sorted = spans.flatMap(([a, b]) => [[a - TAU, b - TAU], [a, b]]).sort((p, q) => p[0] - q[0]);
+      let reach = start;
+      sorted.forEach(([a, b]) => { if (a <= reach + eps) reach = Math.max(reach, b); });
+      if (reach - start >= TAU - eps || end - start >= TAU - eps && reach >= end - eps) return circle(first);
+      return { type: 'arc', ...style(first), cx: first.cx, cy: first.cy, r: first.r, startAngle: normAngle(first.startAngle + start), endAngle: normAngle(first.startAngle + end) };
+    };
+
+    let single = null;
+    if (picked.length === 1 && first.type === 'arc') single = circle(first);
+    else if (picked.length > 1 && picked.every(e => e.type === 'line')) single = collinear();
+    else if (picked.length > 1 && picked.every(e => e.type === 'arc')) single = concentric();
+    if (single) results.push([picked, single]);
+    else {
+      const rest = picked.map(e => ({ e, pts: joinPoints(e) }));
+      while (rest.length) {
+        const head = rest.shift(), used = [head.e];
+        let chain = head.pts, grew = true;
+        while (grew) {
+          grew = false;
+          for (let i = 0; i < rest.length; i++) {
+            const p = rest[i].pts, a = chain[0], z = chain[chain.length - 1], s0 = p[0], s1 = p[p.length - 1];
+            if (near(z, s0)) chain = chain.concat(p.slice(1));
+            else if (near(z, s1)) chain = chain.concat([...p].reverse().slice(1));
+            else if (near(a, s1)) chain = p.slice(0, -1).concat(chain);
+            else if (near(a, s0)) chain = [...p].reverse().slice(0, -1).concat(chain);
+            else continue;
+            used.push(rest.splice(i, 1)[0].e); grew = true; break;
+          }
+        }
+        if (used.length < 2) continue;
+        if (chain.length > 3 && near(chain[0], chain[chain.length - 1])) chain[chain.length - 1] = { ...chain[0] };
+        results.push([used, { type: 'polyline', ...style(head.e), points: chain }]);
+      }
+    }
+    if (!results.length) { showToast('Nothing joined: the objects do not touch, or are not in line'); return; }
+    saveState();
+    let count = 0;
+    selectedIds.clear();
+    results.forEach(([used, made]) => {
+      const gone = new Set(used), at = entities.indexOf(used[0]), e = { id: nextId++, ...made };
+      entities.splice(at, 0, e);
+      entities = entities.filter(q => !gone.has(q));
+      selectedIds.add(e.id); count += used.length;
+    });
+    renderProperties(); poke(200);
+    showToast(`Joined ${count} object(s) into ${results.length}`);
+  }
+
+  // ---- BREAK (BR): removes the piece of an object between two points
+  const BREAKABLE = ['line', 'circle', 'arc', 'polyline', 'rect', 'polygon', 'spline', 'ellipse', 'xline', 'ray'];
+
+  function pickBreakable(pt) {
+    const tol = 10 / camera.zoom;
+    return [...entities].reverse().find(e => BREAKABLE.includes(e.type) && getLayer(e.layer).visible && !getLayer(e.layer).locked && hitTestEntity(e, pt.x, pt.y, tol));
+  }
+
+  // the pieces that remain (without ids), or null if these points leave the object unchanged
+  function breakPieces(e, p1, p2) {
+    const TAU = Math.PI * 2, keep = { layer: e.layer, color: e.color, ...(e.linetype ? { linetype: e.linetype } : {}) };
+    const same = dist2D(p1.x, p1.y, p2.x, p2.y) < 1e-6;
+    if (e.type === 'line' || e.type === 'xline' || e.type === 'ray') {
+      const line = e.type === 'line';
+      const ox = line ? e.x1 : e.x, oy = line ? e.y1 : e.y;
+      const len = line ? Math.hypot(e.x2 - e.x1, e.y2 - e.y1) : 1;
+      const ux = line ? (e.x2 - e.x1) / len : Math.cos(e.angle), uy = line ? (e.y2 - e.y1) / len : Math.sin(e.angle);
+      const lo = e.type === 'xline' ? -Infinity : 0, hi = line ? len : Infinity;
+      const t = [p1, p2].map(p => Math.max(lo, Math.min(hi, (p.x - ox) * ux + (p.y - oy) * uy))).sort((a, b) => a - b);
+      const at = v => ({ x: ox + ux * v, y: oy + uy * v });
+      const seg = (a, b) => ({ ...keep, type: 'line', x1: at(a).x, y1: at(a).y, x2: at(b).x, y2: at(b).y });
+      const ray = (v, sign) => ({ ...keep, type: 'ray', x: at(v).x, y: at(v).y, angle: Math.atan2(uy * sign, ux * sign) });
+      const out = [];
+      if (e.type === 'xline') out.push(ray(t[0], -1), ray(t[1], 1));
+      else {
+        if (t[0] > 1e-6) out.push(seg(0, t[0]));
+        if (line) { if (len - t[1] > 1e-6) out.push(seg(t[1], len)); } else out.push(ray(t[1], 1));
+      }
+      return out;
+    }
+    if (e.type === 'circle' || e.type === 'arc') {
+      const angle = p => Math.atan2(p.y - e.cy, p.x - e.cx);
+      const arc = (a, b) => ({ ...keep, type: 'arc', cx: e.cx, cy: e.cy, r: e.r, startAngle: normAngle(a), endAngle: normAngle(b) });
+      // circle: the piece running counter-clockwise from the first point to the second is removed
+      if (e.type === 'circle') return same ? null : [arc(angle(p2), angle(p1))];
+      const span = normAngle(e.endAngle - e.startAngle) || TAU;
+      const along = p => { const d = normAngle(angle(p) - e.startAngle); return d <= span ? d : (d - span < TAU - d ? span : 0); };
+      const [a, b] = [along(p1), along(p2)].sort((m, n) => m - n), out = [];
+      if (a > 1e-6) out.push(arc(e.startAngle, e.startAngle + a));
+      if (span - b > 1e-6) out.push(arc(e.startAngle + b, e.startAngle + span));
+      return out;
+    }
+    let path;
+    if (FREEFORM.includes(e.type)) path = freeformPath(e);
+    else {
+      const segs = getEntitySegments(e), pts = [{ x: segs[0].x1, y: segs[0].y1 }, ...segs.map(g => ({ x: g.x2, y: g.y2 }))];
+      path = { pts, closed: dist2D(pts[0].x, pts[0].y, pts[pts.length - 1].x, pts[pts.length - 1].y) < 1e-6 };
+    }
+    const f = { ...path, N: path.pts.length - 1 };
+    const param = p => {
+      let best = Infinity, s = 0;
+      for (let i = 0; i < f.N; i++) {
+        const a = f.pts[i], b = f.pts[i + 1], dx = b.x - a.x, dy = b.y - a.y;
+        const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+        const d = dist2D(p.x, p.y, a.x + dx * t, a.y + dy * t);
+        if (d < best) { best = d; s = i + t; }
+      }
+      return s;
+    };
+    let a = param(p1), b = param(p2);
+    const piece = (from, to) => {
+      const pts = freeformSlice(f, from, to).filter((p, i, all) => !i || dist2D(p.x, p.y, all[i - 1].x, all[i - 1].y) > 1e-7);
+      return pts.length > 1 ? { ...keep, type: 'polyline', points: pts } : null;
+    };
+    if (f.closed) {
+      if (Math.abs(a - b) < 1e-6) return [piece(a, a + f.N)].filter(Boolean);     // opened at one point
+      return [piece(b, a < b ? a + f.N : a)].filter(Boolean);
+    }
+    if (a > b) [a, b] = [b, a];
+    return [a > 1e-6 ? piece(0, a) : null, f.N - b > 1e-6 ? piece(b, f.N) : null].filter(Boolean);
+  }
+
+  function breakAt(second) {
+    const { ent, first } = cmd.data;
+    const pieces = entities.includes(ent) ? breakPieces(ent, first, second) : null;
+    if (!pieces) { showToast('A circle needs two different points'); return; }
+    saveState();
+    entities.splice(entities.indexOf(ent), 1, ...pieces.map(p => ({ id: nextId++, ...p })));
+    selectedIds.delete(ent.id);
+    cancelCommand(); renderProperties(); poke(200);
+  }
+
+  function breakPoint(pt) {
+    const d = cmd.data, point = { x: pt.x, y: pt.y };
+    if (!d.ent) {
+      const ent = pickBreakable(pt);
+      if (!ent) { showToast('Click on the object to break'); return; }
+      d.ent = ent; d.first = point;
+      setPrompt('BREAK', 'Specify second break point or [First point]:', [{ label: 'First point [F]', fn: () => breakFirst() }]);
+    } else if (d.wantFirst) {
+      d.first = point; d.wantFirst = false;
+      setPrompt('BREAK', 'Specify second break point (@ = same point):');
+    } else breakAt(point);
+  }
+  function breakFirst() { cmd.data.wantFirst = true; setPrompt('BREAK', 'Specify first break point:'); }
+
+  // ---- DIMCONTINUE (DCO) and DIMBASELINE (DBA): carry on from a linear or aligned dimension
+  let dimSpacing = 0;                                            // baseline spacing in mm, 0 = automatic
+  const isChainDim = e => (e.type === 'dim' || e.type === 'dim_aligned') && getLayer(e.layer).visible;
+  const dimEnds = e => [{ x: e.x1, y: e.y1 }, { x: e.x2, y: e.y2 }];
+
+  // base dimension, the origin to measure from, and how far each new one steps away
+  function dimChainState() {
+    const d = cmd.data;
+    if (!d.base && !d.select) {
+      const last = [...entities].reverse().find(isChainDim);
+      if (last) useBaseDim(last, dimEnds(last)[cmd.active === 'DIMCONTINUE' ? 1 : 0]); else d.select = true;
+    }
+    return d;
+  }
+  function useBaseDim(dim, from) { Object.assign(cmd.data, { base: JSON.parse(JSON.stringify(dim)), from, level: 0, select: false }); }
+
+  // the next dimension if its second origin is at pt
+  function nextDim(pt) {
+    const { base, from, level } = cmd.data, line = entityLines(base)[2];
+    if (!base || !line || dist2D(from.x, from.y, pt.x, pt.y) < 1e-6) return null;
+    const baseline = cmd.active === 'DIMBASELINE';
+    const make = { ...JSON.parse(JSON.stringify(base)), x1: from.x, y1: from.y, x2: pt.x, y2: pt.y };
+    delete make.id; delete make.textOverride;
+    // unit normal of the dimension line, pointing away from the measured geometry
+    const len = Math.hypot(line.x2 - line.x1, line.y2 - line.y1) || 1;
+    let nx = -(line.y2 - line.y1) / len, ny = (line.x2 - line.x1) / len;
+    let off = (line.x1 - base.x1) * nx + (line.y1 - base.y1) * ny;
+    if (off < 0) { nx = -nx; ny = -ny; off = -off; }
+    const step = baseline ? (level + 1) * (dimSpacing || Math.max(3.75, off * 0.5)) : 0;
+    if (base.type === 'dim') {
+      make.axis = Math.abs(line.x2 - line.x1) >= Math.abs(line.y2 - line.y1) ? 'h' : 'v';
+      make.px = make.axis === 'h' ? (from.x + pt.x) / 2 : line.x1 + nx * step;
+      make.py = make.axis === 'h' ? line.y1 + ny * step : (from.y + pt.y) / 2;
+      if (Math.abs(make.axis === 'h' ? pt.x - from.x : pt.y - from.y) < 1e-6) return null;
+    } else {
+      // aligned: same offset on the same side of the new pair of points
+      const l = dist2D(from.x, from.y, pt.x, pt.y);
+      let ax = -(pt.y - from.y) / l, ay = (pt.x - from.x) / l;
+      if (ax * nx + ay * ny < 0) { ax = -ax; ay = -ay; }
+      make.px = (from.x + pt.x) / 2 + ax * (off + step); make.py = (from.y + pt.y) / 2 + ay * (off + step);
+    }
+    return make;
+  }
+
+  function dimChainPrompt() {
+    const d = cmd.data, chips = [{ label: 'Select base [S]', fn: () => { d.select = true; d.base = null; dimChainPrompt(); } }];
+    if (cmd.active === 'DIMBASELINE') chips.push({ label: 'Spacing [O]', fn: () => { d.awaiting = 'DSPACE'; setPrompt(cmd.active, 'Specify baseline spacing (0 = automatic):'); } });
+    setPrompt(cmd.active, d.select ? 'Select base dimension:' : 'Specify second extension line origin (Enter to finish):', chips);
+  }
+
+  function dimChainPoint(pt) {
+    const d = dimChainState();
+    if (d.awaiting) return;
+    if (d.select) {
+      const tol = 10 / camera.zoom;
+      const dim = [...entities].reverse().find(e => isChainDim(e) && hitTestEntity(e, pt.x, pt.y, tol));
+      if (!dim) { showToast('Click on a linear or aligned dimension'); return; }
+      const near = dimEnds(dim).sort((a, b) => dist2D(a.x, a.y, pt.x, pt.y) - dist2D(b.x, b.y, pt.x, pt.y))[0];
+      useBaseDim(dim, near); dimChainPrompt(); return;
+    }
+    const make = nextDim(pt);
+    if (!make) { showToast('Pick a point further along the dimension direction'); return; }
+    saveState();
+    const e = { id: nextId++, ...make };
+    entities.push(e);
+    if (cmd.active === 'DIMCONTINUE') useBaseDim(e, { x: pt.x, y: pt.y }); else d.level++;
+  }
+
+  // ---- COUNT palette: blocks, hole diameters and closed parts, refreshed while open
+  const countPanel = () => document.getElementById('count-panel');
+  let countSig = '';
+  function refreshCount() {
+    if (countPanel().style.display === 'none') return;
+    const blocks = new Map(), holes = new Map(), parts = new Map();
+    const tally = (map, key, id) => { const row = map.get(key) || { n: 0, ids: new Set() }; row.n++; row.ids.add(id); map.set(key, row); };
+    const flat = [];
+    const walk = (list, top) => list.forEach(e => {
+      if (!getLayer(e.layer).visible) return;
+      const id = top || e.id;
+      if (e.type === 'block') tally(blocks, e.name, id);
+      if (e.type === 'array') arrayParts(e).forEach(q => walk([q], id));
+      else if (e.type === 'block') walk(blockParts(e), id);
+      else {
+        if (e.type === 'circle') tally(holes, `Ø${fmtL(e.r * 2)}`, id);
+        flat.push({ ...e, id });
+      }
+    });
+    walk(entities);
+    const cut = filterNestCutEntities(flat);
+    if (cut.length && cut.length <= 3000) {
+      extractPartContours(cut).outers.filter(o => o.length < 40).forEach(o => {
+        const xs = o.map(q => q.x), ys = o.map(q => q.y);
+        tally(parts, `${fmtL(Math.max(...xs) - Math.min(...xs))} × ${fmtL(Math.max(...ys) - Math.min(...ys))}`, null);
+      });
+    }
+    const sections = [['Blocks', blocks], [`Circles / holes (${unitLabel()})`, holes], [`Outlines, W × H (${unitLabel()})`, parts]];
+    const sig = JSON.stringify(sections.map(([t, m]) => [t, [...m].map(([k, r]) => [k, r.n, [...r.ids]])]));
+    if (sig === countSig) return;
+    countSig = sig;
+    const body = document.getElementById('count-body');
+    body.replaceChildren();
+    sections.forEach(([title, map]) => {
+      const head = document.createElement('div'); head.textContent = title; head.style.cssText = 'margin:8px 0 2px;color:#38bdf8';
+      body.appendChild(head);
+      if (!map.size) body.append('none');
+      [...map].sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true })).forEach(([key, row]) => {
+        const line = document.createElement('div'), name = document.createElement('span'), n = document.createElement('b');
+        line.style.cssText = 'display:flex;justify-content:space-between;cursor:pointer;padding:1px 0';
+        name.textContent = key; n.textContent = row.n; line.append(name, n);
+        line.onclick = () => { if (row.ids.has(null)) return; selectedIds.clear(); row.ids.forEach(id => selectedIds.add(id)); renderProperties(); poke(200); };
+        body.appendChild(line);
+      });
+    });
+  }
+  function toggleCount() {
+    const panel = countPanel();
+    panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+    countSig = ''; refreshCount();
+  }
+  document.getElementById('count-close').onclick = () => { countPanel().style.display = 'none'; };
+  setInterval(refreshCount, 700);
+
+  // ---- SMART HUD: with no command running, hovering shows a measurement; D freezes it into a dimension
+  let hoverMeasureOn = true, hoverHit = null;
+
+  function hoverMeasure(x, y) {
+    const tol = 8 / camera.zoom, reach = 400 / camera.zoom, segs = [], rounds = [];
+    const visit = list => list.forEach(e => {
+      if (!getLayer(e.layer).visible || e.type.startsWith('dim') || ['hatch', 'text', 'mleader', 'table', 'point', 'centermark', 'centerline', 'xline', 'ray', 'spline', 'ellipse'].includes(e.type)) return;
+      if (isGroup(e)) return visit(blockParts(e));
+      if (e.type === 'circle' || e.type === 'arc') { if (Math.hypot(x - e.cx, y - e.cy) <= e.r + tol) rounds.push(e); return; }
+      getEntitySegments(e).forEach(g => {
+        const dx = g.x2 - g.x1, dy = g.y2 - g.y1, len = Math.hypot(dx, dy);
+        if (len < 1e-6) return;
+        const ux = dx / len, uy = dy / len, t = (x - g.x1) * ux + (y - g.y1) * uy, d = (x - g.x1) * -uy + (y - g.y1) * ux;
+        if (t >= 0 && t <= len && Math.abs(d) <= reach) segs.push({ g, len, ux, uy, t, d });
+      });
+    });
+    visit(entities);
+    segs.sort((a, b) => Math.abs(a.d) - Math.abs(b.d));
+    const onRound = e => Math.abs(Math.hypot(x - e.cx, y - e.cy) - e.r) <= tol && (e.type !== 'arc' || isAngleBetweenCCW(Math.atan2(y - e.cy, x - e.cx), e.startAngle, e.endAngle));
+    const round = e => ({ kind: e.type, e, text: e.type === 'circle' ? `Ø ${fmtL(e.r * 2)}${unitMark()}` : `R ${fmtL(e.r)}${unitMark()}` });
+    const edge = rounds.find(onRound);
+    if (edge) return round(edge);
+    if (segs[0] && Math.abs(segs[0].d) <= tol) {
+      const s = segs[0];
+      return { kind: 'seg', s, text: `L ${fmtL(s.len)}${unitMark()}   ∠ ${fmt(rad2deg(normAngle(Math.atan2(s.uy, s.ux))) % 180)}°` };
+    }
+    // inside a small hole
+    const hole = rounds.filter(e => e.type === 'circle' && e.r * camera.zoom < 80).sort((a, b) => a.r - b.r)[0];
+    if (hole) return round(hole);
+    // gap: the nearest edge that has a parallel partner on the other side of the cursor
+    for (const a of segs.slice(0, 6)) {
+      const nx = -a.uy, ny = a.ux;
+      const fa = { x: x - nx * a.d, y: y - ny * a.d };
+      let best = null;
+      for (const b of segs) {
+        if (b === a || Math.abs(a.ux * b.uy - a.uy * b.ux) > 1e-3) continue;
+        const bd = (x - b.g.x1) * -a.uy + (y - b.g.y1) * a.ux;          // measured along a's normal
+        if (bd * a.d < 0 && (!best || Math.abs(bd) < Math.abs(best))) best = bd;
+      }
+      if (best !== null) {
+        const fb = { x: x - nx * best, y: y - ny * best };
+        return { kind: 'gap', fa, fb, text: `Gap ${fmtL(Math.abs(a.d - best))}${unitMark()}` };
+      }
+    }
+    return null;
+  }
+
+  function drawHoverHit() {
+    hoverHit = null;
+    if (!hoverMeasureOn || cmd.active || !mouse.over || document.querySelector('.modal-backdrop.open')) return;
+    hoverHit = hoverMeasure(mouse.wx, mouse.wy);
+    if (!hoverHit) return;
+    const at = worldToScreen(mouse.wx, mouse.wy), line = (a, b) => { const p = worldToScreen(a.x, a.y), q = worldToScreen(b.x, b.y); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); };
+    ctx.save(); ctx.globalAlpha = 0.75; ctx.strokeStyle = '#a5f3fc'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+    if (hoverHit.kind === 'gap') line(hoverHit.fa, hoverHit.fb);
+    else if (hoverHit.kind === 'seg') { ctx.setLineDash([]); ctx.lineWidth = 3; line({ x: hoverHit.s.g.x1, y: hoverHit.s.g.y1 }, { x: hoverHit.s.g.x2, y: hoverHit.s.g.y2 }); }
+    else {
+      const c = worldToScreen(hoverHit.e.cx, hoverHit.e.cy);
+      ctx.beginPath(); ctx.arc(c.x, c.y, hoverHit.e.r * camera.zoom, hoverHit.kind === 'arc' ? -hoverHit.e.startAngle : 0, hoverHit.kind === 'arc' ? -hoverHit.e.endAngle : Math.PI * 2, hoverHit.kind === 'arc'); ctx.stroke();
+    }
+    ctx.setLineDash([]); ctx.font = '12px Consolas, monospace'; ctx.textAlign = 'left';
+    const label = `${hoverHit.text}   [D]`, w = ctx.measureText(label).width + 12;
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(at.x + 16, at.y + 14, w, 20);
+    ctx.fillStyle = '#a5f3fc'; ctx.fillText(label, at.x + 22, at.y + 28);
+    ctx.restore();
+  }
+
+  function freezeHud(h, x, y) {
+    const base = { layer: 'DIM', color: 'BYLAYER' };
+    let dim;
+    if (h.kind === 'circle' || h.kind === 'arc') {
+      const e = h.e, d = Math.hypot(x - e.cx, y - e.cy), ux = d > 1e-9 ? (x - e.cx) / d : Math.SQRT1_2, uy = d > 1e-9 ? (y - e.cy) / d : Math.SQRT1_2;
+      const out = Math.max(d, e.r + 30 / camera.zoom);                // label just outside the circle
+      dim = { ...base, type: 'dim_rad', cx: e.cx, cy: e.cy, r: e.r, px: e.cx + ux * out, py: e.cy + uy * out, isDia: h.kind === 'circle' };
+    } else if (h.kind === 'seg') {
+      const { g, ux, uy, d } = h.s, off = (d < 0 ? -1 : 1) * 30 / camera.zoom;   // on the side the cursor is
+      dim = { ...base, type: 'dim_aligned', x1: g.x1, y1: g.y1, x2: g.x2, y2: g.y2, px: (g.x1 + g.x2) / 2 - uy * off, py: (g.y1 + g.y2) / 2 + ux * off };
+    } else dim = { ...base, type: 'dim_aligned', x1: h.fa.x, y1: h.fa.y, x2: h.fb.x, y2: h.fb.y, px: x, py: y };
+    ensureEntityLayers([dim]);
+    saveState();
+    entities.push({ id: nextId++, ...dim });
+    poke(200); showToast('Dimension added');
+  }
+
+  // D is typed into the command line as usual; only a lone D (nothing typed after it) freezes the readout
+  let hudTimer = 0;
+  window.addEventListener('keydown', ev => {
+    clearTimeout(hudTimer);
+    const field = document.activeElement;
+    if (!hoverHit || cmd.active || ev.ctrlKey || ev.metaKey || ev.altKey || ev.key.toLowerCase() !== 'd' || ev.repeat ||
+        (field && field !== cmdInput && /^(INPUT|TEXTAREA|SELECT)$/.test(field.tagName)) || cmdInput.value) return;
+    const held = hoverHit, x = mouse.wx, y = mouse.wy;
+    hudTimer = setTimeout(() => {
+      if (cmd.active || !/^d?$/i.test(cmdInput.value)) return;
+      cmdInput.value = ''; cmdInput.dispatchEvent(new Event('input', { bubbles: true }));
+      freezeHud(held, x, y);
+    }, 350);
+  }, true);
+
+  // ---- INCH SYMBOL in input boxes: shown in inch mode, and it comes back if deleted
+  function isLengthBox(el) {
+    if (el.tagName !== 'INPUT' || !['text', ''].includes(el.getAttribute('type') || '')) return false;
+    if ([ARR_LEN_IDS, TB_LEN_IDS, HAT_LEN_IDS, TC_LEN_IDS, MB_LEN_IDS, PP_LEN_IDS, EC_LEN_IDS, NEST_LEN_IDS, CL_LEN_IDS, GR_LEN_IDS, BR_LEN_IDS, SC_LEN_IDS, FL_LEN_IDS]
+      .some(ids => ids.includes(el.id))) return el.id !== 'hat-scale';
+    // otherwise: the row or label holding only this box says "(in)"
+    for (let box = el.parentElement, i = 0; box && i < 3; box = box.parentElement, i++) {
+      if (box.querySelectorAll('input, select').length > 1) return false;
+      if (box.textContent.includes('(in)')) return true;
+    }
+    return false;
+  }
+  function markInches(el) {
+    const raw = el.value.replace(/"/g, '');
+    if (unitMode !== 'in' || !isLengthBox(el)) {
+      if (el.dataset.inch) { el.value = raw; delete el.dataset.inch; }
+      return;
+    }
+    el.dataset.inch = '1';
+    const want = raw.trim() ? raw + '"' : raw;
+    if (el.value === want) return;
+    const caret = el.selectionStart;
+    el.value = want;
+    if (document.activeElement === el) el.setSelectionRange(Math.min(caret, raw.length), Math.min(caret, raw.length));
+  }
+  ['input', 'change', 'focusin'].forEach(type => document.addEventListener(type, ev => { if (ev.target.tagName === 'INPUT') markInches(ev.target); }, true));
+  setInterval(() => document.querySelectorAll('input').forEach(el => { if (unitMode === 'in' || el.dataset.inch) markInches(el); }), 250);
+
+  // ---- CLEANUP: finds near-miss geometry, flags it on the canvas and fixes it on request
+  const CU = id => document.getElementById('cu-' + id), cuPanel = () => document.getElementById('cleanup-panel');
+  let cuIssues = [], cuTolMm = 0.5;
+  const cuOpen = () => cuPanel().style.display !== 'none';
+
+  // an ignored issue is remembered on its object, and comes back only if that object's geometry changes
+  const cuSig = e => JSON.stringify([e.x1, e.y1, e.x2, e.y2, e.cx, e.cy, e.r, e.startAngle, e.endAngle, e.points], (k, v) => typeof v === 'number' ? Math.round(v * 1e4) : v);
+  let cuHidden = 0;
+
+  function scanGeometry() {
+    const tol = cuTolMm, EPS = 1e-6, angTol = Math.max(0, calc(CU('ang').value) || 0), out = [];
+    const list = entities.filter(e => ['line', 'arc', 'circle', 'polyline'].includes(e.type) && getLayer(e.layer).visible && !['CENTER', 'DIM'].includes(e.layer));
+    const free = e => !getLayer(e.layer).locked;
+    const add = (kind, at, e, text, fix) => { if (free(e)) out.push({ kind, at, id: e.id, text, fix }); };
+    const segs = [], ends = [], seen = new Map(), gone = new Set();
+    const drop = id => () => { entities = entities.filter(q => q.id !== id); };
+
+    list.forEach(e => {
+      const zero = e.type === 'line' ? dist2D(e.x1, e.y1, e.x2, e.y2) < 1e-3 : e.type === 'polyline' ? e.points.every(p => dist2D(p.x, p.y, e.points[0].x, e.points[0].y) < 1e-3)
+        : e.r < 1e-3 || (e.type === 'arc' && normAngle(e.endAngle - e.startAngle) * e.r < 1e-3);
+      const at = e.type === 'line' ? { x: e.x1, y: e.y1 } : e.type === 'polyline' ? e.points[0] : { x: e.cx, y: e.cy };
+      if (zero) { gone.add(e.id); add('Zero length', at, e, 'delete', drop(e.id)); return; }
+      const r4 = v => Math.round(v * 1e4);
+      const key = e.type === 'line' ? 'l' + [[r4(e.x1), r4(e.y1)].join(), [r4(e.x2), r4(e.y2)].join()].sort().join('|')
+        : e.type === 'circle' ? 'c' + [e.cx, e.cy, e.r].map(r4) : e.type === 'arc' ? 'a' + [e.cx, e.cy, e.r, e.startAngle, e.endAngle].map(r4) : null;
+      if (key && seen.has(key)) { gone.add(e.id); add('Duplicate', at, e, 'delete the copy', drop(e.id)); return; }
+      if (key) seen.set(key, e.id);
+      if (e.type === 'line') {
+        segs.push({ e, x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2 });
+        ends.push({ e, x: e.x1, y: e.y1, set: p => { e.x1 = p.x; e.y1 = p.y; }, other: { x: e.x2, y: e.y2 } },
+          { e, x: e.x2, y: e.y2, set: p => { e.x2 = p.x; e.y2 = p.y; }, other: { x: e.x1, y: e.y1 } });
+      } else if (e.type === 'polyline') {
+        getEntitySegments(e).forEach(g => segs.push({ e, ...g }));
+        const a = e.points[0], z = e.points[e.points.length - 1], n = e.points.length;
+        if (dist2D(a.x, a.y, z.x, z.y) > EPS) [[0, 1], [n - 1, n - 2]].forEach(([i, j]) =>
+          ends.push({ e, x: e.points[i].x, y: e.points[i].y, set: p => { e.points[i] = { x: p.x, y: p.y }; }, other: e.points[j] }));
+      } else if (e.type === 'arc') [e.startAngle, e.endAngle].forEach(a => ends.push({ e, x: e.cx + e.r * Math.cos(a), y: e.cy + e.r * Math.sin(a) }));
+    });
+
+    const rounds = list.filter(e => (e.type === 'circle' || e.type === 'arc') && !gone.has(e.id));
+    const onRound = (p, e) => Math.abs(dist2D(p.x, p.y, e.cx, e.cy) - e.r) < 1e-5 && (e.type === 'circle' || isAngleBetweenCCW(Math.atan2(p.y - e.cy, p.x - e.cx), e.startAngle, e.endAngle));
+    const nearSeg = (p, g) => p.x >= Math.min(g.x1, g.x2) - 1e-5 && p.x <= Math.max(g.x1, g.x2) + 1e-5 && p.y >= Math.min(g.y1, g.y2) - 1e-5 && p.y <= Math.max(g.y1, g.y2) + 1e-5;
+    const byX = [...ends].sort((a, b) => a.x - b.x);
+    const nearEnds = (p, m) => {
+      let lo = 0, hi = byX.length;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (byX[mid].x < p.x - m) lo = mid + 1; else hi = mid; }
+      const found = [];
+      for (; lo < byX.length && byX[lo].x <= p.x + m; lo++) if (Math.abs(byX[lo].y - p.y) <= m) found.push(byX[lo]);
+      return found;
+    };
+    const connected = p => nearEnds(p, 1e-5).some(q => q !== p && q.e !== p.e && dist2D(q.x, q.y, p.x, p.y) < 1e-5) ||
+      segs.some(g => g.e !== p.e && nearSeg(p, g) && distPointToSeg(p.x, p.y, g.x1, g.y1, g.x2, g.y2) < 1e-5) || rounds.some(c => c !== p.e && onRound(p, c));
+    const handled = new Set();
+    const nearBox = (p, g, m) => p.x >= Math.min(g.x1, g.x2) - m && p.x <= Math.max(g.x1, g.x2) + m && p.y >= Math.min(g.y1, g.y2) - m && p.y <= Math.max(g.y1, g.y2) + m;
+
+    ends.forEach((p, i) => {
+      if (!p.set || connected(p)) return;
+      // 1. micro-gap: another endpoint close by
+      let best = null, d = tol;
+      nearEnds(p, tol).forEach(q => { const v = dist2D(p.x, p.y, q.x, q.y); if (q !== p && q.e !== p.e && v > 1e-5 && v <= d) { d = v; best = q; } });
+      if (best) {
+        if (handled.has(best)) return;
+        handled.add(p); handled.add(best);
+        add('Gap', p, p.e, `close ${fmtL(d, 3)} ${unitLabel()}`, () => p.set(best));
+        return;
+      }
+      // 2. overshoot / undershoot along the segment's own direction
+      const dx = p.x - p.other.x, dy = p.y - p.other.y, len = Math.hypot(dx, dy);
+      if (len < EPS) return;
+      const ux = dx / len, uy = dy / len;
+      let t = null;                                             // signed distance from the end to the hit
+      const take = v => { if (Math.abs(v) > 1e-5 && Math.abs(v) <= tol && v > -len + EPS && (t === null || Math.abs(v) < Math.abs(t))) t = v; };
+      segs.forEach(g => {
+        if (g.e === p.e || !nearBox(p, g, tol)) return;
+        const ex = g.x2 - g.x1, ey = g.y2 - g.y1, den = ux * ey - uy * ex;
+        if (Math.abs(den) < 1e-9) return;
+        const v = ((g.x1 - p.x) * ey - (g.y1 - p.y) * ex) / den, w = ((g.x1 - p.x) * uy - (g.y1 - p.y) * ux) / den;
+        if (w >= -1e-9 && w <= 1 + 1e-9) take(v);
+      });
+      rounds.forEach(c => lineCircleIntersect(p.x, p.y, p.x + ux, p.y + uy, c.cx, c.cy, c.r, false, null)
+        .forEach(q => { if (c.type === 'circle' || isAngleBetweenCCW(Math.atan2(q.y - c.cy, q.x - c.cx), c.startAngle, c.endAngle)) take((q.x - p.x) * ux + (q.y - p.y) * uy); }));
+      if (t !== null) {
+        const to = { x: p.x + ux * t, y: p.y + uy * t };
+        add(t > 0 ? 'Undershoot' : 'Overshoot', p, p.e, `${t > 0 ? 'extend' : 'trim'} ${fmtL(Math.abs(t), 3)} ${unitLabel()}`, () => p.set(to));
+      }
+    });
+
+    // 3. lines a little off horizontal or vertical
+    list.forEach(e => {
+      if (e.type !== 'line' || gone.has(e.id)) return;
+      const deg = rad2deg(Math.atan2(e.y2 - e.y1, e.x2 - e.x1)), near = Math.round(deg / 90) * 90, off = Math.abs(deg - near);
+      if (off < 1e-3 || off > angTol) return;
+      const flat = Math.abs(near % 180) === 0;
+      add('Off angle', { x: (e.x1 + e.x2) / 2, y: (e.y1 + e.y2) / 2 }, e, `${+Math.abs(deg).toFixed(2)}° → ${Math.abs(near)}°`, () => {
+        // keep the better connected end still; anything joined to the other end moves with it
+        const joins = (x, y) => entities.filter(q => q !== e && q.type === 'line').reduce((n, q) => n + (dist2D(q.x1, q.y1, x, y) < 1e-5) + (dist2D(q.x2, q.y2, x, y) < 1e-5), 0);
+        const keepFirst = joins(e.x1, e.y1) >= joins(e.x2, e.y2);
+        const from = keepFirst ? { x: e.x2, y: e.y2 } : { x: e.x1, y: e.y1 }, still = keepFirst ? { x: e.x1, y: e.y1 } : { x: e.x2, y: e.y2 };
+        const to = flat ? { x: from.x, y: still.y } : { x: still.x, y: from.y };
+        entities.forEach(q => {
+          if (q.type !== 'line' || !free(q)) return;
+          if (dist2D(q.x1, q.y1, from.x, from.y) < 1e-5) { q.x1 = to.x; q.y1 = to.y; }
+          if (dist2D(q.x2, q.y2, from.x, from.y) < 1e-5) { q.x2 = to.x; q.y2 = to.y; }
+        });
+      });
+    });
+    cuHidden = 0;
+    return out.filter(it => {
+      const e = entities.find(q => q.id === it.id), ignored = e?.cuIgnore?.[it.kind] === cuSig(e);
+      if (ignored) cuHidden++;
+      return !ignored;
+    });
+  }
+
+  function ignoreIssue(it) {
+    const e = entities.find(q => q.id === it.id);
+    if (!e) return;
+    saveState();
+    e.cuIgnore = { ...e.cuIgnore, [it.kind]: cuSig(e) };
+    rescanCleanup();
+  }
+  function restoreIgnored() {
+    saveState();
+    entities.forEach(e => { delete e.cuIgnore; });
+    rescanCleanup();
+  }
+
+  function rescanCleanup() {
+    const v = calc(CU('tol').value);
+    if (v > 0) cuTolMm = v * unitF();
+    if (entities.length > 4000) { cuIssues = []; CU('list').textContent = 'Drawing too large to scan (over 4000 objects).'; return; }
+    cuIssues = scanGeometry();
+    const box = CU('list');
+    box.replaceChildren(cuIssues.length ? `${cuIssues.length} issue(s). Click a flag on the drawing or Fix.` : 'No issues found.');
+    cuIssues.slice(0, 300).forEach((it, i) => {
+      const row = document.createElement('div'), name = document.createElement('span'), btn = document.createElement('button');
+      row.style.cssText = 'display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-top:1px solid #334155;cursor:pointer';
+      name.textContent = `${i + 1}. ${it.kind}: ${it.text}`; btn.textContent = 'Fix'; btn.className = 'cad-btn';
+      btn.onclick = ev => { ev.stopPropagation(); fixIssue(it); };
+      row.onclick = () => { camera.x = it.at.x; camera.y = it.at.y; camera.zoom = clampZoom(Math.max(camera.zoom, 60 / Math.max(0.5, cuTolMm))); poke(200); };
+      const skip = document.createElement('button');
+      skip.textContent = 'Ignore'; skip.className = 'cad-btn';
+      skip.onclick = ev => { ev.stopPropagation(); ignoreIssue(it); };
+      name.style.flex = '1';
+      row.append(name, btn, skip); box.appendChild(row);
+    });
+    if (cuHidden) {
+      const restore = document.createElement('button');
+      restore.textContent = `Show ${cuHidden} ignored`; restore.className = 'cad-btn'; restore.style.marginTop = '8px';
+      restore.onclick = restoreIgnored;
+      box.appendChild(restore);
+    }
+    geomVersion++; poke(200);
+  }
+  function fixIssue(it) { saveState(); it.fix(); rescanCleanup(); renderProperties(); }
+  function fixAllIssues() {
+    if (!cuIssues.length) return;
+    saveState();
+    let count = 0;
+    for (let pass = 0; pass < 4 && cuIssues.length; pass++) {
+      const touched = new Set();                               // one change per object per pass, then look again
+      cuIssues.forEach(it => { if (!touched.has(it.id)) { it.fix(); touched.add(it.id); count++; } });
+      cuIssues = scanGeometry();
+    }
+    rescanCleanup(); renderProperties();
+    showToast(`Applied ${count} fix(es)${cuIssues.length ? `, ${cuIssues.length} left` : ''}`);
+  }
+  function openCleanup() {
+    cuPanel().style.display = 'block';
+    CU('tol').value = +(cuTolMm / unitF()).toFixed(4);
+    rescanCleanup();
+  }
+  function drawCleanupFlags() {
+    if (!cuOpen()) return;
+    ctx.save(); ctx.setLineDash([]); ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    cuIssues.slice(0, 300).forEach((it, i) => {
+      const p = worldToScreen(it.at.x, it.at.y);
+      ctx.strokeStyle = '#f87171'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 9, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#f87171'; ctx.fillText(String(i + 1), p.x, p.y - 12);
+    });
+    ctx.restore();
+  }
+  CU('scan').onclick = rescanCleanup;
+  CU('all').onclick = fixAllIssues;
+  CU('close').onclick = () => { cuPanel().style.display = 'none'; cuIssues = []; poke(200); };
+  // one click on a flag applies its fix
+  window.addEventListener('pointerdown', ev => {
+    if (!cuOpen() || cmd.active || ev.button !== 0 || ev.target !== canvas) return;
+    const box = canvas.getBoundingClientRect();
+    const it = cuIssues.find(i => { const p = worldToScreen(i.at.x, i.at.y); return Math.hypot(ev.clientX - box.left - p.x, ev.clientY - box.top - p.y) <= 10; });
+    if (it) { ev.stopPropagation(); ev.preventDefault(); fixIssue(it); }
+  }, true);
+
+  // ---- OPEN CONTOUR CHECKER (OC): marks loose ends of cut geometry. Ends within 0.01 mm count as joined
+  let ocOn = false, ocEnds = [], ocAt = 0, ocSeen = '';
+
+  function findOpenEnds(source) {
+    const TOL = 0.01, skip = new Set(['DIM', 'TEXT', 'CENTER', 'HATCH', 'MARK', 'HIDDEN']);
+    const list = withCenterParts(source).filter(e => ['line', 'arc', 'circle', 'polyline', 'spline', 'rect', 'polygon', 'ellipse'].includes(e.type) &&
+      getLayer(e.layer).visible && !skip.has(String(e.layer).toUpperCase()));
+    const ends = [], segs = [];
+    list.forEach((e, n) => {
+      if (e.type === 'arc') {
+        [e.startAngle, e.endAngle].forEach(a => ends.push({ x: e.cx + e.r * Math.cos(a), y: e.cy + e.r * Math.sin(a), n }));
+        return;
+      }
+      if (e.type === 'circle' || e.type === 'ellipse') return;
+      const pts = e.type === 'line' ? [{ x: e.x1, y: e.y1 }, { x: e.x2, y: e.y2 }] : e.type === 'polyline' ? e.points : e.type === 'spline' ? e.points : null;
+      getEntitySegments(e).forEach(g => segs.push({ n, ...g }));
+      if (!pts) return;
+      const a = pts[0], z = pts[pts.length - 1];
+      if (dist2D(a.x, a.y, z.x, z.y) > TOL) ends.push({ x: a.x, y: a.y, n }, { x: z.x, y: z.y, n });
+    });
+    const byX = [...ends].sort((a, b) => a.x - b.x);
+    const joined = p => {
+      let lo = 0, hi = byX.length;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (byX[m].x < p.x - TOL) lo = m + 1; else hi = m; }
+      for (; lo < byX.length && byX[lo].x <= p.x + TOL; lo++) if (byX[lo] !== p && Math.abs(byX[lo].y - p.y) <= TOL) return true;
+      // an end resting on the side of another object (a T joint) is not loose
+      return segs.some(g => g.n !== p.n && p.x >= Math.min(g.x1, g.x2) - TOL && p.x <= Math.max(g.x1, g.x2) + TOL &&
+        p.y >= Math.min(g.y1, g.y2) - TOL && p.y <= Math.max(g.y1, g.y2) + TOL && distPointToSeg(p.x, p.y, g.x1, g.y1, g.x2, g.y2) <= TOL) ||
+        list.some((c, i) => i !== p.n && c.type === 'circle' && Math.abs(dist2D(p.x, p.y, c.cx, c.cy) - c.r) <= TOL);
+    };
+    const open = ends.filter(p => !joined(p));
+    // the distance to the nearest other loose end tells how big the break is
+    if (open.length <= 500) open.forEach(p => { p.gap = open.reduce((d, q) => (q === p ? d : Math.min(d, dist2D(p.x, p.y, q.x, q.y))), Infinity); });
+    return open;
+  }
+
+  function showOpenEnds(found) {
+    ocOn = found.length > 0; ocEnds = found; ocSeen = geomVersion + '|' + entities.length;
+    poke(200);
+  }
+  function toggleOpenCheck() {
+    if (ocOn) { ocOn = false; poke(200); showToast('Open-contour markers off'); return; }
+    const found = findOpenEnds(entities);
+    showOpenEnds(found);
+    showToast(found.length ? `${found.length} loose end(s) marked. OC hides them, CLEANUP closes small gaps.` : 'All contours are closed', 5000);
+  }
+  // returns false if the user chooses not to continue with broken profiles
+  function openContourGate(action) {
+    const found = findOpenEnds(entities);
+    if (!found.length) { ocOn = false; return true; }
+    showOpenEnds(found);
+    return confirm(`${found.length} loose end(s): some profiles are not closed (marked on the drawing).\n\n${action} anyway?`);
+  }
+  function drawOpenEnds() {
+    if (!ocOn) return;
+    // re-check after edits, at most a few times a second; a skipped check is repeated shortly after
+    const stamp = geomVersion + '|' + entities.length;
+    if (ocSeen !== stamp) {
+      if (performance.now() - ocAt > 250) { ocAt = performance.now(); ocSeen = stamp; ocEnds = findOpenEnds(entities); ocOn = ocEnds.length > 0; }
+      else setTimeout(() => poke(50), 300);
+    }
+    ctx.save(); ctx.setLineDash([]); ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'left';
+    ocEnds.slice(0, 500).forEach(p => {
+      const q = worldToScreen(p.x, p.y);
+      ctx.fillStyle = 'rgba(255,0,200,0.3)'; ctx.beginPath(); ctx.arc(q.x, q.y, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ff2bd6'; ctx.lineWidth = 2.5; ctx.strokeRect(q.x - 6, q.y - 6, 12, 12);
+      if (p.gap <= 5) { ctx.fillStyle = '#ff9be9'; ctx.fillText(`gap ${fmtL(p.gap, 3)}${unitMark()}`, q.x + 10, q.y - 9); }
+    });
+    ctx.restore();
+  }
+
+  // ---- LENGTHEN (LEN): the end of a line or arc nearest the click moves. Values are kept between uses
+  const lenValues = { DE: 0, P: 100, T: 1 };
+  let lenMode = null;
+  const LEN_NAMES = { DE: 'Delta length', P: 'Percentage', T: 'Total length', DY: 'Dynamic' };
+  const arcSpan = e => normAngle(e.endAngle - e.startAngle) || Math.PI * 2;
+  const lengthOf = e => e.type === 'line' ? dist2D(e.x1, e.y1, e.x2, e.y2) : e.type === 'arc' ? e.r * arcSpan(e)
+    : e.points.slice(1).reduce((sum, p, i) => sum + dist2D(p.x, p.y, e.points[i].x, e.points[i].y), 0);
+  const isOpenPoly = e => e.type === 'polyline' && e.points.length > 1 && dist2D(e.points[0].x, e.points[0].y, e.points[e.points.length - 1].x, e.points[e.points.length - 1].y) > 1e-6;
+  // the end segment of an open polyline as a line, fixed point first
+  const endSegment = (e, atEnd) => { const n = e.points.length, a = e.points[atEnd ? n - 2 : 1], z = e.points[atEnd ? n - 1 : 0]; return { type: 'line', x1: a.x, y1: a.y, x2: z.x, y2: z.y }; };
+  const lenAngle = { DE: false, T: false };                 // arcs: value given as an included angle
+
+  function pickLengthen(pt) {
+    const tol = 10 / camera.zoom;
+    const e = [...entities].reverse().find(q => (q.type === 'line' || q.type === 'arc' || isOpenPoly(q)) && getLayer(q.layer).visible && !getLayer(q.layer).locked && hitTestEntity(q, pt.x, pt.y, tol));
+    if (!e) return null;
+    const at = a => ({ x: e.cx + e.r * Math.cos(a), y: e.cy + e.r * Math.sin(a) });
+    const [p0, p1] = e.type === 'polyline' ? [e.points[0], e.points[e.points.length - 1]] : e.type === 'line' ? [{ x: e.x1, y: e.y1 }, { x: e.x2, y: e.y2 }] : [at(e.startAngle), at(e.endAngle)];
+    return { e, atEnd: dist2D(pt.x, pt.y, p1.x, p1.y) <= dist2D(pt.x, pt.y, p0.x, p0.y) };
+  }
+
+  // a copy of the object with the chosen end moved so that it has the new length, or null if impossible
+  function withLength(e, atEnd, len) {
+    if (!(len > 1e-6)) return null;
+    const q = { ...e };
+    if (e.type === 'polyline') {
+      const seg = endSegment(e, atEnd), moved = withLength(seg, true, lengthOf(seg) + len - lengthOf(e));
+      if (!moved) return null;
+      q.points = e.points.map(p => ({ ...p }));
+      q.points[atEnd ? q.points.length - 1 : 0] = { x: moved.x2, y: moved.y2 };
+      return q;
+    }
+    if (e.type === 'line') {
+      const l = lengthOf(e);
+      if (!(l > 1e-9)) return null;
+      const ux = (e.x2 - e.x1) / l, uy = (e.y2 - e.y1) / l;
+      if (atEnd) { q.x2 = e.x1 + ux * len; q.y2 = e.y1 + uy * len; }
+      else { q.x1 = e.x2 - ux * len; q.y1 = e.y2 - uy * len; }
+    } else {
+      const span = len / e.r;
+      if (span >= Math.PI * 2 - 1e-6) return null;
+      if (atEnd) q.endAngle = normAngle(e.startAngle + span); else q.startAngle = normAngle(e.endAngle - span);
+    }
+    return q;
+  }
+
+  function lengthenResult(pick, pt) {
+    const { e, atEnd } = pick, len = lengthOf(e);
+    if ((lenMode === 'DE' || lenMode === 'T') && lenAngle[lenMode]) {
+      if (e.type !== 'arc') return null;
+      const span = (lenMode === 'DE' ? arcSpan(e) : 0) + deg2rad(lenValues[lenMode + 'A']);
+      return withLength(e, atEnd, e.r * span);
+    }
+    if (e.type === 'polyline' && lenMode === 'DY') {
+      const seg = endSegment(e, atEnd), l = lengthOf(seg), t = ((pt.x - seg.x1) * (seg.x2 - seg.x1) + (pt.y - seg.y1) * (seg.y2 - seg.y1)) / l;
+      return t > 0 ? withLength(e, atEnd, len - l + t) : null;
+    }
+    if (lenMode === 'DE') return withLength(e, atEnd, len + lenValues.DE);
+    if (lenMode === 'P') return withLength(e, atEnd, len * lenValues.P / 100);
+    if (lenMode === 'T') return withLength(e, atEnd, lenValues.T);
+    if (e.type === 'line') {                                   // dynamic: the cursor projected on the line
+      const ux = (e.x2 - e.x1) / len, uy = (e.y2 - e.y1) / len;
+      return withLength(e, atEnd, atEnd ? (pt.x - e.x1) * ux + (pt.y - e.y1) * uy : (e.x2 - pt.x) * ux + (e.y2 - pt.y) * uy);
+    }
+    const a = Math.atan2(pt.y - e.cy, pt.x - e.cx);
+    return withLength(e, atEnd, e.r * normAngle(atEnd ? a - e.startAngle : e.endAngle - a));
+  }
+
+  function lengthenPrompt() {
+    const d = cmd.data, chips = Object.entries(LEN_NAMES).map(([key, label]) => ({ label: `${label} [${key}]`, fn: () => setLengthenMode(key) }));
+    const shown = m => lenAngle[m] ? `${fmt(lenValues[m + 'A'] || 0)}°` : m === 'P' ? lenValues.P + '%' : fmtL(lenValues[m]) + unitMark();
+    const current = d.ready && lenMode && lenMode !== 'DY' ? ` (${LEN_NAMES[lenMode]} ${shown(lenMode)})` : '';
+    if (d.ask === 'DE' || d.ask === 'T') chips.unshift({ label: 'Angle [A]', fn: () => { d.angle = true; d.p1 = null; lengthenPrompt(); } });
+    const text = d.ask ? (d.angle ? `Enter ${d.ask === 'DE' ? 'delta' : 'total included'} angle° <${fmt(lenValues[d.ask + 'A'] || 0)}>:`
+        : `Enter ${LEN_NAMES[d.ask].toLowerCase()}${d.ask === 'P' ? ' (100 = unchanged)' : d.p1 ? ' or second point' : ' or pick two points'} <${d.ask === 'P' ? lenValues.P : fmtL(lenValues[d.ask])}>:`)
+      : d.pick ? 'Specify new end point:'
+      : d.ready ? `Select an object to change${current}:` : `Select an object to measure, or choose a method${lenMode ? ` <${LEN_NAMES[lenMode]}>` : ''}:`;
+    setPrompt('LENGTHEN', text, chips);
+  }
+  function setLengthenMode(mode) {
+    lenMode = mode;
+    cmd.data = mode === 'DY' ? { ready: true } : { ready: true, ask: mode };
+    lengthenPrompt();
+  }
+
+  function applyLength(e, result) {
+    if (!result) { showToast(lenAngle[lenMode] && e.type !== 'arc' ? 'An angle only applies to arcs' : 'That would leave no length, or more than a full circle'); return; }
+    saveState();
+    Object.assign(e, result);
+    renderProperties(); poke(200);
+    showToast(`Length ${fmtL(lengthOf(e))}${unitMark()}`);
+  }
+
+  // value accepted (typed, picked, or Enter to keep the old one)
+  function lengthenSet(value) {
+    const mode = cmd.data.ask;
+    if (value !== null) {
+      if (mode !== 'DE' && !(value > 0)) { showToast('Enter a value above zero'); return; }
+      lenValues[cmd.data.angle ? mode + 'A' : mode] = value;
+    }
+    if (mode in lenAngle) lenAngle[mode] = !!cmd.data.angle;
+    cmd.data = { ready: true }; lengthenPrompt();
+  }
+
+  function lengthenPoint(pt) {
+    const d = cmd.data;
+    if (d.ask) {                                             // delta or total length picked as two points
+      if (d.ask === 'P' || d.angle) return;
+      if (!d.p1) { d.p1 = { x: pt.x, y: pt.y }; lengthenPrompt(); }
+      else lengthenSet(dist2D(d.p1.x, d.p1.y, pt.x, pt.y));
+      return;
+    }
+    if (d.pick) { applyLength(d.pick.e, lengthenResult(d.pick, pt)); cmd.data = { ready: true }; lengthenPrompt(); return; }
+    const pick = pickLengthen(pt);
+    if (!pick) { showToast('Click on a line, arc or open polyline'); return; }
+    if (!d.ready) {
+      const angle = pick.e.type === 'arc' ? `, included angle ${fmt(rad2deg(arcSpan(pick.e)))}°` : '';
+      logCmd(`Current length: ${fmtL(lengthOf(pick.e))}${unitMark()}${angle}`, 'ok');
+      showToast(`Length ${fmtL(lengthOf(pick.e))}${unitMark()}${angle}`);
+    } else if (lenMode === 'DY') { d.pick = pick; lengthenPrompt(); }
+    else applyLength(pick.e, lengthenResult(pick, pt));
+  }
+
+  // ---- DRIVING DIMENSIONS: with DRIVE on, a typed value changes the geometry instead of the label
+  let driveOn = false;
+  const DRIVABLE = ['dim', 'dim_aligned', 'dim_rad', 'dim_ang', 'dim_arc', 'dim_ord'];
+  function toggleDrive() {
+    driveOn = !driveOn;
+    document.getElementById('st-drive').classList.toggle('active', driveOn);
+    showToast(driveOn ? 'Drive Geometry on: double-click a linear, radius or diameter dimension and type a new value' : 'Drive Geometry off', 4000);
+  }
+
+  const driveEditable = () => entities.filter(e => !e.type.startsWith('dim') && getLayer(e.layer).visible && !getLayer(e.layer).locked);
+
+  function driveRadius(dim, value) {
+    const TOL = 1e-3, r = dim.isDia ? value / 2 : value, old = dim.r;
+    const same = q => Math.hypot(q.cx - dim.cx, q.cy - dim.cy) < TOL && Math.abs(q.r - old) < TOL;
+    const round = driveEditable().filter(e => (e.type === 'circle' || e.type === 'arc') && same(e));
+    if (!round.length) return 'This dimension is not attached to a circle or arc';
+    const k = r / old, c = { x: dim.cx, y: dim.cy };
+    const scale = p => ({ x: c.x + (p.x - c.x) * k, y: c.y + (p.y - c.y) * k });
+    // lines joined to an arc's ends follow them
+    const tips = round.filter(e => e.type === 'arc').flatMap(e => [e.startAngle, e.endAngle].map(a => ({ x: c.x + old * Math.cos(a), y: c.y + old * Math.sin(a) })));
+    const follow = p => (tips.some(t => dist2D(t.x, t.y, p.x, p.y) < TOL) ? scale(p) : p);
+    driveEditable().forEach(e => {
+      if (e.type === 'line') { const a = follow({ x: e.x1, y: e.y1 }), b = follow({ x: e.x2, y: e.y2 }); Object.assign(e, { x1: a.x, y1: a.y, x2: b.x, y2: b.y }); }
+      else if (e.type === 'polyline') e.points = e.points.map(follow);
+    });
+    entities.forEach(e => { if (e.type === 'dim_rad' && same(e)) { const p = scale({ x: e.px, y: e.py }); e.px = p.x; e.py = p.y; e.r = r; delete e.textOverride; delete e._baseOverride; } });
+    round.forEach(e => { e.r = r; });
+    return null;
+  }
+
+  // Stretches everything on the far side of the second extension point along the measured direction
+  function driveLinear(dim, value) {
+    const TOL = 1e-3, p1 = { x: dim.x1, y: dim.y1 }, p2 = { x: dim.x2, y: dim.y2 };
+    const g = entityLines(dim)[2];
+    let ux, uy, old;
+    if (dim.type === 'dim') {
+      const horizontal = dim.axis ? dim.axis === 'h' : Math.abs(g.x2 - g.x1) >= Math.abs(g.y2 - g.y1);
+      old = Math.abs(horizontal ? p2.x - p1.x : p2.y - p1.y);
+      ux = horizontal ? Math.sign(p2.x - p1.x) : 0; uy = horizontal ? 0 : Math.sign(p2.y - p1.y);
+    } else {
+      old = dist2D(p1.x, p1.y, p2.x, p2.y);
+      ux = (p2.x - p1.x) / old; uy = (p2.y - p1.y) / old;
+    }
+    if (!(old > TOL)) return 'This dimension measures nothing';
+    const delta = value - old;
+    const along = p => (p.x - p2.x) * ux + (p.y - p2.y) * uy, moves = p => along(p) >= -TOL;
+
+    // outlines connected to either measured point
+    const all = driveEditable(), edged = all.filter(e => ['line', 'polyline', 'rect', 'arc', 'polygon', 'spline'].includes(e.type));
+    const info = edged.map(e => {
+      const segs = getEntitySegments(e);
+      const tips = e.type === 'arc' ? [e.startAngle, e.endAngle].map(a => ({ x: e.cx + e.r * Math.cos(a), y: e.cy + e.r * Math.sin(a) }))
+        : segs.flatMap(s => [{ x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 }]);
+      return { e, segs, tips };
+    });
+    const touches = (i, p) => i.tips.some(t => dist2D(t.x, t.y, p.x, p.y) < TOL) || (i.e.type !== 'arc' && i.segs.some(s => distPointToSeg(p.x, p.y, s.x1, s.y1, s.x2, s.y2) < TOL));
+    const part = new Set(info.filter(i => touches(i, p1) || touches(i, p2)));
+    const rounds = all.filter(e => (e.type === 'circle' || e.type === 'arc') && [p1, p2].some(p => dist2D(p.x, p.y, e.cx, e.cy) < TOL || Math.abs(dist2D(p.x, p.y, e.cx, e.cy) - e.r) < TOL));
+    if (!part.size && !rounds.length) return 'This dimension is not attached to any geometry';
+    for (let grew = true; grew;) {
+      grew = false;
+      info.forEach(i => { if (!part.has(i) && [...part].some(j => i.tips.some(t => touches(j, t)) || j.tips.some(t => touches(i, t)))) { part.add(i); grew = true; } });
+    }
+    const tips = [...part].flatMap(i => i.tips).concat(rounds.map(e => ({ x: e.cx, y: e.cy })), [p1, p2]);
+    const box = { x0: Math.min(...tips.map(p => p.x)) - TOL, x1: Math.max(...tips.map(p => p.x)) + TOL, y0: Math.min(...tips.map(p => p.y)) - TOL, y1: Math.max(...tips.map(p => p.y)) + TOL };
+    const inside = (x, y) => x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1;
+    const members = new Set([...part].map(i => i.e));
+    const shift = p => (moves(p) ? { x: p.x + ux * delta, y: p.y + uy * delta } : p);
+    const rectLike = [...members].find(e => e.type === 'rect' && ux && uy);
+    if (rectLike) return 'A rectangle cannot be stretched at an angle: explode it first';
+    // features left beyond a shortened edge would end up outside the part
+    const crowded = delta < 0 && [...part].some(i => i.tips.some(t => !moves(t) && along(t) > delta + TOL));
+
+    all.forEach(e => {
+      if (e.type === 'line') {
+        if (!members.has(e)) return;
+        const a = shift({ x: e.x1, y: e.y1 }), b = shift({ x: e.x2, y: e.y2 }); Object.assign(e, { x1: a.x, y1: a.y, x2: b.x, y2: b.y });
+      } else if (e.type === 'polyline' || e.type === 'spline') { if (members.has(e)) e.points = e.points.map(shift); }
+      else if (e.type === 'rect') {
+        if (!members.has(e)) return;
+        if (ux) { if (moves({ x: e.x1, y: p2.y })) e.x1 += ux * delta; if (moves({ x: e.x2, y: p2.y })) e.x2 += ux * delta; }
+        else { if (moves({ x: p2.x, y: e.y1 })) e.y1 += uy * delta; if (moves({ x: p2.x, y: e.y2 })) e.y2 += uy * delta; }
+      } else if (e.type === 'hatch' && e.outer?.pts) {
+        if (e.outer.pts.every(p => inside(p.x, p.y))) { e.outer.pts = e.outer.pts.map(shift); (e.holes || []).forEach(h => { if (h.pts) h.pts = h.pts.map(shift); }); }
+      } else {
+        // circles, arcs, blocks, points and text move as a whole when their reference point is inside the part
+        const ref = e.cx !== undefined ? { x: e.cx, y: e.cy } : e.x !== undefined ? { x: e.x, y: e.y } : null;
+        if (!ref || !(members.has(e) || rounds.includes(e) || inside(ref.x, ref.y))) return;
+        const to = e.type === 'arc' && members.has(e) && !info.find(i => i.e === e).tips.every(moves) ? ref : shift(ref);
+        if (e.cx !== undefined) { e.cx = to.x; e.cy = to.y; } else { e.x = to.x; e.y = to.y; }
+      }
+    });
+    // every dimension attached to a moved point follows
+    entities.forEach(d => {
+      if (d.type === 'dim' || d.type === 'dim_aligned') {
+        const a = { x: d.x1, y: d.y1 }, b = { x: d.x2, y: d.y2 }, ma = inside(a.x, a.y) && moves(a), mb = inside(b.x, b.y) && moves(b);
+        if (!ma && !mb) return;
+        const na = ma ? shift(a) : a, nb = mb ? shift(b) : b, k = (ma + mb) / 2;
+        Object.assign(d, { x1: na.x, y1: na.y, x2: nb.x, y2: nb.y, px: d.px + ux * delta * k, py: d.py + uy * delta * k });
+        delete d.textOverride; delete d._baseOverride;
+      } else if (d.type === 'dim_rad' && inside(d.cx, d.cy) && moves({ x: d.cx, y: d.cy })) {
+        Object.assign(d, { cx: d.cx + ux * delta, cy: d.cy + uy * delta, px: d.px + ux * delta, py: d.py + uy * delta });
+      }
+    });
+    if (crowded) setTimeout(() => showToast('Check the part: some features now lie beyond the shortened edge (Ctrl+Z to undo)', 5000), 50);
+    return null;
+  }
+
+  // every movable point of an object passed through f (rectangles by two opposite corners, round objects by centre)
+  function mapPoints(e, f) {
+    if (e.type === 'line' || e.type === 'rect') { const p = f({ x: e.x1, y: e.y1 }), q = f({ x: e.x2, y: e.y2 }); Object.assign(e, { x1: p.x, y1: p.y, x2: q.x, y2: q.y }); }
+    else if (e.points) e.points = e.points.map(f);
+    else if (e.cx !== undefined) { const p = f({ x: e.cx, y: e.cy }); e.cx = p.x; e.cy = p.y; }
+    else if (e.x !== undefined) { const p = f({ x: e.x, y: e.y }); e.x = p.x; e.y = p.y; }
+  }
+  const clearOverride = d => { delete d.textOverride; delete d._baseOverride; };
+  const liesOn = (e, p) => {
+    if (e.type === 'circle' || e.type === 'arc') return dist2D(p.x, p.y, e.cx, e.cy) < 1e-3 || Math.abs(dist2D(p.x, p.y, e.cx, e.cy) - e.r) < 1e-3;
+    if (e.cx !== undefined || e.x !== undefined) return dist2D(p.x, p.y, e.cx ?? e.x, e.cy ?? e.y) < 1e-3;
+    return getEntitySegments(e).some(g => distPointToSeg(p.x, p.y, g.x1, g.y1, g.x2, g.y2) < 1e-3);
+  };
+
+  // linear and aligned: side 'A' moves the first point, 'B' the second, 'AB' both by half
+  function driveLength(id, value, side, connected) {
+    const dim = entities.find(e => e.id === id), a = { x: dim.x1, y: dim.y1 }, b = { x: dim.x2, y: dim.y2 }, g = entityLines(dim)[2];
+    let ux, uy, old;
+    if (dim.type === 'dim') {
+      const flat = dim.axis ? dim.axis === 'h' : Math.abs(g.x2 - g.x1) >= Math.abs(g.y2 - g.y1);
+      old = Math.abs(flat ? b.x - a.x : b.y - a.y);
+      ux = flat ? Math.sign(b.x - a.x) : 0; uy = flat ? 0 : Math.sign(b.y - a.y);
+    } else { old = dist2D(a.x, a.y, b.x, b.y); ux = (b.x - a.x) / old; uy = (b.y - a.y) / old; }
+    if (!(old > 1e-3)) return 'This dimension measures nothing';
+    const delta = value - old;
+    if (connected) {
+      const passes = side === 'AB' ? [['B', old + delta / 2], ['A', value]] : [[side, value]];
+      for (const [end, target] of passes) {
+        const d = entities.find(e => e.id === id);
+        if (end === 'A') Object.assign(d, { x1: d.x2, y1: d.y2, x2: d.x1, y2: d.y1 });
+        const problem = driveLinear(d, target);
+        if (end === 'A') Object.assign(d, { x1: d.x2, y1: d.y2, x2: d.x1, y2: d.y1 });
+        if (problem) return problem;
+      }
+      return null;
+    }
+    const all = driveEditable(), owner = all.filter(e => liesOn(e, a) && liesOn(e, b))[0];
+    const moveA = side === 'B' ? 0 : side === 'A' ? -delta : -delta / 2, moveB = side === 'A' ? 0 : side === 'B' ? delta : delta / 2;
+    const along = (p, o) => (p.x - o.x) * ux + (p.y - o.y) * uy;
+    const slide = (p, m) => ({ x: p.x + ux * m, y: p.y + uy * m });
+    if (owner && owner.cx === undefined && owner.x === undefined) {
+      // only the measured object: its points on (or past) each measured end
+      mapPoints(owner, p => (along(p, b) >= -1e-3 ? slide(p, moveB) : along(p, a) <= 1e-3 ? slide(p, moveA) : p));
+    } else {
+      // the dimension spans two objects: move the whole object on each side that changes
+      const at = p => all.find(e => liesOn(e, p));
+      const first = at(a), second = at(b);
+      if ((moveA && !first) || (moveB && !second) || (first && first === second)) return 'The dimension is not attached to a separate object on that side';
+      if (moveA) mapPoints(first, p => slide(p, moveA));
+      if (moveB) mapPoints(second, p => slide(p, moveB));
+    }
+    const na = slide(a, moveA), nb = slide(b, moveB);
+    entities.forEach(d => {
+      if ((d.type !== 'dim' && d.type !== 'dim_aligned') || !(dist2D(d.x1, d.y1, a.x, a.y) < 1e-3 && dist2D(d.x2, d.y2, b.x, b.y) < 1e-3)) return;
+      const shift = (moveA + moveB) / 2;
+      Object.assign(d, { x1: na.x, y1: na.y, x2: nb.x, y2: nb.y, px: d.px + ux * shift, py: d.py + uy * shift });
+      clearOverride(d);
+    });
+    return null;
+  }
+
+  // radius / diameter: the circle grows about its centre, or with one side held where it is
+  function driveRound(id, value, hold, connected) {
+    const dim = entities.find(e => e.id === id), r = dim.isDia ? value / 2 : value, old = dim.r, c = { x: dim.cx, y: dim.cy };
+    const round = driveEditable().find(e => (e.type === 'circle' || e.type === 'arc') && dist2D(e.cx, e.cy, c.x, c.y) < 1e-3 && Math.abs(e.r - old) < 1e-3);
+    if (!round) return 'This dimension is not attached to a circle or arc';
+    const [hx, hy] = { C: [0, 0], L: [1, 0], R: [-1, 0], B: [0, 1], T: [0, -1] }[hold];
+    const to = { x: c.x + hx * (r - old), y: c.y + hy * (r - old) };
+    if (connected && round.type === 'arc') {
+      const ends = [round.startAngle, round.endAngle].map(t => ({ from: { x: c.x + old * Math.cos(t), y: c.y + old * Math.sin(t) }, to: { x: to.x + r * Math.cos(t), y: to.y + r * Math.sin(t) } }));
+      driveEditable().forEach(e => { if (e.type === 'line' || e.type === 'polyline') mapPoints(e, p => ends.find(n => dist2D(n.from.x, n.from.y, p.x, p.y) < 1e-3)?.to || p); });
+    }
+    const k = r / old;
+    dim.px = to.x + (dim.px - c.x) * k; dim.py = to.y + (dim.py - c.y) * k; Object.assign(dim, { cx: to.x, cy: to.y, r }); clearOverride(dim);
+    Object.assign(round, { cx: to.x, cy: to.y, r });
+    return null;
+  }
+
+  // angle: the line along one (or both) of the dimension's rays turns about the corner
+  function driveAngle(id, degrees, side) {
+    const dim = entities.find(e => e.id === id), v = { x: dim.vx, y: dim.vy }, want = deg2rad(degrees);
+    const delta = want - (normAngle(dim.a2 - dim.a1) || Math.PI * 2);
+    const alongRay = angle => driveEditable().find(e => e.type === 'line' && distPointToSeg(v.x, v.y, e.x1, e.y1, e.x2, e.y2) < 1e-2 &&
+      [[e.x1, e.y1], [e.x2, e.y2]].some(([x, y]) => dist2D(x, y, v.x, v.y) > 1e-2 && Math.abs(Math.sin(Math.atan2(y - v.y, x - v.x) - angle)) < 1e-3 && Math.cos(Math.atan2(y - v.y, x - v.x) - angle) > 0));
+    const turns = side === '1' ? [['a1', -delta]] : side === '2' ? [['a2', delta]] : [['a1', -delta / 2], ['a2', delta / 2]];
+    const found = turns.map(([key, t]) => ({ key, t, line: alongRay(dim[key]) }));
+    if (found.some(f => !f.line)) return 'No line lies along that side of the angle';
+    found.forEach(f => {
+      const c = Math.cos(f.t), n = Math.sin(f.t);
+      mapPoints(f.line, p => ({ x: v.x + (p.x - v.x) * c - (p.y - v.y) * n, y: v.y + (p.x - v.x) * n + (p.y - v.y) * c }));
+      dim[f.key] = normAngle(dim[f.key] + f.t);
+    });
+    clearOverride(dim);
+    return null;
+  }
+
+  function driveArcLength(id, value, side) {
+    const dim = entities.find(e => e.id === id), span = value / dim.r;
+    if (span >= Math.PI * 2 - 1e-6) return 'That is longer than the full circle';
+    const arc = driveEditable().find(e => e.type === 'arc' && dist2D(e.cx, e.cy, dim.cx, dim.cy) < 1e-3 && Math.abs(e.r - dim.r) < 1e-3);
+    if (!arc) return 'This dimension is not attached to an arc';
+    const extra = span - (normAngle(dim.endAngle - dim.startAngle) || Math.PI * 2);
+    const start = normAngle(arc.startAngle - (side === 'A' ? extra : side === 'AB' ? extra / 2 : 0));
+    Object.assign(arc, { startAngle: start, endAngle: normAngle(start + span) });
+    Object.assign(dim, { startAngle: arc.startAngle, endAngle: arc.endAngle }); clearOverride(dim);
+    return null;
+  }
+
+  function driveOrdinate(id, value, mode) {
+    const dim = entities.find(e => e.id === id), p = { x: dim.x, y: dim.y }, owner = driveEditable().find(e => liesOn(e, p));
+    if (!owner) return 'This dimension is not attached to any geometry';
+    const to = dim.axis === 'X' ? { x: value, y: p.y } : { x: p.x, y: value }, move = q => ({ x: q.x + to.x - p.x, y: q.y + to.y - p.y });
+    mapPoints(owner, mode === 'point' ? q => (dist2D(q.x, q.y, p.x, p.y) < 1e-3 ? to : q) : move);
+    dim.lx += to.x - p.x; dim.ly += to.y - p.y; dim.x = to.x; dim.y = to.y; clearOverride(dim);
+    return null;
+  }
+
+  // ---- the chooser: which side moves. Pointing at a choice previews it
+  let driveChoice = null;
+  function driveOptions(dim, value) {
+    const id = dim.id;
+    if (dim.type === 'dim' || dim.type === 'dim_aligned') return { marks: [['A', dim.x1, dim.y1], ['B', dim.x2, dim.y2]], connectText: 'Stretch connected shape too',
+      list: [['Move side A', on => driveLength(id, value, 'A', on)], ['Move side B', on => driveLength(id, value, 'B', on)], ['Both sides equally', on => driveLength(id, value, 'AB', on)]] };
+    if (dim.type === 'dim_rad') return { marks: [], connectText: 'Move joined line ends (arcs)',
+      list: [['Keep centre', 'C'], ['Keep left edge', 'L'], ['Keep right edge', 'R'], ['Keep top edge', 'T'], ['Keep bottom edge', 'B']].map(([t, h]) => [t, on => driveRound(id, value, h, on)]) };
+    if (dim.type === 'dim_ang') {
+      const tip = a => [dim.vx + dim.r * Math.cos(a), dim.vy + dim.r * Math.sin(a)];
+      return { marks: [['1', ...tip(dim.a1)], ['2', ...tip(dim.a2)]], list: [['Turn line 1', '1'], ['Turn line 2', '2'], ['Turn both equally', '12']].map(([t, k]) => [t, () => driveAngle(id, value, k)]) };
+    }
+    if (dim.type === 'dim_arc') {
+      const at = (a, n) => [n, dim.cx + dim.r * Math.cos(a), dim.cy + dim.r * Math.sin(a)];
+      return { marks: [at(dim.startAngle, 'A'), at(dim.endAngle, 'B')], list: [['Move end A', 'A'], ['Move end B', 'B'], ['Both ends equally', 'AB']].map(([t, k]) => [t, () => driveArcLength(id, value, k)]) };
+    }
+    return { marks: [['P', dim.x, dim.y]], list: [['Move only this point', () => driveOrdinate(id, value, 'point')], ['Move the whole object', () => driveOrdinate(id, value, 'all')]] };
+  }
+
+  // runs a choice on a copy of the drawing and returns what it would change
+  function previewDrive(option, connected) {
+    const keep = JSON.stringify(entities), before = new Map(entities.map(e => [e.id, JSON.stringify(e)]));
+    const problem = option(connected);
+    const changed = problem ? [] : entities.filter(e => before.get(e.id) !== JSON.stringify(e)).map(e => JSON.parse(JSON.stringify(e)));
+    entities = JSON.parse(keep);
+    return changed;
+  }
+  function closeDriveChooser() {
+    document.getElementById('drive-chooser')?.remove();
+    driveChoice = null; poke(200);
+  }
+  function openDriveChooser(dim, value) {
+    closeDriveChooser();
+    const plan = driveOptions(dim, value), box = document.createElement('div'), sp = worldToScreen(dimLabelPos(dim).x, dimLabelPos(dim).y), rect = canvas.getBoundingClientRect();
+    driveChoice = { marks: plan.marks, ghost: [] };
+    box.id = 'drive-chooser';
+    box.style.cssText = 'position:fixed;z-index:60;background:var(--acad-ribbon);color:#e2e8f0;border:1px solid #38bdf8;border-radius:6px;padding:8px;font-size:12px;display:flex;flex-direction:column;gap:4px;min-width:200px';
+    box.innerHTML = '<b>Which side should move?</b>';
+    let link = null;
+    if (plan.connectText) {
+      const label = document.createElement('label');
+      link = document.createElement('input'); link.type = 'checkbox';
+      label.append(link, ` ${plan.connectText}`); box.appendChild(label);
+    }
+    const connected = () => !!link?.checked;
+    plan.list.forEach(([text, option]) => {
+      const btn = document.createElement('button');
+      btn.className = 'cad-btn'; btn.textContent = text;
+      btn.onpointerenter = () => { driveChoice.ghost = previewDrive(option, connected()); poke(200); };
+      btn.onpointerleave = () => { if (driveChoice) { driveChoice.ghost = []; poke(200); } };
+      btn.onclick = () => {
+        const trial = previewDrive(option, connected());
+        if (!trial.length) {
+          const keep = JSON.stringify(entities), problem = option(connected());
+          entities = JSON.parse(keep);
+          showToast(problem || 'Nothing changes with that choice', 4000); return;
+        }
+        saveState(); option(connected()); closeDriveChooser();
+        geomVersion++; renderProperties(); poke(200); showToast('Geometry updated');
+      };
+      box.appendChild(btn);
+    });
+    const cancel = document.createElement('button');
+    cancel.className = 'cad-btn'; cancel.textContent = 'Cancel (Esc)'; cancel.onclick = closeDriveChooser;
+    box.appendChild(cancel);
+    document.body.appendChild(box);
+    box.style.left = `${Math.max(8, Math.min(window.innerWidth - box.offsetWidth - 8, rect.left + sp.x + 30))}px`;
+    box.style.top = `${Math.max(8, Math.min(window.innerHeight - box.offsetHeight - 8, rect.top + sp.y + 20))}px`;
+    poke(200);
+  }
+  window.addEventListener('keydown', ev => { if (ev.key === 'Escape' && driveChoice) closeDriveChooser(); }, true);
+  function drawDriveChoice() {
+    if (!driveChoice) return;
+    driveChoice.ghost.forEach(e => drawEntityCanvas(e, false, { color: '#fbbf24', width: 2, alpha: 0.95 }));
+    ctx.save(); ctx.setLineDash([]); ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+    driveChoice.marks.forEach(([name, x, y]) => {
+      const p = worldToScreen(x, y);
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(p.x, p.y, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0f172a'; ctx.fillText(name, p.x, p.y + 4);
+    });
+    ctx.restore();
+  }
+
+  // returns false when the text is not a plain number, so it is treated as a label override
+  function driveDimension(dim, text) {
+    const raw = String(text).replace(/["\s°⌒]/g, '').replace(/^(Ø|⌀|R|X=|Y=)/i, '');
+    if (!/^[\d.+\-*\/()]+$/.test(raw)) return false;
+    const value = calc(raw) * (dim.type === 'dim_ang' ? 1 : unitF());
+    if (!Number.isFinite(value) || (dim.type !== 'dim_ord' && !(value > 0)) || (dim.type === 'dim_ang' && value >= 360)) { showToast('Enter a valid value'); return true; }
+    setTimeout(() => openDriveChooser(dim, value), 0);
+    return true;
+  }
+
   const isUnlocked = e => !getLayer(e.layer).locked;
   const selectedTargets = (allowLocked = false) =>
     entities.filter(e => selectedIds.has(e.id) && (allowLocked || isUnlocked(e)));
@@ -4516,7 +6354,7 @@
 
   function explodeSelected() {
     const isMultiHatch = e => e.type === 'hatch' && hatchRegions(e).length > 1;
-    const allCand = entities.filter(e => selectedIds.has(e.id) && (COMPOUND.includes(e.type) || isMultiHatch(e)));
+    const allCand = entities.filter(e => selectedIds.has(e.id) && (COMPOUND.includes(e.type) || isMultiHatch(e) || isCenterObj(e) || isGroup(e)));
     if (!allCand.length) { showToast('Select a rectangle, polyline, polygon, or grouped hatch to explode'); return; }
     const targets = allCand.filter(isUnlocked);
     if (!targets.length) { showToast('Selected object(s) are on locked layer(s)'); return; }
@@ -4533,6 +6371,8 @@
           regions: [reg], bounds: reg.bounds || reg.shape.bbox
         }));
       }
+      if (isGroup(e)) return blockParts(e).map(p => ({ ...clone(p), id: nextId++ }));
+      if (isCenterObj(e)) return centerParts(e).map(part => ({ ...part, id: nextId++ }));
       return explodeAll([e]);
     });
     targets.forEach(t => selectedIds.delete(t.id));
@@ -5318,8 +7158,10 @@
       tableCellEditor(hit, r, c);
     } else if (hit.type.startsWith('dim')) {
       const lp = dimLabelPos(hit), sp = worldToScreen(lp.x, lp.y), auto = dimAutoText(hit);
-      openEditor({ x: sp.x - 40, y: sp.y - 26, w: 120, h: 24 }, dimText(hit, auto), 13, v => {
+      const shown = driveOn && DRIVABLE.includes(hit.type) ? (hit.type === 'dim_ang' ? fmt(dimActual(hit)) : fmtL(dimActual(hit)).replace(/"/g, '')) : dimText(hit, auto);
+      openEditor({ x: sp.x - 40, y: sp.y - 26, w: 120, h: 24 }, shown, 13, v => {
         const val = v.trim();
+        if (driveOn && DRIVABLE.includes(hit.type)) { if (!val || val === shown || driveDimension(hit, val)) return; }
         if (!val || val === auto) { if (hit.textOverride != null) { saveState(); delete hit.textOverride; delete hit._baseOverride; } }
         else if (val !== hit.textOverride) { saveState(); hit.textOverride = val; hit._baseOverride = { text: val, unit: unitMode }; }
       });
@@ -5410,7 +7252,14 @@
           L('min2', e.cx + e.ry * s, e.cy - e.ry * c)
         ];
       }
+      case 'array': { const b = getEntityBBox({ ...e.src[0] }); return b ? [L('mv', b.minX, b.minY)] : []; }
+      case 'block':
       case 'point': return [L('pt', e.x, e.y)];
+      case 'centermark': return [L('cen', e.cx, e.cy), ...[0, 1, 2, 3].map(i => {
+        const a = (e.rot || 0) + i * Math.PI / 2, d = e.r + e.exe[i];
+        return L('x' + i, e.cx + d * Math.cos(a), e.cy + d * Math.sin(a));
+      })];
+      case 'centerline': { const g = centerStrokes(e)[0]; return g ? [L('s', g.x1, g.y1), L('t', g.x2, g.y2)] : []; }
       case 'ray':
       case 'xline': {
         const step = 45 / (camera.zoom || 1);
@@ -5468,7 +7317,23 @@
         if (n === 'maj1' || n === 'maj2') e.rx = Math.max(0.1, Math.abs((pt.x - o.cx) * c + (pt.y - o.cy) * s));
         else e.ry = Math.max(0.1, Math.abs(-(pt.x - o.cx) * s + (pt.y - o.cy) * c));
       }
-    } else if (e.type === 'point') {
+    } else if (e.type === 'centermark') {
+      if (n === 'cen') { e.cx = pt.x; e.cy = pt.y; }
+      else {
+        const i = +n[1], a = (e.rot || 0) + i * Math.PI / 2;
+        e.exe = [...e.exe]; e.exe[i] = Math.max(0, (pt.x - e.cx) * Math.cos(a) + (pt.y - e.cy) * Math.sin(a) - e.r);
+      }
+    } else if (e.type === 'centerline') {
+      const g = centerLineBase(e.a, e.b), i = n === 's' ? 0 : 1;
+      if (g) {
+        const l = Math.hypot(g.x2 - g.x1, g.y2 - g.y1) || 1, ux = (g.x2 - g.x1) / l, uy = (g.y2 - g.y1) / l;
+        const past = i ? (pt.x - g.x2) * ux + (pt.y - g.y2) * uy : (g.x1 - pt.x) * ux + (g.y1 - pt.y) * uy;
+        e.exe = [...e.exe]; e.exe[i] = Math.max(0, past);
+      }
+    } else if (e.type === 'array') {
+      const b = getEntityBBox({ ...e.src[0] });
+      transformEntity(e, (x, y) => ({ x: x + pt.x - b.minX, y: y + pt.y - b.minY }));
+    } else if (e.type === 'point' || e.type === 'block') {
       e.x = pt.x; e.y = pt.y;
     } else if (e.type === 'xline' || e.type === 'ray') {
       if (n === 'org') { e.x = pt.x; e.y = pt.y; }
@@ -5573,6 +7438,7 @@
       openArrayModal();
       return;
     }
+    if (resolved === 'JOIN') { cancelCommand(); joinSelected(); return; }
     if (resolved === 'EXPLODE') { cancelCommand(); explodeSelected(); return; }
     enterActionPrompt(resolved);
   }
@@ -5584,6 +7450,26 @@
     if (resolved === 'UNDO') { undo(); return; }
     if (resolved === 'REDO') { redo(); return; }
     if (resolved === 'ZOOM') { zoomExtents(); return; }
+    if (resolved === 'DRIVE') { toggleDrive(); return; }
+    if (resolved === 'LENGTHEN') setTimeout(() => { if (cmd.active === 'LENGTHEN') lengthenPrompt(); });
+    if (resolved === 'OPENCHECK') { toggleOpenCheck(); return; }
+    if (resolved === 'HATCH') {
+      const found = findOpenEnds(entities);
+      showOpenEnds(found);
+      if (found.length) setTimeout(() => showToast(`${found.length} loose end(s) marked: a hatch cannot fill an open outline.`, 5000), 50);
+    }
+    if (resolved === 'CLEANUP') { cancelCommand(); openCleanup(); return; }
+    if (resolved === 'HOVERMEASURE') { hoverMeasureOn = !hoverMeasureOn; showToast(`Hover measure ${hoverMeasureOn ? 'on' : 'off'}`); poke(200); return; }
+    if (resolved === 'COUNT') { toggleCount(); return; }
+    if (resolved === 'DIMCONTINUE' || resolved === 'DIMBASELINE') setTimeout(() => { if (cmd.active === resolved) { dimChainState(); dimChainPrompt(); } });
+    if (resolved === 'QSELECT') { cancelCommand(); openQuickSelect(); return; }
+    if (resolved === 'SELECTSIMILAR') { selectSimilar(); return; }
+    if (resolved === 'BCLOSE') { cancelCommand(); closeBlockEdit(); return; }
+    if (resolved === 'BEDIT') {
+      const sel = entities.filter(e => selectedIds.has(e.id) && e.type === 'block');
+      if (sel.length === 1) { openBlockEdit(sel[0]); return; }
+    }
+    if (resolved === 'INSERT') setTimeout(() => { if (cmd.active === 'INSERT') askInsert(); });
     if (resolved === 'PTYPE') { openPointStyle(); return; }
     if (resolved === 'IMPORT') { document.getElementById('dxf-file-input').click(); return; }
     if (resolved === 'PLOT') { lastCommand = resolved; openPlotModal(); return; }
@@ -5631,6 +7517,7 @@
           return;
         }
         if (resolved === 'PTYPE') { openPointStyle(); return; }
+        if (resolved === 'JOIN') { cancelCommand(); lastCommand = resolved; joinSelected(); return; }
         if (resolved === 'EXPLODE') { cancelCommand(); lastCommand = resolved; explodeSelected(); return; }
         if (resolved === 'ARRAY') {
           openArrayModal();
@@ -5811,7 +7698,7 @@
   // v is the box value in the other unit. An untouched box converts from its stored exact value, so switching cannot drift.
   function convertUnitBox(el, v) {
     if (!Number.isFinite(v)) return;
-    const mm = el.value === el.dataset.shown ? +el.dataset.mm : v * (unitMode === 'in' ? 1 : 25.4);
+    const mm = el.value.replace(/"/g, '') === el.dataset.shown ? +el.dataset.mm : v * (unitMode === 'in' ? 1 : 25.4);
     el.value = el.dataset.shown = mmToModalStr(mm);
     el.dataset.mm = mm;
   }
@@ -5970,12 +7857,17 @@
         const a = cmd.pts[cmd.pts.length - 2], b = cmd.pts[cmd.pts.length - 1];
         saveState(); entities.push({ id: nextId++, type: 'line', layer: activeLayer, color: 'BYLAYER', x1: a.x, y1: a.y, x2: b.x, y2: b.y });
       }
+      if (pt.snap?.type === 'CLOSE') { cancelCommand(); return; }      // back at the start: finished
       const lineOpts = [];
       if (cmd.pts.length >= 2) lineOpts.push({ label: 'Undo [U]', fn: () => { cmd.pts.pop(); undo(); } });
       if (cmd.pts.length >= 3) lineOpts.push({ label: 'Close [C]', fn: () => { const a = cmd.pts[cmd.pts.length - 1], b = cmd.pts[0]; if (dist2D(a.x, a.y, b.x, b.y) > 1e-9) { saveState(); entities.push({ id: nextId++, type: 'line', layer: activeLayer, color: 'BYLAYER', x1: a.x, y1: a.y, x2: b.x, y2: b.y }); } cancelCommand(); } });
       setPrompt('LINE', 'Specify next point (Length + Tab for Angle°, Enter/Right-Click to finish):', lineOpts);
     } else if (c === 'PLINE' || c === 'SPLINE') {
       cmd.pts.push(pt); resetDyn(); cmdInput.value = '';
+      if (c === 'PLINE' && pt.snap?.type === 'CLOSE') {
+        saveState(); entities.push({ id: nextId++, type: 'polyline', layer: activeLayer, color: 'BYLAYER', points: [...cmd.pts.slice(0, -1), { ...cmd.pts[0] }] });
+        cancelCommand(); return;
+      }
       const plOpts = [
         { label: 'Finish', fn: () => { if (cmd.pts.length >= 2) { saveState(); entities.push({ id: nextId++, type: c === 'PLINE' ? 'polyline' : 'spline', layer: activeLayer, color: 'BYLAYER', points: [...cmd.pts] }); } cancelCommand(); } }
       ];
@@ -6068,6 +7960,60 @@
     } else if (c === 'POINT') {
       saveState(); entities.push({ id: nextId++, type: 'point', layer: activeLayer, color: 'BYLAYER', x: pt.x, y: pt.y, ...pointStyle });
       resetDyn(); cmdInput.value = '';
+    } else if (c === 'CENTERMARK') {
+      if (cmd.data.awaiting) return;
+      const round = pickRound(pt);
+      if (round) addCenterObj(markFor(round), round.id); else showToast('Click on a circle or arc');
+    } else if (c === 'CENTERLINE') {
+      if (cmd.data.awaiting) return;
+      const seg = pickStraight(pt);
+      if (!seg) { showToast('Click on a straight line or edge'); return; }
+      if (!cmd.data.first) { cmd.data.first = { seg, t: seg.t }; centerPrompt(); return; }
+      const first = cmd.data.first, line = lineFor(first, { seg, t: seg.t });
+      if (!line) { showToast('Pick two different lines'); return; }
+      addCenterObj(line, [[first.seg.id, first.seg.k], [seg.id, seg.k]]);
+      cancelCommand();
+    } else if (c === 'CENTERDISASSOCIATE') {
+      const obj = pickCenterObj(pt);
+      if (!obj) showToast('Click on a centre mark or centerline');
+      else if (obj.src === undefined) showToast('It is already disassociated');
+      else { saveState(); disassociate(obj); logCmd('Disassociated.', 'ok'); }
+    } else if (c === 'CENTERREASSOCIATE') {
+      const d = cmd.data;
+      if (!d.target) {
+        d.target = pickCenterObj(pt);
+        if (!d.target) { showToast('Click on a centre mark or centerline'); return; }
+        setPrompt(c, d.target.type === 'centermark' ? 'Select circle or arc:' : 'Select first line:');
+      } else if (d.target.type === 'centermark') {
+        const round = pickRound(pt);
+        if (!round) { showToast('Click on a circle or arc'); return; }
+        saveState(); Object.assign(d.target, { cx: round.cx, cy: round.cy, r: round.r }); associate(d.target, round.id);
+        cancelCommand();
+      } else {
+        const seg = pickStraight(pt);
+        if (!seg) { showToast('Click on a straight line or edge'); return; }
+        if (!d.first) { d.first = { seg, t: seg.t }; setPrompt(c, 'Select second line:'); return; }
+        const line = lineFor(d.first, { seg, t: seg.t });
+        if (!line) { showToast('Pick two different lines'); return; }
+        saveState(); d.target.a = line.a; d.target.b = line.b;
+        associate(d.target, [[d.first.seg.id, d.first.seg.k], [seg.id, seg.k]]);
+        cancelCommand();
+      }
+    } else if (c === 'BLOCK') {
+      if (cmd.data.awaiting) return;
+      cmd.pts.push(pt); cmd.data.awaiting = 'BNAME'; setPrompt('BLOCK', 'Enter block name:');
+    } else if (c === 'INSERT') {
+      if (!cmd.data.def) return;
+      saveState(); entities.push({ id: nextId++, ...newBlock(cmd.data.name, clone(cmd.data.def), pt.x, pt.y) });
+    } else if (c === 'BEDIT') {
+      const b = [...entities].reverse().find(e => e.type === 'block' && getLayer(e.layer).visible && blockParts(e).some(p => getEntityBBox(p) && pt.x >= getEntityBBox(p).minX && pt.x <= getEntityBBox(p).maxX && pt.y >= getEntityBBox(p).minY && pt.y <= getEntityBBox(p).maxY));
+      if (b) openBlockEdit(b); else showToast('Click on a block');
+    } else if (c === 'DIMCONTINUE' || c === 'DIMBASELINE') {
+      dimChainPoint(pt);
+    } else if (c === 'LENGTHEN') {
+      lengthenPoint(pt);
+    } else if (c === 'BREAK') {
+      breakPoint(pt);
     } else if (c === 'RAY') {
       const base = cmd.pts[0];
       if (!base) { cmd.pts.push(pt); setPrompt('RAY', 'Specify through point:'); }
@@ -6431,7 +8377,7 @@
   // =========================================================================
   const CMD_LIST = [
     ['LINE', 'L'], ['PLINE', 'PL'], ['CIRCLE', 'C'], ['RECT', 'REC'], ['ARC', 'A'],
-    ['ELLIPSE', 'EL'], ['POLYGON', 'POL'], ['SPLINE', 'SPL'], ['XLINE', 'XL'], ['RAY', 'RAY'], ['POINT', 'PO'], ['PTYPE', 'PTYPE'], ['HATCH', 'H'],
+    ['ELLIPSE', 'EL'], ['POLYGON', 'POL'], ['SPLINE', 'SPL'], ['XLINE', 'XL'], ['RAY', 'RAY'], ['CENTERMARK', 'CM'], ['CENTERLINE', 'CL'], ['CENTERDISASSOCIATE', 'CENTERDISASSOCIATE'], ['CENTERREASSOCIATE', 'CENTERREASSOCIATE'], ['POINT', 'PO'], ['PTYPE', 'PTYPE'], ['HATCH', 'H'],
     ['MOVE', 'M'], ['COPY', 'CO'], ['COPYBASE', 'CB'], ['CUTBASE', 'MOVETAB'], ['PASTECLIP', 'PASTE'], ['ROTATE', 'RO'], ['MIRROR', 'MI'], ['ALIGN', 'AL'], ['SCALE', 'SC'],
     ['STRETCH', 'S'], ['OFFSET', 'O'], ['TRIM', 'TR'], ['EXTEND', 'EX'], ['FILLET', 'F'],
     ['CHAMFER', 'CHA'], ['ARRAY', 'AR'], ['MATCHPROP', 'MA'], ['ERASE', 'E'], ['EXPLODE', 'X'],
@@ -6511,6 +8457,9 @@
       if (!v && !hasDynVal) {
         if (cmd.phase === 'SELECT') { confirmModifySelection(); return; }
         if (cmd.active === 'ALIGN') { alignEnter(); return; }
+        if (cmd.active === 'LENGTHEN' && cmd.data.ask) { lengthenSet(null); return; }
+        if (cmd.active === 'LENGTHEN' && !cmd.data.ready && lenMode) { setLengthenMode(lenMode); return; }
+        if ((cmd.active === 'CENTERMARK' || cmd.active === 'CENTERLINE') && cmd.data.awaiting === 'CEXE') { centerPrompt(); return; }
         if (cmd.active === 'SCALE' && cmd.pts.length) { scaleEnter(); return; }
         if (cmd.active === 'MIRROR' && cmd.data.awaiting === 'MIRROR_ERASE') { cmd.data.finishMirror(false); return; }
         if (cmd.active === 'PLINE' || cmd.active === 'SPLINE') {
@@ -6540,6 +8489,46 @@
         v = unitMode === 'in' ? typedToMm(solved) : solved;
         const up = v.toUpperCase();
         if (cmd.active === 'MIRROR' && cmd.data.awaiting === 'MIRROR_ERASE') { cmd.data.finishMirror(up.startsWith('Y')); return; }
+        if (cmd.active === 'INSERT' && cmd.data.awaiting === 'INAME') {
+          const want = v.trim(), all = [...blockNames(), ...dynNames];
+          chooseInsert(all.find(n => n.toUpperCase() === want.toUpperCase()) || want); return;
+        }
+        if (cmd.active === 'BLOCK' && cmd.data.awaiting === 'BNAME') {
+          const name = v.trim().replace(/[<>\\\/":;?*|=,'`]/g, '_');
+          if (name) makeBlock(name);
+          return;
+        }
+        if (cmd.active === 'DIMCONTINUE' || cmd.active === 'DIMBASELINE') {
+          if (cmd.data.awaiting === 'DSPACE') {
+            const n = calc(v);
+            if (n >= 0) { dimSpacing = n * unitF(); delete cmd.data.awaiting; dimChainPrompt(); }
+            return;
+          }
+          if (up === 'S' || up === 'SELECT') { cmd.data.select = true; cmd.data.base = null; dimChainPrompt(); return; }
+          if ((up === 'O' || up === 'SPACING') && cmd.active === 'DIMBASELINE') { cmd.data.awaiting = 'DSPACE'; setPrompt(cmd.active, 'Specify baseline spacing (0 = automatic):'); return; }
+        }
+        if (cmd.active === 'LENGTHEN') {
+          const key = { DE: 'DE', DELTA: 'DE', P: 'P', PERCENT: 'P', T: 'T', TOTAL: 'T', DY: 'DY', DYNAMIC: 'DY' }[up];
+          if (key) { setLengthenMode(key); return; }
+          if ((up === 'A' || up === 'ANGLE') && (cmd.data.ask === 'DE' || cmd.data.ask === 'T')) { cmd.data.angle = true; cmd.data.p1 = null; lengthenPrompt(); return; }
+          if (cmd.data.ask) {
+            const n = calc(v);
+            if (!Number.isFinite(n)) { showToast('Enter a number (negative delta shortens)'); return; }
+            lengthenSet(cmd.data.ask === 'P' || cmd.data.angle ? n : n * unitF()); return;
+          }
+        }
+        if (cmd.active === 'BREAK' && cmd.data.ent) {
+          if (up === 'F' || up === 'FIRST') { breakFirst(); return; }
+          if (v.trim() === '@' && !cmd.data.wantFirst) { breakAt(cmd.data.first); return; }
+        }
+        if (cmd.active === 'CENTERMARK' || cmd.active === 'CENTERLINE') {
+          if (cmd.data.awaiting === 'CEXE') {
+            const n = calc(v);
+            if (n >= 0) { centerOverrun = n * unitF(); centerPrompt(); } else showToast('Overrun must be zero or more');
+            return;
+          }
+          if (up === 'O' || up === 'OVERRUN') { askCenterOverrun(); return; }
+        }
         if (cmd.active === 'SCALE' && cmd.pts.length) {
           if (!cmd.data.ref && (up === 'R' || up === 'REFERENCE')) { cmd.data.ref = {}; promptScale(); return; }
           if (cmd.data.ref?.len && (up === 'P' || up === 'POINTS')) { cmd.data.ref.points = true; cmd.data.ref.p1 = null; promptScale(); return; }
@@ -6775,7 +8764,7 @@
         trimAlongFenceSegment(prev, cur, f);
       }
     }
-    document.getElementById('coord-readout').textContent = `${fmtL(w.x)}, ${fmtL(w.y)}, ${fmtL(0)}`;
+    document.getElementById('coord-readout').textContent = [w.x, w.y, 0].map(v => fmtL(v) + unitMark()).join(', ');
   });
 
   canvas.addEventListener('mousedown', e => {
@@ -6877,6 +8866,8 @@
     e.preventDefault();
     if (cmd.phase === 'SELECT') { confirmModifySelection(); return; }
     if (cmd.active === 'ALIGN') { alignEnter(); return; }
+    if (cmd.active === 'LENGTHEN' && cmd.data.ask) { lengthenSet(null); return; }
+    if (cmd.active === 'LENGTHEN' && !cmd.data.ready && lenMode) { setLengthenMode(lenMode); return; }
     if (cmd.active === 'SCALE' && cmd.pts.length) { scaleEnter(); return; }
     if (cmd.active === 'PLINE' || cmd.active === 'SPLINE') {
       if (cmd.pts.length >= 2) { saveState(); entities.push({ id: nextId++, type: cmd.active === 'PLINE' ? 'polyline' : 'spline', layer: activeLayer, color: 'BYLAYER', points: [...cmd.pts] }); }
@@ -7224,6 +9215,12 @@
   }
 
   function drawEntityCanvas(e, isSel, hl) {
+    // on-screen dimension text takes the inch symbol (angles are formatted separately)
+    if (!markLengths && unitMode === 'in' && e.type.startsWith('dim')) {
+      markLengths = true;
+      try { return drawEntityCanvas(e, isSel, hl); } finally { markLengths = false; }
+    }
+    if (isGroup(e)) { blockParts(e).forEach(p => { if (getLayer(p.layer).visible) drawEntityCanvas(p, isSel, hl); }); return; }
     const col = hl ? hl.color : isSel ? '#38bdf8' : getEntityColor(e);
     const isDim = e.type.startsWith('dim') || e.type === 'mleader' || e.type === 'text' || e.type === 'table';
     const isCtr = e.layer === 'CENTER' || isEndless(e);
@@ -7266,13 +9263,20 @@
     } else if (e.type === 'ellipse') {
       const c = worldToScreen(e.cx, e.cy);
       ctx.beginPath(); ctx.ellipse(c.x, c.y, Math.max(0.5, e.rx * camera.zoom), Math.max(0.5, e.ry * camera.zoom), -(e.rotation || 0), 0, Math.PI * 2); ctx.stroke();
+    } else if (isCenterObj(e)) {
+      const dashes = ctx.getLineDash();
+      centerStrokes(e).forEach(g => {
+        const a = worldToScreen(g.x1, g.y1), b = worldToScreen(g.x2, g.y2);
+        ctx.setLineDash(g.solid ? [] : dashes);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      });
     } else if (e.type === 'ray') {
       // long enough to leave the screen from wherever the base point is
       const a = worldToScreen(e.x, e.y), far = (Math.abs(a.x) + Math.abs(a.y)) + 2 * (canvas.width + canvas.height);
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(a.x + far * Math.cos(e.angle), a.y - far * Math.sin(e.angle)); ctx.stroke();
     } else if (e.type === 'point') {
       const p = worldToScreen(e.x, e.y);
-      const d = e.size > 0 ? e.size * camera.zoom : (-e.size || 5) / 100 * canvas.getBoundingClientRect().height;
+      const d = e.size > 0 ? e.size * camera.zoom : (-e.size || 5) / 100 * canvasH;
       ctx.setLineDash([]);
       pointMarker(e.mode, Math.max(4, d)).forEach(path => {
         ctx.beginPath(); path.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](p.x + x, p.y - y)); ctx.stroke();
@@ -7424,7 +9428,17 @@
     ctx.restore();
   }
 
+  const SNAP_NAMES = { END: 'Endpoint', MID: 'Midpoint', CEN: 'Center', INT: 'Intersection', QUAD: 'Quadrant', PERP: 'Perpendicular', TAN: 'Tangent', NODE: 'Node', CLOSE: 'Close shape' };
+  // name tag under the cursor point, clear of the typed length / angle box
+  function drawSnapLabel(at, text, color) {
+    ctx.setLineDash([]); ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+    const w = ctx.measureText(text).width + 12, y = at.y + 20;
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(at.x - w / 2, y, w, 18);
+    ctx.fillStyle = color; ctx.fillText(text, at.x, y + 13);
+  }
+
   function paintFrame() {
+    syncCenterObjects();
     ctx.fillStyle = '#212830';
     ctx.fillRect(0, 0, canvasW, canvasH);
 
@@ -7514,6 +9528,8 @@
       const last = cmd.pts[cmd.pts.length - 1];
       const p0 = worldToScreen(last.x, last.y), p1 = worldToScreen(ap.x, ap.y);
       ctx.save(); ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.2; ctx.setLineDash([5, 4]);
+      // the segment being drawn looks like the line it will become
+      if (cmd.active === 'LINE' || cmd.active === 'PLINE') { ctx.lineWidth = 2; ctx.setLineDash([]); }
       if (cmd.active === 'LINE' || /^(ARC|CIRCLE(2P|3P|DIA))/.test(cmd.active) || cmd.active === 'PLINE' || cmd.active === 'SPLINE' || cmd.active === 'MOVE' || cmd.active === 'COPY' || cmd.active === 'STRETCH' || cmd.active === 'ARRAYPATH' || cmd.active === 'MIRROR' || cmd.active === 'DIST' || cmd.active === 'MLEADER' || cmd.active === 'DIMORD') {
         ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
       } else if (cmd.active === 'CIRCLE') {
@@ -7575,14 +9591,49 @@
       ctx.fillRect(p0.x, p0.y, p1.x - p0.x, p1.y - p0.y); ctx.strokeRect(p0.x, p0.y, p1.x - p0.x, p1.y - p0.y); ctx.restore();
     }
 
+    // drawing aids: where the segment starts, exactly where the next point lands, and what it lines up with
+    if (cmd.active && cmd.phase === 'ACTION' && ['LINE', 'PLINE', 'RECT', 'CIRCLE', 'RAY', 'SPLINE'].includes(cmd.active) && !cmd.data.awaiting) {
+      const tip = worldToScreen(ap.x, ap.y);
+      ctx.save(); ctx.setLineDash([]);
+      (ap.guides || []).forEach(src => {
+        const a = worldToScreen(src.x, src.y);
+        ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 1; ctx.setLineDash([2, 4]);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(tip.x, tip.y); ctx.stroke();
+        ctx.setLineDash([]); ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(a.x - 4, a.y - 4); ctx.lineTo(a.x + 4, a.y + 4); ctx.moveTo(a.x + 4, a.y - 4); ctx.lineTo(a.x - 4, a.y + 4); ctx.stroke();
+      });
+      if (cmd.pts.length) {
+        const from = worldToScreen(cmd.pts[cmd.pts.length - 1].x, cmd.pts[cmd.pts.length - 1].y);
+        ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(from.x, from.y, 4.5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = ap.snap ? '#facc15' : '#e2e8f0'; ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(tip.x, tip.y, 2.5, 0, Math.PI * 2); ctx.fill();
+      if (!ap.snap) { ctx.beginPath(); ctx.arc(tip.x, tip.y, 6, 0, Math.PI * 2); ctx.stroke(); }
+      if (ap.guides) drawSnapLabel(tip, 'Aligned', '#4ade80');
+      ctx.restore();
+    }
+
+    drawHoverHit();
+    drawCleanupFlags();
+    drawOpenEnds();
+    drawDriveChoice();
+
     if (ap.snap) {
       const sp = worldToScreen(ap.snap.x, ap.snap.y);
-      ctx.save(); ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.6;
-      if (ap.snap.type === 'END') ctx.strokeRect(sp.x - 5, sp.y - 5, 10, 10);
+      ctx.save(); ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.2;
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(250,204,21,0.18)'; ctx.beginPath(); ctx.arc(sp.x, sp.y, 14, 0, Math.PI * 2); ctx.fill();
+      // markers are drawn at their original proportions, enlarged about the snap point
+      ctx.translate(sp.x, sp.y); ctx.scale(1.45, 1.45); ctx.translate(-sp.x, -sp.y); ctx.lineWidth = 1.6;
+      if (ap.snap.type === 'CLOSE' || ap.snap.type === 'NODE') { ctx.beginPath(); ctx.arc(sp.x, sp.y, 5, 0, Math.PI * 2); ctx.moveTo(sp.x - 3.5, sp.y - 3.5); ctx.lineTo(sp.x + 3.5, sp.y + 3.5); ctx.moveTo(sp.x + 3.5, sp.y - 3.5); ctx.lineTo(sp.x - 3.5, sp.y + 3.5); ctx.stroke(); }
+      else if (ap.snap.type === 'END') ctx.strokeRect(sp.x - 5, sp.y - 5, 10, 10);
       else if (ap.snap.type === 'CEN') { ctx.beginPath(); ctx.arc(sp.x, sp.y, 5, 0, Math.PI * 2); ctx.stroke(); }
       else if (ap.snap.type === 'INT') { ctx.beginPath(); ctx.moveTo(sp.x - 5, sp.y - 5); ctx.lineTo(sp.x + 5, sp.y + 5); ctx.moveTo(sp.x + 5, sp.y - 5); ctx.lineTo(sp.x - 5, sp.y + 5); ctx.stroke(); }
       else if (ap.snap.type === 'QUAD') { ctx.beginPath(); ctx.moveTo(sp.x, sp.y - 6); ctx.lineTo(sp.x + 6, sp.y); ctx.lineTo(sp.x, sp.y + 6); ctx.lineTo(sp.x - 6, sp.y); ctx.closePath(); ctx.stroke(); }
       else { ctx.beginPath(); ctx.moveTo(sp.x, sp.y - 6); ctx.lineTo(sp.x + 6, sp.y + 5); ctx.lineTo(sp.x - 6, sp.y + 5); ctx.closePath(); ctx.stroke(); }
+      ctx.restore();
+      ctx.save();
+      drawSnapLabel(sp, SNAP_NAMES[ap.snap.type] || ap.snap.type, '#facc15');
       ctx.restore();
     }
 
@@ -7659,17 +9710,18 @@
       } else {
         html = `D:${fmtL(dist2D(last.x, last.y, ap.x, ap.y))} ∠${fmt(rad2deg(Math.atan2(ap.y - last.y, ap.x - last.x)))}°${curInput ? ` [${curInput}]` : ''}`;
       }
+      if (unitMode === 'in') html = html.replace(/([WHLRD]:<span class="dyn-box[^"]*">)([^<"]+)</g, '$1$2"<');
       hud.innerHTML = html;
       hud.style.left = Math.min(canvasW - 180, mouse.sx + 16) + 'px';
       hud.style.top = Math.max(10, mouse.sy - 28) + 'px';
       hud.style.display = 'block';
     } else if (cmd.active === 'PASTECLIP' && clip && mouse.over) {
-      hud.textContent = `${ap.snap ? ap.snap.type + ' • ' : ''}Paste @ (${fmtL(ap.x)}, ${fmtL(ap.y)})`;
+      hud.textContent = `${ap.snap ? ap.snap.type + ' • ' : ''}Paste @ (${fmtL(ap.x)}${unitMark()}, ${fmtL(ap.y)}${unitMark()})`;
       hud.style.left = Math.min(canvasW - 190, mouse.sx + 16) + 'px';
       hud.style.top = Math.max(10, mouse.sy - 28) + 'px';
       hud.style.display = 'block';
     } else if (ap.snap) {
-      hud.textContent = `${ap.snap.type} (${fmtL(ap.snap.x)}, ${fmtL(ap.snap.y)})`;
+      hud.textContent = `${ap.snap.type} (${fmtL(ap.snap.x)}${unitMark()}, ${fmtL(ap.snap.y)}${unitMark()})`;
       hud.style.left = (mouse.sx + 14) + 'px'; hud.style.top = (mouse.sy - 24) + 'px';
       hud.style.display = 'block';
     } else {
@@ -7724,6 +9776,7 @@
   }
 
   function renderProperties() {
+    markSummary();
     poke(200);
     const body = document.getElementById('props-content');
     const u = unitLabel();
@@ -7859,6 +9912,22 @@
       for (let i = 0; i < pts.length - 1; i++) len += dist2D(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y);
       geoRows = `<tr><td>Control Pts</td><td>${e.points?.length || 0}</td></tr>
         <tr><td>Length (${u})</td><td>${fmtL(len)} ${u}</td></tr>`;
+    } else if (e.type === 'array') {
+      const p = e.p, num = (key, label, value) => `<tr><td>${label}</td><td><input class="prop-input p-arr" data-k="${key}" inputmode="decimal" value="${value}"/></td></tr>`;
+      geoRows = `<tr><td>Array</td><td>${{ rect: 'Rectangular', polar: 'Polar', path: 'Path (linear)' }[e.kind]}, ${arraySize(e.kind, p)} items</td></tr>` +
+        (e.kind === 'rect' ? num('rows', 'Rows', p.rows) + num('cols', 'Columns', p.cols) + num('rs', `Row spacing (${u})`, fmtL(Math.hypot(p.vx, p.vy))) + num('cs', `Column spacing (${u})`, fmtL(Math.hypot(p.ux, p.uy)))
+          : e.kind === 'polar' ? num('count', 'Items', p.count) + num('fill', 'Fill angle°', fmt(p.fill))
+          : num('count', 'Items', p.count) + num('cs', `Spacing (${u})`, fmtL(Math.hypot(p.ux, p.uy))) + num('ang', 'Path angle°', fmt(rad2deg(Math.atan2(p.uy, p.ux)))));
+    } else if (e.type === 'block') {
+      const sizes = dynNames.filter(n => n.split('_')[0] === e.name.split('_')[0]);
+      geoRows = `<tr><td>Block</td><td>${sizes.includes(e.name) ? `<select class="prop-input" id="p-bsize">${sizes.map(n => `<option ${n === e.name ? 'selected' : ''}>${n}</option>`).join('')}</select>` : e.name.replace(/[<>&]/g, '')}</td></tr>` +
+        `<tr><td>Position (${u})</td><td>${fmtL(e.x)}, ${fmtL(e.y)}</td></tr><tr><td>Scale</td><td><input class="prop-input" id="p-bsc" value="${fmt(Math.abs(e.sx))}"/></td></tr>` +
+        `<tr><td>Rotation°</td><td><input class="prop-input" id="p-brot" value="${fmt(rad2deg(e.rot))}"/></td></tr>`;
+    } else if (isCenterObj(e)) {
+      const names = e.type === 'centermark' ? ['Right', 'Top', 'Left', 'Bottom'] : ['Start', 'End'];
+      geoRows = `<tr><td>Associative</td><td>${e.src === undefined ? 'No' : 'Yes'}</td></tr>` +
+        names.map((n, i) => `<tr><td>${n} overrun (${u})</td><td><input type="text" inputmode="decimal" class="prop-input p-cexe" data-i="${i}" value="${fmtL(e.exe[i])}"/></td></tr>`).join('') +
+        (e.type === 'centermark' ? `<tr><td>Extensions</td><td><input type="checkbox" id="p-cext" ${e.ext === false ? '' : 'checked'}/></td></tr>` : '');
     } else if (e.type === 'point') {
       geoRows = `<tr><td>Position (${u})</td><td>${fmtL(e.x)}, ${fmtL(e.y)}</td></tr>`;
     } else if (e.type === 'xline' || e.type === 'ray') {
@@ -7977,6 +10046,30 @@
     if (pery) pery.onchange = ev => { const v = calc(ev.target.value); if (v > 0) { saveState(); e.ry = Math.max(0.1, v * unitF()); renderProperties(); } };
     const perot = document.getElementById('p-erot');
     if (perot) perot.onchange = ev => { const v = calc(ev.target.value); if (Number.isFinite(v)) { saveState(); e.rotation = deg2rad(v); poke(200); } };
+    document.querySelectorAll('.p-cexe').forEach(inp => {
+      inp.onchange = ev => { const v = calc(ev.target.value); if (v >= 0) { saveState(); e.exe = [...e.exe]; e.exe[+inp.dataset.i] = v * unitF(); poke(200); } };
+    });
+    const pcext = document.getElementById('p-cext');
+    if (pcext) pcext.onchange = ev => { saveState(); e.ext = ev.target.checked; poke(200); };
+    const bind = (id, apply) => { const el = document.getElementById(id); if (el) el.onchange = () => { saveState(); apply(el.value); renderProperties(); poke(200); }; };
+    document.querySelectorAll('.p-arr').forEach(inp => {
+      inp.onchange = () => {
+        const v = calc(inp.value), k = inp.dataset.k, p = { ...e.p };
+        const length = (x, y) => { const l = Math.hypot(e.p[x], e.p[y]) || 1; p[x] = e.p[x] / l * v * unitF(); p[y] = e.p[y] / l * v * unitF(); };
+        if (!Number.isFinite(v)) { showToast('Enter a number'); return renderProperties(); }
+        if (k === 'rows' || k === 'cols') p[k] = Math.max(1, Math.min(50, Math.round(v)));
+        else if (k === 'count') p.count = Math.max(2, Math.min(200, Math.round(v)));
+        else if (k === 'fill' && v) p.fill = v;
+        else if (k === 'cs' && v) length('ux', 'uy');
+        else if (k === 'rs' && v) length('vx', 'vy');
+        else if (k === 'ang') { const l = Math.hypot(p.ux, p.uy); p.ux = l * Math.cos(deg2rad(v)); p.uy = l * Math.sin(deg2rad(v)); }
+        if (arraySize(e.kind, p) * e.src.length > 4000) { showToast('Array too large (max 4000 objects)'); return renderProperties(); }
+        saveState(); e.p = p; renderProperties(); poke(200);
+      };
+    });
+    bind('p-bsize', name => { const def = findBlockDef(name); e.name = name; e.def = def; });
+    bind('p-bsc', v => { const k = calc(v); if (k > 0) { e.sy = k * Math.sign(e.sy); e.sx = k; } });
+    bind('p-brot', v => { const a = calc(v); if (Number.isFinite(a)) e.rot = deg2rad(a); });
     const pxang = document.getElementById('p-xang');
     if (pxang) pxang.onchange = ev => { const v = calc(ev.target.value); if (Number.isFinite(v)) { saveState(); e.angle = deg2rad(v); poke(200); } };
     const pt = document.getElementById('p-txt');
@@ -8147,6 +10240,7 @@
   }
 
   function updateTaperConePreview() {
+    markSummary();
     drawConePreview();
     const el = document.getElementById('tc-preview-stats');
     const c = calcTaperCone();
@@ -8323,6 +10417,7 @@
   }
 
   function updateMiter() {
+    markSummary();
     const m = calcMiter(), stats = mbEl('stats');
     mbEl('plot').disabled = !!m.error;
     if (m.error) { stats.textContent = m.error; drawFabPreview(mbEl('canvas'), []); return; }
@@ -8720,7 +10815,7 @@
     if (document.getElementById('modal-nest')?.classList.contains('open') && typeof renderNestPartsList === 'function') { renderNestPartsList(); renderNestStats(); }
     if (document.getElementById('modal-cutlist')?.classList.contains('open') && typeof renderCutlistItems === 'function') { renderCutlistItems(); drawCutlistPreview(); if (clResult && typeof renderCutlistStats === 'function') renderCutlistStats(); }
     if (typeof syncQuickPartsUnits === 'function') syncQuickPartsUnits(prevUnit);
-    document.getElementById('coord-readout').textContent = `${fmtL(mouse.wx)}, ${fmtL(mouse.wy)}, ${fmtL(0)}`;
+    document.getElementById('coord-readout').textContent = [mouse.wx, mouse.wy, 0].map(v => fmtL(v) + unitMark()).join(', ');
     renderProperties();
     if (cmd.active && cmd.phase === 'ACTION' && ['FILLET', 'CHAMFER', 'OFFSET'].includes(cmd.active) && !cmd.data.awaiting && !cmd.data.first && !cmd.data.target) {
       enterActionPrompt(cmd.active);
@@ -8734,6 +10829,7 @@
     cvEl('out').innerHTML = Number.isFinite(mm)
       ? `${fmt(mm, 3)} mm = ${fmt(mm / 25.4, 4)} in<br>On paper at 1:${fmt(n, 2)}: ${fmt(mm / n, 3)} mm (${fmt(mm / n / 25.4, 4)} in)<br>Real size if this is a paper length at 1:${fmt(n, 2)}: ${fmt(mm * n, 3)} mm` : '';
   }
+  document.getElementById('st-drive').onclick = toggleDrive;
   document.getElementById('st-unit').onclick = () => {
     const prevUnit = unitMode;
     unitMode = unitMode === 'mm' ? 'in' : 'mm';
@@ -8806,6 +10902,7 @@
   };
 
   function updatePipe() {
+    markSummary();
     const m = calcPipe(), stats = ppEl('stats');
     ppEl('plot').disabled = !!m.error;
     const uf = unitF();
@@ -8992,6 +11089,7 @@
   }
 
   function updateEcc() {
+    markSummary();
     const m = calcEccentric(), stats = ecEl('stats');
     ecEl('plot').disabled = !!m.error;
     let D = calc(ecEl('D').value), d = calc(ecEl('d').value), H = calc(ecEl('H').value), e = calc(ecEl('e').value) || 0, t = Math.max(0, calc(ecEl('t').value) || 0);
@@ -9222,7 +11320,7 @@
   }
 
   let plotIds = new Set();
-  const plotList = cfg => (cfg.area === 'selected' ? entities.filter(e => plotIds.has(e.id)) : entities).filter(e => getLayer(e.layer).visible);
+  const plotList = cfg => (syncCenterObjects(), withCenterParts((cfg.area === 'selected' ? entities.filter(e => plotIds.has(e.id)) : entities).filter(e => getLayer(e.layer).visible)));
 
   function selectionExtents(list) {
     if (!list || !list.length) return { minX: 0, minY: 0, maxX: 1, maxY: 1 };
@@ -9557,6 +11655,7 @@
   }
 
   function updatePlotPreview() {
+    markSummary();
     const cfg = getPlotCfg();
     document.getElementById('plot-lw-val').textContent = cfg.lw.toFixed(1);
     const pc = document.getElementById('plot-preview-canvas'), pctx = pc.getContext('2d');
@@ -9616,6 +11715,7 @@
   }
 
   function exportDXF() {
+    if (!openContourGate('Export DXF')) return;
     if (!entities.some(e => getLayer(e.layer).visible)) { showToast('Nothing to export'); return; }
     const ext = getDrawingExtents();
     const th = Math.max(2.5, Math.max(ext.maxX - ext.minX, ext.maxY - ext.minY) / 100);
@@ -9785,8 +11885,10 @@
 
     const arrSz = th * 0.9;
     const xlineSpan = Math.max(500, Math.hypot(ext.maxX - ext.minX, ext.maxY - ext.minY) * 1.5);
-    entities.forEach(e => {
+    syncCenterObjects();
+    const emit = e => {
       if (!getLayer(e.layer).visible) return;
+      if (e.type === 'block') { put('INSERT', e.layer, 2, e.name, 10, e.x, 20, e.y, 30, 0, 41, Math.abs(e.sx), 42, e.sy, 50, rad2deg(e.rot)); return; }
       const L = e.layer, ex = entStyle(e), lines = () => entityLines(e).forEach(g => line(L, g, ex));
       if (e.type === 'circle') put('CIRCLE', L, ...ex, 10, e.cx, 20, e.cy, 30, 0, 40, e.r);
       else if (e.type === 'arc') arc(L, e.cx, e.cy, e.r, e.startAngle, e.endAngle, ex);
@@ -9867,7 +11969,20 @@
       } else if (entityLines(e).length) lines();
       else skipped++;
       if (e.type.startsWith('dim') && dimFlagged(e)) caution(e);
-    });
+    };
+    const defs = new Map(entities.filter(e => e.type === 'block').map(e => [e.name, e.def]));
+    if (defs.size) {
+      const head = out; out = '';
+      defs.forEach((def, name) => {
+        put('BLOCK', '0', 2, name, 70, 0, 10, 0, 20, 0, 30, 0);
+        withCenterParts(def).forEach(emit);
+        put('ENDBLK', '0');
+      });
+      const marker = '0\nSECTION\n2\nENTITIES\n';
+      out = head.replace(marker, () => '0\nSECTION\n2\nBLOCKS\n' + out + '0\nENDSEC\n' + marker);
+    }
+    withCenterParts(entities.filter(e => e.type !== 'block')).forEach(emit);
+    entities.filter(e => e.type === 'block').forEach(emit);
     out += '0\nENDSEC\n0\nEOF\n';
     downloadFile('metrizcad_drawing.dxf', out, 'application/dxf');
     showToast(skipped ? `DXF exported. ${skipped} object(s) were not included.` : 'Exported R12 DXF with hatches, tables, linetypes & colors');
@@ -9933,6 +12048,7 @@
   }
 
   function exportSVG() {
+    if (!openContourGate('Export SVG')) return;
     if (!entities.some(e => getLayer(e.layer).visible)) { showToast('Nothing to export'); return; }
     const ext = getDrawingExtents(), m = 10, pad = 8;
     const pw = Math.max(20, ext.maxX - ext.minX) + 2 * (m + pad), ph = Math.max(20, ext.maxY - ext.minY) + 2 * (m + pad);
@@ -10486,6 +12602,11 @@
         const avgScale = (asx + asy) / 2;
         const nonUniform = Math.abs(asx - asy) > 1e-4;
         const mirrored = (item.sx * item.sy) < 0;
+        if (!depth && !nonUniform && item.rows === 1 && item.cols === 1 && item.name[0] !== '*') {
+          const def = clone(childEnts).map((e, i) => { transformEntity(e, (x, y) => ({ x: x - blk.baseX, y: y - blk.baseY }), 0, 1, false); return { ...e, id: i + 1 }; });
+          out.push({ id: nextId++, type: 'block', layer: item.layer, color: item.color, name: item.name, x: item.x, y: item.y, sx: asx * Math.sign(item.sx || 1), sy: asy * Math.sign(item.sy || 1), rot: item.rot, def });
+          continue;
+        }
         for (let r = 0; r < item.rows && out.length + expanded.length < MAX_DXF_ENTS; r++) {
           for (let c = 0; c < item.cols && out.length + expanded.length < MAX_DXF_ENTS; c++) {
             const ox = item.x + c * item.colStep * cos - r * item.rowStep * sin;
@@ -11339,6 +13460,25 @@
     const src = entities.filter(e => selectedIds.has(e.id));
     if (!src.length) { showToast('Select objects first'); return; }
     const uf = unitF(), MAX_NEW_ENTS = 4000;
+    if (document.getElementById('arr-assoc').checked && !src.some(e => e.type === 'array')) {
+      const val = (id, d) => { const v = calc(document.getElementById('arr-' + id).value); return Number.isFinite(v) ? v : d; };
+      const n = (id, d, lo, hi) => Math.max(lo, Math.min(hi, Math.round(val(id, d))));
+      const ang = deg2rad(val('pang', 0)), step = val('pstep', 30 / uf) * uf;
+      const p = type === 'polar' ? { cx: val('cx', 0) * uf, cy: val('cy', 0) * uf, count: n('count', 6, 2, 200), fill: val('angle', 360) || 360 }
+        : type === 'path' ? { count: n('pcount', 5, 2, 200), ux: step * Math.cos(ang), uy: step * Math.sin(ang) }
+        : { rows: n('rows', 2, 1, 50), cols: n('cols', 3, 1, 50), ux: val('cstep', 30 / uf) * uf, uy: 0, vx: 0, vy: val('rstep', 30 / uf) * uf };
+      if (arraySize(type, p) * src.length > MAX_NEW_ENTS) { showToast(`Array too large (max ${MAX_NEW_ENTS} objects)`); return; }
+      saveState();
+      const a = { id: nextId++, type: 'array', kind: type, layer: src[0].layer, color: 'BYLAYER', src: src.map(e => cloneEntity(e, false)), p };
+      const gone = new Set(src);
+      entities = entities.filter(e => !gone.has(e));
+      entities.push(a);
+      selectedIds.clear(); selectedIds.add(a.id);
+      document.getElementById('modal-array').classList.remove('open');
+      renderProperties(); poke(200);
+      logCmd(`Associative ${type} array created. Edit it in Properties.`, 'ok');
+      return;
+    }
     if (type === 'polar') {
       const cx = (calc(document.getElementById('arr-cx').value) || 0) * uf, cy = (calc(document.getElementById('arr-cy').value) || 0) * uf;
       const count = Math.max(2, Math.min(200, Math.round(calc(document.getElementById('arr-count').value) || 6)));
@@ -11991,6 +14131,8 @@
   }
 
   function addEntitiesAsNestPart(srcEnts) {
+    syncCenterObjects();
+    srcEnts = withCenterParts(srcEnts.filter(Boolean));
     const cutEnts = filterNestCutEntities(srcEnts);
     if (!cutEnts.length) {
       showToast('No cut geometry found (DIM, TEXT, CENTER, and HATCH are ignored)');
@@ -11998,7 +14140,8 @@
     }
     const geom = extractPartContours(cutEnts);
     if (hasOpenProfile(geom)) {
-      showToast('Open profile: close the outline (or select the whole outline) before adding it to nesting', 4500);
+      showOpenEnds(findOpenEnds(srcEnts));
+      showToast('Open profile: the loose ends are marked. Close the outline (or select all of it) before nesting.', 4500);
       return false;
     }
     const markEnts = srcEnts.filter(e => e && NEST_CUT_TYPES.has(e.type) && NEST_MARK_LAYERS.has((e.layer || '').toUpperCase()) && getLayer(e.layer).visible);
@@ -12353,6 +14496,7 @@
   const nestPause = () => new Promise(resolve => { const ch = new MessageChannel(); ch.port1.onmessage = () => resolve(); ch.port2.postMessage(0); });
   let nestRun = 0, nestBusy = false;
   function setNestBusy(busy) {
+    markSummary();
     nestBusy = busy;
     $n('run').textContent = busy ? 'Cancel' : 'Run Auto-Nest';
     if (busy) $n('plot').disabled = true;
@@ -12517,6 +14661,7 @@
   }
 
   function renderNestStats() {
+    markSummary();
     const el = $n('stats');
     if (!nestResult) {
       el.innerHTML = '<div style="color:#94a3b8">Click <b>Run Auto-Nest</b> to compute optimal true-shape sheet layouts.</div>';
@@ -12729,6 +14874,7 @@
   }
 
   function openNestModal() {
+    markSummary();
     syncModalLengthUnits('modal-nest', NEST_LEN_IDS);
     syncNestPresets();
     renderNestPartsList();
@@ -13320,6 +15466,7 @@
   }
 
   function runCutlistOptimize() {
+    markSummary();
     if (!clGroups.length) {
       $cl('stats').innerHTML = '<span style="color:#f87171">Add at least one profile and cut length.</span>';
       return;
@@ -13405,6 +15552,7 @@
   }
 
   function renderCutlistStats() {
+    markSummary();
     if (!clResult) return;
     const { groups: groupResults, totalBars, overallUtil, anyWeight, totalStockWt, totalNetWt } = clResult;
     const u = unitLabel();
@@ -13657,6 +15805,7 @@
   }
 
   function openCutlistModal() {
+    markSummary();
     syncModalLengthUnits('modal-cutlist', CL_LEN_IDS);
     syncCutlistPresets();
     if (!$cl('section').options.length) configureProfileFields($cl('type').value);
@@ -15009,6 +17158,7 @@
   }
 
   function updateShaftPreview() {
+    markSummary();
     const cv = $sh('canvas'), g = cv.getContext('2d');
     const sg = computeShaftGeometry();
     const u = unitLabel();
@@ -15928,6 +18078,7 @@
   }
 
   function updateGearPreview() {
+    markSummary();
     const cv = $gr('canvas'), g = cv.getContext('2d');
     const gr = calcGear();
     const u = unitLabel();
@@ -16763,6 +18914,7 @@
   }
 
   function updateBearingPreview() {
+    markSummary();
     const cv = $br('canvas'), g = cv.getContext('2d');
     const br = calcBearing(), u = unitLabel();
     g.clearRect(0, 0, cv.width, cv.height);
@@ -17349,6 +19501,7 @@
   }
 
   function updateScrewPreview() {
+    markSummary();
     const cv = $sc('canvas'), g = cv.getContext('2d');
     const s = calcScrewConveyor(), u = unitLabel();
     g.clearRect(0, 0, cv.width, cv.height);
@@ -17904,6 +20057,7 @@
   }
 
   function updateFlangePreview() {
+    markSummary();
     const cv = $fl('canvas'), g = cv.getContext('2d');
     const fl = calcFlange(), u = unitLabel();
     g.clearRect(0, 0, cv.width, cv.height);
