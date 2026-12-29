@@ -1350,6 +1350,7 @@
     </div>
 
     <div class="status-right">
+      <button class="st-btn" id="st-sym" title="Live Symmetry (SYMDRAW)">SYM</button>
       <button class="st-btn" id="st-drive" title="Drive Geometry: edited dimension values resize the geometry (DRIVE)">DRIVE</button>
       <button class="st-btn" id="st-unit" title="Drawing units shown and typed: click to switch millimetres / inches">MM</button>
       <button class="st-btn" id="st-prec" title="Decimal places shown: click to cycle">0.00</button>
@@ -1657,7 +1658,7 @@
   <div class="cad-modal" style="width:460px">
     <div class="cad-modal-header"><span>MetrizCad — Command Reference</span><button class="qat-btn" id="help-close">✕</button></div>
     <div class="cad-modal-body" style="font-family:var(--font-mono);font-size:11px;line-height:1.6">
-      <div><strong style="color:var(--acad-blue-soft)">DRAW:</strong> L (Line), PL (Polyline), C (Circle), REC (Rect), A (Arc), EL (Ellipse), POL (Polygon), SPL (Spline), XL (XLine), RAY (Ray), HM (Hover Measure on/off, D freezes), OC (Open-Contour Check), CLEANUP (Geometry Cleanup), DCO (Continue Dim), DBA (Baseline Dim), LEN (Lengthen), BR (Break), J (Join), QS (Quick Select), SS (Select Similar), B (Block), I (Insert), CM (Centermark), CL (Centerline), PO (Point), PTYPE (Point Style), H (Hatch)</div>
+      <div><strong style="color:var(--acad-blue-soft)">DRAW:</strong> L (Line), PL (Polyline), C (Circle), REC (Rect), A (Arc), EL (Ellipse), POL (Polygon), SPL (Spline), XL (XLine), RAY (Ray), HM (Hover Measure on/off, D freezes), OC (Open-Contour Check), CLEANUP (Geometry Cleanup), DCO (Continue Dim), DBA (Baseline Dim), SYM (Live Symmetry), LEN (Lengthen), BR (Break), J (Join), QS (Quick Select), SS (Select Similar), B (Block), I (Insert), CM (Centermark), CL (Centerline), PO (Point), PTYPE (Point Style), H (Hatch)</div>
       <div><strong style="color:var(--acad-blue-soft)">MODIFY:</strong> M (Move), CO (Copy), CB (Copy Base), CUTBASE (Move to Tab), PASTE, RO (Rotate), MI (Mirror), AL (Align), SC (Scale), S (Stretch), O (Offset), TR (Trim), EX (Extend), F (Fillet), CHA (Chamfer), AR (Array), MA (Match Properties), X (Explode), E (Erase)</div>
       <div><strong style="color:var(--acad-blue-soft)">ANNOTATE:</strong> T (Text), MLEADER, DIM (Linear), DAL (Aligned), DAN (Angular), DAR (Arc Length), DRA (Radius), DDI (Diameter), DOR (Ordinate), TB (Table), DI (Distance), AA (Area)</div>
       <div><strong style="color:var(--acad-blue-soft)">INPUT:</strong> Type numbers directly while drawing. For <b>RECT</b>: type Width, press <b>Tab</b>, type Height, Enter. For <b>LINE/PLINE</b>: type Length, press <b>Tab</b>, type Angle°, Enter.</div>
@@ -3210,12 +3211,14 @@
     redoStack.push(captureHistorySnap());
     restoreHistorySnap(undoStack.pop());
     logCmd('Undo.', 'info');
+    symRebase();
   }
   function redo() {
     if (!redoStack.length) { showToast('Nothing to redo'); return; }
     undoStack.push(captureHistorySnap());
     restoreHistorySnap(redoStack.pop());
     logCmd('Redo.', 'info');
+    symRebase();
   }
 
   // =========================================================================
@@ -4228,6 +4231,7 @@
   function computeActivePoint(wx, wy) {
     if ((cmd.active === 'DIMCONTINUE' || cmd.active === 'DIMBASELINE') && dimChainState().select) return { x: wx, y: wy, snap: null };
     if (cmd.active === 'LENGTHEN' && !cmd.data.pick && !cmd.data.ask) return { x: wx, y: wy, snap: null };
+    if (cmd.active === 'SYMAXIS') return { x: wx, y: wy, snap: null };
     if (cmd.active === 'BREAK' && !cmd.data.ent) return { x: wx, y: wy, snap: null };
     if (['TRIM', 'EXTEND', 'FILLET', 'CHAMFER', 'MATCHPROP', 'CENTERMARK', 'CENTERLINE', 'CENTERDISASSOCIATE', 'CENTERREASSOCIATE', 'BEDIT'].includes(cmd.active)) return { x: wx, y: wy, snap: null };
     let px = wx, py = wy, snap = null;
@@ -4361,7 +4365,7 @@
       if (found) return found;
     }
     // Nearest is only a fallback, and never pulls off a locked angle. Area picks (HATCH, AREA) need the raw point
-    if (!snap && !locked && settings.osnap && settings.snaps.near && cmd.active && cmd.phase === 'ACTION' && !['HATCH', 'AREA'].includes(cmd.active)) {
+    if (!snap && !locked && settings.osnap && settings.snaps.near && ((cmd.active && cmd.phase === 'ACTION') || gripDrag?.started) && !['HATCH', 'AREA'].includes(cmd.active)) {
       const near = nearestOnGeometry(wx, wy, 8 / camera.zoom);
       if (near) { px = near.x; py = near.y; snap = { x: near.x, y: near.y, type: 'NEAR' }; }
     }
@@ -4443,7 +4447,7 @@
   const COMMANDS = {
     L: 'LINE', LINE: 'LINE', PL: 'PLINE', PLINE: 'PLINE', C: 'CIRCLE', CIRCLE: 'CIRCLE',
     REC: 'RECT', RECT: 'RECT', A: 'ARC', ARC: 'ARC', EL: 'ELLIPSE', ELLIPSE: 'ELLIPSE',
-    POL: 'POLYGON', POLYGON: 'POLYGON', SPL: 'SPLINE', SPLINE: 'SPLINE', XL: 'XLINE', XLINE: 'XLINE', RAY: 'RAY', DCO: 'DIMCONTINUE', DIMCONTINUE: 'DIMCONTINUE', DIMCONT: 'DIMCONTINUE', DBA: 'DIMBASELINE', DIMBASELINE: 'DIMBASELINE', DIMBASE: 'DIMBASELINE', HM: 'HOVERMEASURE', HOVERMEASURE: 'HOVERMEASURE', OC: 'OPENCHECK', OPENCHECK: 'OPENCHECK', CLEANUP: 'CLEANUP', COUNT: 'COUNT', DRIVE: 'DRIVE', LEN: 'LENGTHEN', LENGTHEN: 'LENGTHEN', BR: 'BREAK', BREAK: 'BREAK', J: 'JOIN', JOIN: 'JOIN', B: 'BLOCK', BLOCK: 'BLOCK', I: 'INSERT', INSERT: 'INSERT', BEDIT: 'BEDIT', BCLOSE: 'BCLOSE', QS: 'QSELECT', QSELECT: 'QSELECT', SS: 'SELECTSIMILAR', SELECTSIMILAR: 'SELECTSIMILAR', CM: 'CENTERMARK', CENTERMARK: 'CENTERMARK', CENTERDISASSOCIATE: 'CENTERDISASSOCIATE', CENTERREASSOCIATE: 'CENTERREASSOCIATE', CL: 'CENTERLINE', CENTERLINE: 'CENTERLINE', PO: 'POINT', POINT: 'POINT', PTYPE: 'PTYPE', DDPTYPE: 'PTYPE',
+    POL: 'POLYGON', POLYGON: 'POLYGON', SPL: 'SPLINE', SPLINE: 'SPLINE', XL: 'XLINE', XLINE: 'XLINE', RAY: 'RAY', DCO: 'DIMCONTINUE', DIMCONTINUE: 'DIMCONTINUE', DIMCONT: 'DIMCONTINUE', DBA: 'DIMBASELINE', DIMBASELINE: 'DIMBASELINE', DIMBASE: 'DIMBASELINE', HM: 'HOVERMEASURE', HOVERMEASURE: 'HOVERMEASURE', OC: 'OPENCHECK', OPENCHECK: 'OPENCHECK', CLEANUP: 'CLEANUP', COUNT: 'COUNT', DRIVE: 'DRIVE', SYM: 'SYMDRAW', SYMDRAW: 'SYMDRAW', SYMAXIS: 'SYMAXIS', LEN: 'LENGTHEN', LENGTHEN: 'LENGTHEN', BR: 'BREAK', BREAK: 'BREAK', J: 'JOIN', JOIN: 'JOIN', B: 'BLOCK', BLOCK: 'BLOCK', I: 'INSERT', INSERT: 'INSERT', BEDIT: 'BEDIT', BCLOSE: 'BCLOSE', QS: 'QSELECT', QSELECT: 'QSELECT', SS: 'SELECTSIMILAR', SELECTSIMILAR: 'SELECTSIMILAR', CM: 'CENTERMARK', CENTERMARK: 'CENTERMARK', CENTERDISASSOCIATE: 'CENTERDISASSOCIATE', CENTERREASSOCIATE: 'CENTERREASSOCIATE', CL: 'CENTERLINE', CENTERLINE: 'CENTERLINE', PO: 'POINT', POINT: 'POINT', PTYPE: 'PTYPE', DDPTYPE: 'PTYPE',
     H: 'HATCH', HATCH: 'HATCH', M: 'MOVE', MOVE: 'MOVE', CO: 'COPY', CP: 'COPY', COPY: 'COPY',
     O: 'OFFSET', OFFSET: 'OFFSET', E: 'ERASE', ERASE: 'ERASE', TR: 'TRIM', TRIM: 'TRIM', X: 'EXPLODE', EXPLODE: 'EXPLODE',
     EX: 'EXTEND', EXTEND: 'EXTEND', F: 'FILLET', FILLET: 'FILLET', CHA: 'CHAMFER', CHAMFER: 'CHAMFER',
@@ -4512,6 +4516,7 @@
       SPLINE: ['Specify first spline point:'],
       XLINE: ['Specify a point on construction line:'],
       RAY: ['Specify start point:'],
+      SYMAXIS: ['Pick the symmetry axis (centerline or straight edge):'],
       LENGTHEN: ['Select an object to measure, or choose a method:'],
       DIMCONTINUE: ['Specify second extension line origin:'],
       DIMBASELINE: ['Specify second extension line origin:'],
@@ -6442,6 +6447,220 @@
     return true;
   }
 
+  // ---- SYMDRAW: live symmetry about a picked axis. Each object off the axis keeps a mirrored partner; whatever
+  // happens to one (draw, trim, fillet, grip, erase) is applied to the other on the next frame
+  let sym = null;                                  // { a, b, doc, seen: Map id -> signature, pair: Map id -> id }
+  const SYM_TYPES = ['line', 'circle', 'arc', 'polyline', 'rect', 'polygon', 'ellipse', 'spline', 'point', 'hatch', 'block', 'xline', 'ray', 'centermark', 'centerline'];
+  const symTakes = e => SYM_TYPES.includes(e.type) && getLayer(e.layer).visible && !getLayer(e.layer).locked && !symIsAxis(e);
+
+  function symReflect(p) {
+    const { a, b } = sym, dx = b.x - a.x, dy = b.y - a.y, t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy);
+    return { x: 2 * (a.x + dx * t) - p.x, y: 2 * (a.y + dy * t) - p.y };
+  }
+  const symOnAxis = p => dist2D(p.x, p.y, symReflect(p).x, symReflect(p).y) < 2e-4;
+  // a line lying along the axis (the centerline itself) is left alone
+  function symIsAxis(e) {
+    if (e.type === 'line') return symOnAxis({ x: e.x1, y: e.y1 }) && symOnAxis({ x: e.x2, y: e.y2 });
+    return e.type === 'xline' && symOnAxis({ x: e.x, y: e.y }) && symOnAxis({ x: e.x + Math.cos(e.angle), y: e.y + Math.sin(e.angle) });
+  }
+
+  function symMirror(e) {
+    let copy = cloneEntity(e, false);
+    const { a, b } = sym, square = Math.abs(a.x - b.x) < 1e-9 || Math.abs(a.y - b.y) < 1e-9;
+    // a rectangle stays a rectangle only for a horizontal or vertical axis
+    if (copy.type === 'rect' && !square) {
+      const s0 = { x: copy.x1, y: copy.y1 }, s1 = { x: copy.x2, y: copy.y2 };
+      copy = { id: copy.id, type: 'polyline', layer: copy.layer, color: copy.color, ...(copy.linetype ? { linetype: copy.linetype } : {}), points: [s0, { x: s1.x, y: s0.y }, s1, { x: s0.x, y: s1.y }, { ...s0 }] };
+    }
+    const fn = (x, y) => symReflect({ x, y }), axisAngle = Math.atan2(b.y - a.y, b.x - a.x);
+    transformEntity(copy, fn, 2 * axisAngle, 1, true);
+    return copy;
+  }
+
+  // geometry and style as text, independent of drawing direction, so a shape equal to its own mirror is recognised
+  function symSig(e) {
+    const r = v => Math.round(v * 1e3) || 0, pt = p => `${r(p.x)} ${r(p.y)}`, head = `${e.type}|${e.layer}|${e.color}|${e.linetype || ''}|`;
+    if (e.type === 'line') return head + [pt({ x: e.x1, y: e.y1 }), pt({ x: e.x2, y: e.y2 })].sort();
+    if (e.type === 'rect') return head + [r(Math.min(e.x1, e.x2)), r(Math.min(e.y1, e.y2)), r(Math.max(e.x1, e.x2)), r(Math.max(e.y1, e.y2))];
+    if (e.type === 'circle') return head + [r(e.cx), r(e.cy), r(e.r)];
+    if (e.type === 'arc') return head + [r(e.cx), r(e.cy), r(e.r), pt({ x: e.cx + e.r * Math.cos(e.startAngle), y: e.cy + e.r * Math.sin(e.startAngle) }), pt({ x: e.cx + e.r * Math.cos(e.endAngle), y: e.cy + e.r * Math.sin(e.endAngle) })];
+    if (e.type === 'polyline') { const f = e.points.map(pt).join(), g = [...e.points].reverse().map(pt).join(); return head + (f < g ? f : g); }
+    const { id, ...rest } = e;
+    return head + JSON.stringify(rest, (k, v) => (typeof v === 'number' ? r(v) : v));
+  }
+
+  function symLink(x, y) { sym.pair.set(x, y); sym.pair.set(y, x); }
+  // remember the drawing as it is now, pairing objects that are already mirror images (start, and after undo)
+  function symRebase() {
+    if (!sym) return;
+    const list = entities.filter(symTakes), bySig = new Map();
+    sym.seen = new Map(); sym.pair = new Map();
+    list.forEach(e => { const k = symSig(e); sym.seen.set(e.id, k); (bySig.get(k) || bySig.set(k, []).get(k)).push(e.id); });
+    list.forEach(e => {
+      if (sym.pair.has(e.id)) return;
+      const other = (bySig.get(symSig(symMirror(e))) || []).find(id => id !== e.id && !sym.pair.has(id));
+      if (other !== undefined) symLink(e.id, other);
+    });
+  }
+
+  function symSync() {
+    if (!sym) return;
+    if (sym.doc !== docs[activeDoc]) { symStop('Symmetry off: it belongs to one drawing'); return; }
+    const now = new Map(entities.filter(symTakes).map(e => [e.id, e]));
+    const changed = [], added = [];
+    now.forEach((e, id) => { if (!sym.seen.has(id)) added.push(e); else if (sym.seen.get(id) !== symSig(e)) changed.push(e); });
+    const removed = [...sym.seen.keys()].filter(id => !now.has(id) && !entities.some(e => e.id === id));
+    if (!changed.length && !added.length && !removed.length) return;
+    const drop = new Set();
+    removed.forEach(id => {                                   // erased, trimmed or exploded: the partner goes too
+      const other = sym.pair.get(id);
+      sym.seen.delete(id); sym.pair.delete(id);
+      if (other !== undefined) { sym.pair.delete(other); sym.seen.delete(other); if (now.has(other)) drop.add(other); }
+    });
+    if (drop.size) entities = entities.filter(e => !drop.has(e.id));
+    const done = new Set(drop);
+    const existing = new Map();
+    now.forEach(e => { if (!drop.has(e.id)) existing.set(symSig(e), e.id); });
+    [...changed, ...added].forEach(e => {
+      if (done.has(e.id)) return;
+      done.add(e.id);
+      const image = symMirror(e), imageSig = symSig(image), own = symSig(e);
+      sym.seen.set(e.id, own);
+      let other = sym.pair.get(e.id), twin = other !== undefined && entities.find(q => q.id === other);
+      if (imageSig === own) {                                 // symmetric by itself: no partner needed
+        if (twin) { entities = entities.filter(q => q !== twin); sym.seen.delete(other); sym.pair.delete(other); sym.pair.delete(e.id); }
+        return;
+      }
+      if (twin) {
+        const keep = twin.id;
+        Object.keys(twin).forEach(k => delete twin[k]);
+        Object.assign(twin, image, { id: keep });
+      } else if (existing.has(imageSig) && existing.get(imageSig) !== e.id) {
+        symLink(e.id, existing.get(imageSig)); return;        // already drawn on the other side
+      } else {
+        twin = { ...image, id: nextId++ };
+        entities.push(twin); symLink(e.id, twin.id);
+      }
+      sym.seen.set(twin.id, symSig(twin)); done.add(twin.id); existing.set(symSig(twin), twin.id);
+    });
+    geomVersion++; poke(100);
+  }
+
+  function symStop(message) {
+    sym = null;
+    document.getElementById('st-sym').classList.remove('active');
+    if (message) showToast(message);
+    poke(200);
+  }
+  function toggleSymmetry() {
+    if (sym) { symStop('Symmetry off'); return; }
+    startCommand('SYMAXIS');
+  }
+  function pickSymmetryAxis(pt) {
+    const tol = 10 / camera.zoom;
+    let best = null, bestD = tol;
+    entities.forEach(e => {
+      if (!getLayer(e.layer).visible) return;
+      const c = Math.cos(e.angle), n = Math.sin(e.angle);
+      const segs = e.type === 'xline' ? [{ x1: e.x - 1e5 * c, y1: e.y - 1e5 * n, x2: e.x + 1e5 * c, y2: e.y + 1e5 * n }]
+        : ['line', 'centerline', 'rect', 'polyline'].includes(e.type) ? getEntitySegments(e) : [];
+      segs.forEach(g => { const d = distPointToSeg(pt.x, pt.y, g.x1, g.y1, g.x2, g.y2); if (d < bestD && dist2D(g.x1, g.y1, g.x2, g.y2) > 1e-6) { bestD = d; best = g; } });
+    });
+    if (!best) { showToast('Click on a centerline or straight edge'); return; }
+    const len = dist2D(best.x1, best.y1, best.x2, best.y2), ux = (best.x2 - best.x1) / len, uy = (best.y2 - best.y1) / len;
+    sym = { a: { x: best.x1, y: best.y1 }, b: { x: best.x1 + ux, y: best.y1 + uy }, doc: docs[activeDoc], seen: new Map(), pair: new Map() };
+    symRebase();
+    document.getElementById('st-sym').classList.add('active');
+    cancelCommand();
+    showToast('Symmetry ON: what you draw or change is mirrored. SYM turns it off.', 4000);
+  }
+
+  // the axis, and a ghost of what is being drawn on the other side
+  function drawSymmetry(ap) {
+    if (!sym) return;
+    const line = (p, q) => { const a = worldToScreen(p.x, p.y), z = worldToScreen(q.x, q.y); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(z.x, z.y); ctx.stroke(); };
+    const { a, b } = sym, ux = b.x - a.x, uy = b.y - a.y, mid = screenToWorld(canvas.width / 2 / (window.devicePixelRatio || 1), canvas.height / 2 / (window.devicePixelRatio || 1));
+    const t = (mid.x - a.x) * ux + (mid.y - a.y) * uy, far = (canvas.width + canvas.height) / camera.zoom;
+    ctx.save(); ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 1.2; ctx.setLineDash([14, 5, 3, 5]);
+    line({ x: a.x + ux * (t - far), y: a.y + uy * (t - far) }, { x: a.x + ux * (t + far), y: a.y + uy * (t + far) });
+    if (cmd.active && cmd.phase === 'ACTION') {
+      ctx.globalAlpha = 0.75; ctx.setLineDash([5, 4]);
+      const p = cmd.pts, m = symReflect, cursor = m(ap);
+      if (['LINE', 'PLINE', 'SPLINE'].includes(cmd.active)) [...p, ap].forEach((q, i, all) => { if (i && (cmd.active !== 'LINE' || i === all.length - 1)) line(m(all[i - 1]), m(q)); });
+      else if (cmd.active === 'CIRCLE' && p.length === 1) { const c = worldToScreen(m(p[0]).x, m(p[0]).y); ctx.beginPath(); ctx.arc(c.x, c.y, dist2D(p[0].x, p[0].y, ap.x, ap.y) * camera.zoom, 0, Math.PI * 2); ctx.stroke(); }
+      else if (cmd.active === 'RECT' && p.length === 1) { const k = [p[0], { x: ap.x, y: p[0].y }, ap, { x: p[0].x, y: ap.y }]; k.forEach((q, i) => line(m(q), m(k[(i + 1) % 4]))); }
+      ctx.setLineDash([]); const c = worldToScreen(cursor.x, cursor.y); ctx.beginPath(); ctx.arc(c.x, c.y, 4, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // ---- ON-LINE INDICATOR: says whether what is being placed sits exactly on a line (green) or just beside it (amber)
+  const EDGE_TYPES = ['line', 'polyline', 'rect', 'polygon', 'centerline'];
+
+  function onLineStatus(ap) {
+    if (!gripDrag?.started && !(cmd.active && cmd.phase === 'ACTION')) return null;
+    if (['HATCH', 'AREA', 'TRIM', 'EXTEND', 'FILLET', 'CHAMFER', 'SYMAXIS'].includes(cmd.active)) return null;
+    const near = 10 / camera.zoom, ON = 1e-6;
+    // the segments being placed: a dragged object, the line being drawn, or the move / copy preview
+    let placed = [], skip = new Set(), point = ap;
+    const segsOf = e => (EDGE_TYPES.includes(e.type) ? getEntitySegments(e) : []);
+    if (gripDrag?.started) { placed = segsOf(gripDrag.e); skip.add(gripDrag.e.id); }
+    else {
+      const last = cmd.pts[cmd.pts.length - 1];
+      if (['LINE', 'PLINE'].includes(cmd.active) && last) placed = [{ x1: last.x, y1: last.y, x2: ap.x, y2: ap.y }];
+      else if (cmd.active === 'RECT' && last) placed = [[last.x, last.y, ap.x, last.y], [ap.x, last.y, ap.x, ap.y], [ap.x, ap.y, last.x, ap.y], [last.x, ap.y, last.x, last.y]].map(([x1, y1, x2, y2]) => ({ x1, y1, x2, y2 }));
+      else if (cmd.pts.length && ['MOVE', 'COPY', 'PASTECLIP', 'ROTATE', 'MIRROR', 'ALIGN', 'STRETCH', 'SCALE'].includes(cmd.active)) {
+        placed = previewShapes(ap).slice(0, 60).flatMap(segsOf);
+        if (cmd.active !== 'COPY' && cmd.active !== 'PASTECLIP') skip = new Set(selectedIds);
+      }
+    }
+    placed = placed.filter(g => dist2D(g.x1, g.y1, g.x2, g.y2) > 1e-6).slice(0, 80);
+    const xs = [point.x, ...placed.flatMap(g => [g.x1, g.x2])], ys = [point.y, ...placed.flatMap(g => [g.y1, g.y2])];
+    const x0 = Math.min(...xs) - near, x1 = Math.max(...xs) + near, y0 = Math.min(...ys) - near, y1 = Math.max(...ys) + near;
+    let overlap = null, touch = null;
+    const better = (old, d) => !old || d < old.d;
+    const check = e => {
+      if (skip.has(e.id) || !getLayer(e.layer).visible) return;
+      if (isGroup(e)) { blockParts(e).forEach(check); return; }
+      segsOf(e).forEach(t => {
+        if (Math.max(t.x1, t.x2) < x0 || Math.min(t.x1, t.x2) > x1 || Math.max(t.y1, t.y2) < y0 || Math.min(t.y1, t.y2) > y1) return;
+        const len = dist2D(t.x1, t.y1, t.x2, t.y2);
+        if (!(len > 1e-9)) return;
+        const ux = (t.x2 - t.x1) / len, uy = (t.y2 - t.y1) / len;
+        const along = (x, y) => (x - t.x1) * ux + (y - t.y1) * uy, off = (x, y) => Math.abs((y - t.y1) * ux - (x - t.x1) * uy);
+        const dp = distPointToSeg(point.x, point.y, t.x1, t.y1, t.x2, t.y2);
+        if (dp <= near && better(touch, dp)) touch = { d: dp, t };
+        placed.forEach(g => {
+          const l = dist2D(g.x1, g.y1, g.x2, g.y2);
+          if (Math.abs((g.x2 - g.x1) * uy - (g.y2 - g.y1) * ux) / l > 0.035) return;       // more than 2° apart
+          const a = along(g.x1, g.y1), b = along(g.x2, g.y2), from = Math.max(0, Math.min(a, b)), to = Math.min(len, Math.max(a, b));
+          if (to - from <= 1e-6) return;
+          const d = Math.max(off(g.x1, g.y1), off(g.x2, g.y2));
+          if (d <= near && better(overlap, d)) overlap = { d, t: { x1: t.x1 + ux * from, y1: t.y1 + uy * from, x2: t.x1 + ux * to, y2: t.y1 + uy * to } };
+        });
+      });
+    };
+    entities.forEach(check);
+    const hit = overlap || touch;
+    if (!hit) return null;
+    const on = hit.d <= ON, gap = `${fmt(hit.d / unitF(), hit.d / unitF() < 0.001 ? 6 : 4)}${unitMark()}`;
+    return { on, t: hit.t, overlap: !!overlap, text: overlap ? (on ? 'ON LINE (overlapping)' : `OFF LINE by ${gap}`) : on ? 'On line' : `${gap} off line` };
+  }
+
+  function drawOnLine(ap) {
+    const st = onLineStatus(ap);
+    if (!st) return;
+    const a = worldToScreen(st.t.x1, st.t.y1), b = worldToScreen(st.t.x2, st.t.y2), c = worldToScreen(ap.x, ap.y), color = st.on ? '#22c55e' : '#f59e0b';
+    ctx.save(); ctx.setLineDash(st.on ? [] : [6, 4]); ctx.strokeStyle = color; ctx.lineCap = 'round';
+    ctx.globalAlpha = st.on && st.overlap ? 0.85 : 0.6; ctx.lineWidth = st.on ? (st.overlap ? 6 : 4) : 3;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.setLineDash([]); ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'right';
+    const text = `${st.on ? '✓' : '⚠'} ${st.text}`, w = ctx.measureText(text).width + 12, x = c.x - 16, y = c.y - 30;
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(x - w + 6, y, w, 20); ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.strokeRect(x - w + 6, y, w, 20);
+    ctx.fillStyle = color; ctx.fillText(text, x, y + 14);
+    ctx.restore();
+  }
+
   const isUnlocked = e => !getLayer(e.layer).locked;
   const selectedTargets = (allowLocked = false) =>
     entities.filter(e => selectedIds.has(e.id) && (allowLocked || isUnlocked(e)));
@@ -7547,6 +7766,7 @@
     if (resolved === 'UNDO') { undo(); return; }
     if (resolved === 'REDO') { redo(); return; }
     if (resolved === 'ZOOM') { zoomExtents(); return; }
+    if (resolved === 'SYMDRAW') { toggleSymmetry(); return; }
     if (resolved === 'DRIVE') { toggleDrive(); return; }
     if (resolved === 'LENGTHEN') setTimeout(() => { if (cmd.active === 'LENGTHEN') lengthenPrompt(); });
     if (resolved === 'OPENCHECK') { toggleOpenCheck(); return; }
@@ -8109,6 +8329,8 @@
       dimChainPoint(pt);
     } else if (c === 'LENGTHEN') {
       lengthenPoint(pt);
+    } else if (c === 'SYMAXIS') {
+      pickSymmetryAxis(pt);
     } else if (c === 'BREAK') {
       breakPoint(pt);
     } else if (c === 'RAY') {
@@ -9535,6 +9757,7 @@
   }
 
   function paintFrame() {
+    symSync();
     syncCenterObjects();
     ctx.fillStyle = '#212830';
     ctx.fillRect(0, 0, canvasW, canvasH);
@@ -9710,6 +9933,8 @@
       ctx.restore();
     }
 
+    drawSymmetry(ap);
+    drawOnLine(ap);
     drawHoverHit();
     drawCleanupFlags();
     drawOpenEnds();
@@ -10938,6 +11163,7 @@
       ? `${fmt(mm, 3)} mm = ${fmt(mm / 25.4, 4)} in<br>On paper at 1:${fmt(n, 2)}: ${fmt(mm / n, 3)} mm (${fmt(mm / n / 25.4, 4)} in)<br>Real size if this is a paper length at 1:${fmt(n, 2)}: ${fmt(mm * n, 3)} mm` : '';
   }
   document.getElementById('st-drive').onclick = toggleDrive;
+  document.getElementById('st-sym').onclick = toggleSymmetry;
   document.getElementById('st-unit').onclick = () => {
     const prevUnit = unitMode;
     unitMode = unitMode === 'mm' ? 'in' : 'mm';
