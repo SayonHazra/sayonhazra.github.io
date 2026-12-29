@@ -1386,6 +1386,7 @@
         <label><input type="checkbox" id="sn-perp" checked /> Perpendicular (⊥)</label>
         <label><input type="checkbox" id="sn-tan" checked /> Tangent (◷)</label>
         <label><input type="checkbox" id="sn-node" checked /> Node (⊗)</label>
+        <label><input type="checkbox" id="sn-near" checked /> Nearest (⧖)</label>
         <label><input type="checkbox" id="sn-track" checked /> Alignment guides</label>
       </div>
     </div>
@@ -1441,6 +1442,7 @@
     <p class="start-desc">Draw and edit 2D drawings, open and save DXF files, and generate dimensioned flat patterns for cones, pipes and mitre bends, with 3D previews and vector PDF plots.</p>
     <input type="file" id="start-file-input" accept=".dxf,.pdf,.dwf,.dwfx,.json" style="display:none"/>
     <div class="start-actions">
+      <button class="start-btn" id="start-restore" style="display:none">⟲ <span id="start-restore-text">Restore Last Session</span></button>
       <button class="start-btn primary" id="start-open"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h6l2 2h10v11H3V6z"/></svg>Open</button>
       <button class="start-btn" id="start-new"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h8l4 4v14H6z"/><path d="M12 10v7M8.5 13.5h7"/></svg>New</button>
     </div>
@@ -2817,7 +2819,7 @@
   const settings = {
     grid: true, ortho: false, polar: true, polarAngle: 45,
     osnap: true, lwt: false, showUCS: true, showVC: true,
-    snaps: { end: true, mid: true, cen: true, int: true, quad: true, perp: true, tan: true, node: true }
+    snaps: { end: true, mid: true, cen: true, int: true, quad: true, perp: true, tan: true, node: true, near: true }
   };
 
   let mouse = { sx: 0, sy: 0, wx: 0, wy: 0, down: false, pan: false, panStart: null, selBox: null, trimFence: null };
@@ -4159,6 +4161,70 @@
     return guides.length ? { x, y, snap: null, guides } : null;
   }
 
+  // visible objects that can reach (x, y), with block and array members unpacked
+  function snapCandidates(x, y, tol, visit) {
+    const walk = list => list.forEach(e => {
+      if (e.id === snapSkip || !getLayer(e.layer).visible || farFrom(e, x, y, tol)) return;
+      if (isGroup(e)) walk(blockParts(e)); else visit(e);
+    });
+    walk(entities);
+  }
+  const snapSegments = e => e.type !== 'spline' ? getEntitySegments(e)
+    : sampleSpline(e.points, 24).slice(1).map((q, i, all) => { const p = i ? all[i - 1] : e.points[0]; return { x1: p.x, y1: p.y, x2: q.x, y2: q.y }; });
+  const STRAIGHT = ['line', 'polyline', 'rect', 'polygon', 'spline', 'centerline', 'centermark'];
+
+  // first choice along the forward ray from last: the intersection closest to the locked point (px, py)
+  function pathIntersection(last, px, py, tol) {
+    const len = dist2D(last.x, last.y, px, py);
+    if (!(len > 1e-9)) return null;
+    const ux = (px - last.x) / len, uy = (py - last.y) / len;
+    const from = Math.max(0, len - tol), x1 = last.x + ux * from, y1 = last.y + uy * from, x2 = last.x + ux * (len + tol), y2 = last.y + uy * (len + tol);
+    let best = null;
+    const take = q => {
+      const t = (q.x - last.x) * ux + (q.y - last.y) * uy, d = dist2D(px, py, q.x, q.y);
+      if (t > 1e-6 && d <= tol && (!best || d < best.d)) best = { x: q.x, y: q.y, d };
+    };
+    snapCandidates(px, py, tol, e => {
+      if (STRAIGHT.includes(e.type)) snapSegments(e).forEach(g => { const q = lineLineIntersect(x1, y1, x2, y2, g.x1, g.y1, g.x2, g.y2, true); if (q) take(q); });
+      else if (e.type === 'circle' || e.type === 'arc') lineCircleIntersect(x1, y1, x2, y2, e.cx, e.cy, e.r, true, e.type === 'arc' ? e : null).forEach(take);
+      else if (e.type === 'ellipse') lineEllipseIntersect(x1, y1, x2, y2, e, true).forEach(take);
+      else if (isEndless(e)) {
+        const q = lineLineIntersect(x1, y1, x2, y2, e.x, e.y, e.x + Math.cos(e.angle), e.y + Math.sin(e.angle), false);
+        if (q && q.t >= -1e-6 && q.t <= 1 + 1e-6 && (e.type === 'xline' || q.u >= -1e-6)) take(q);
+      }
+    });
+    return best;
+  }
+
+  function nearestOnGeometry(wx, wy, tol) {
+    let best = null;
+    const take = (x, y) => { const d = dist2D(wx, wy, x, y); if (d <= tol && (!best || d < best.d)) best = { x, y, d }; };
+    const onSegment = g => {
+      const dx = g.x2 - g.x1, dy = g.y2 - g.y1, t = Math.max(0, Math.min(1, ((wx - g.x1) * dx + (wy - g.y1) * dy) / (dx * dx + dy * dy || 1)));
+      take(g.x1 + dx * t, g.y1 + dy * t);
+    };
+    snapCandidates(wx, wy, tol, e => {
+      if (STRAIGHT.includes(e.type)) snapSegments(e).forEach(onSegment);
+      else if (e.type === 'circle' || e.type === 'arc') {
+        const a = Math.atan2(wy - e.cy, wx - e.cx), at = t => take(e.cx + e.r * Math.cos(t), e.cy + e.r * Math.sin(t));
+        if (e.type === 'circle' || isAngleBetweenCCW(a, e.startAngle, e.endAngle)) at(a); else { at(e.startAngle); at(e.endAngle); }
+      } else if (e.type === 'ellipse') {
+        const c = Math.cos(e.rotation || 0), n = Math.sin(e.rotation || 0);
+        const at = t => ({ x: e.cx + e.rx * Math.cos(t) * c - e.ry * Math.sin(t) * n, y: e.cy + e.rx * Math.cos(t) * n + e.ry * Math.sin(t) * c });
+        const gap = t => { const p = at(t); return dist2D(wx, wy, p.x, p.y); };
+        // coarse search round the ellipse, then narrow in on the best angle
+        let t = 0, step = Math.PI / 36;
+        for (let i = 0; i < 72; i++) if (gap(i * step) < gap(t)) t = i * step;
+        for (let i = 0; i < 40; i++) { step /= 1.6; if (gap(t - step) < gap(t)) t -= step; else if (gap(t + step) < gap(t)) t += step; }
+        const p = at(t); take(p.x, p.y);
+      } else if (isEndless(e)) {
+        const c = Math.cos(e.angle), n = Math.sin(e.angle), t = (wx - e.x) * c + (wy - e.y) * n, u = e.type === 'ray' ? Math.max(0, t) : t;
+        take(e.x + c * u, e.y + n * u);
+      }
+    });
+    return best;
+  }
+
   function computeActivePoint(wx, wy) {
     if ((cmd.active === 'DIMCONTINUE' || cmd.active === 'DIMBASELINE') && dimChainState().select) return { x: wx, y: wy, snap: null };
     if (cmd.active === 'LENGTHEN' && !cmd.data.pick && !cmd.data.ask) return { x: wx, y: wy, snap: null };
@@ -4167,8 +4233,10 @@
     let px = wx, py = wy, snap = null;
     const last = cmd.pts.length ? cmd.pts[cmd.pts.length - 1] : null;
 
+    let locked = false;                    // Ortho or a caught Polar angle is holding the direction from last
     if (last && cmd.active && cmd.phase === 'ACTION') {
       if (settings.ortho) {
+        locked = true;
         if (Math.abs(px - last.x) >= Math.abs(py - last.y)) py = last.y; else px = last.x;
       } else if (settings.polar) {
         const dx = px - last.x, dy = py - last.y, r = Math.hypot(dx, dy);
@@ -4177,6 +4245,7 @@
           const inc = settings.polarAngle || 45;
           const nearest = Math.round(ang / inc) * inc;
           if (Math.abs(ang - nearest) <= 4.5) {
+            locked = true;
             const rad = deg2rad(nearest);
             px = last.x + r * Math.cos(rad);
             py = last.y + r * Math.sin(rad);
@@ -4256,6 +4325,29 @@
             if (ix) check(ix.x, ix.y, 'INT');
           }
         }
+        const curves = [];
+        snapCandidates(wx, wy, tol, e => { if ((e.type === 'circle' || e.type === 'arc' || e.type === 'ellipse') && curves.length < 20) curves.push(e); });
+        const onArc = (e, q) => e.type !== 'arc' || isAngleBetweenCCW(Math.atan2(q.y - e.cy, q.x - e.cx), e.startAngle, e.endAngle);
+        curves.forEach((c, i) => {
+          nearSegs.slice(0, 60).forEach(s => (c.type === 'ellipse' ? lineEllipseIntersect(s.x1, s.y1, s.x2, s.y2, c, true)
+            : lineCircleIntersect(s.x1, s.y1, s.x2, s.y2, c.cx, c.cy, c.r, true, c.type === 'arc' ? c : null)).forEach(q => check(q.x, q.y, 'INT')));
+          if (c.type === 'ellipse') return;
+          curves.slice(i + 1).forEach(o => {
+            if (o.type === 'ellipse') return;
+            const dx = o.cx - c.cx, dy = o.cy - c.cy, d = Math.hypot(dx, dy);
+            if (d < 1e-9 || d > c.r + o.r + 1e-9 || d < Math.abs(c.r - o.r) - 1e-9) return;
+            const a = (c.r * c.r - o.r * o.r + d * d) / (2 * d), h = Math.sqrt(Math.max(0, c.r * c.r - a * a));
+            [1, -1].forEach(k => {
+              const q = { x: c.cx + (dx * a - dy * h * k) / d, y: c.cy + (dy * a + dx * h * k) / d };
+              if (onArc(c, q) && onArc(o, q)) check(q.x, q.y, 'INT');
+            });
+          });
+        });
+      }
+      // live path intersection: where the locked ray from last meets geometry near the cursor
+      if (locked && settings.snaps.int) {
+        const hit = pathIntersection(last, px, py, tol);
+        if (hit && (!snap || hit.d < bestD)) snap = { x: hit.x, y: hit.y, type: 'INT', path: { x: last.x, y: last.y } };
       }
       if (snap) { px = snap.x; py = snap.y; }
     }
@@ -4268,7 +4360,12 @@
       const found = trackPoint(px, py, last, wx, wy);
       if (found) return found;
     }
-    return { x: px, y: py, snap };
+    // Nearest is only a fallback, and never pulls off a locked angle. Area picks (HATCH, AREA) need the raw point
+    if (!snap && !locked && settings.osnap && settings.snaps.near && cmd.active && cmd.phase === 'ACTION' && !['HATCH', 'AREA'].includes(cmd.active)) {
+      const near = nearestOnGeometry(wx, wy, 8 / camera.zoom);
+      if (near) { px = near.x; py = near.y; snap = { x: near.x, y: near.y, type: 'NEAR' }; }
+    }
+    return { x: px, y: py, snap, polarFrom: locked && !settings.ortho ? { x: last.x, y: last.y } : null };
   }
 
   // "2000/2" -> 1000. Only digits and + - * / ( ) are ever evaluated
@@ -9428,7 +9525,7 @@
     ctx.restore();
   }
 
-  const SNAP_NAMES = { END: 'Endpoint', MID: 'Midpoint', CEN: 'Center', INT: 'Intersection', QUAD: 'Quadrant', PERP: 'Perpendicular', TAN: 'Tangent', NODE: 'Node', CLOSE: 'Close shape' };
+  const SNAP_NAMES = { END: 'Endpoint', MID: 'Midpoint', CEN: 'Center', INT: 'Intersection', QUAD: 'Quadrant', PERP: 'Perpendicular', TAN: 'Tangent', NODE: 'Node', NEAR: 'NEAR', CLOSE: 'Close shape' };
   // name tag under the cursor point, clear of the typed length / angle box
   function drawSnapLabel(at, text, color) {
     ctx.setLineDash([]); ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
@@ -9618,6 +9715,16 @@
     drawOpenEnds();
     drawDriveChoice();
 
+    const pathFrom = ap.snap?.path || ap.polarFrom;
+    if (pathFrom && cmd.active) {                           // faint tracking path, carried on past the cursor
+      const a = worldToScreen(pathFrom.x, pathFrom.y), z = worldToScreen(ap.x, ap.y), len = Math.hypot(z.x - a.x, z.y - a.y);
+      if (len > 1) {
+        const far = canvas.width + canvas.height;
+        ctx.save(); ctx.strokeStyle = ap.snap ? 'rgba(250,204,21,0.55)' : 'rgba(74,222,128,0.55)'; ctx.lineWidth = 1; ctx.setLineDash([6, 5]);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(z.x + (z.x - a.x) / len * far, z.y + (z.y - a.y) / len * far); ctx.stroke(); ctx.restore();
+      }
+    }
+
     if (ap.snap) {
       const sp = worldToScreen(ap.snap.x, ap.snap.y);
       ctx.save(); ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.2;
@@ -9628,6 +9735,7 @@
       if (ap.snap.type === 'CLOSE' || ap.snap.type === 'NODE') { ctx.beginPath(); ctx.arc(sp.x, sp.y, 5, 0, Math.PI * 2); ctx.moveTo(sp.x - 3.5, sp.y - 3.5); ctx.lineTo(sp.x + 3.5, sp.y + 3.5); ctx.moveTo(sp.x + 3.5, sp.y - 3.5); ctx.lineTo(sp.x - 3.5, sp.y + 3.5); ctx.stroke(); }
       else if (ap.snap.type === 'END') ctx.strokeRect(sp.x - 5, sp.y - 5, 10, 10);
       else if (ap.snap.type === 'CEN') { ctx.beginPath(); ctx.arc(sp.x, sp.y, 5, 0, Math.PI * 2); ctx.stroke(); }
+      else if (ap.snap.type === 'NEAR') { ctx.beginPath(); ctx.moveTo(sp.x - 5, sp.y - 6); ctx.lineTo(sp.x + 5, sp.y - 6); ctx.lineTo(sp.x - 5, sp.y + 6); ctx.lineTo(sp.x + 5, sp.y + 6); ctx.closePath(); ctx.stroke(); }
       else if (ap.snap.type === 'INT') { ctx.beginPath(); ctx.moveTo(sp.x - 5, sp.y - 5); ctx.lineTo(sp.x + 5, sp.y + 5); ctx.moveTo(sp.x + 5, sp.y - 5); ctx.lineTo(sp.x - 5, sp.y + 5); ctx.stroke(); }
       else if (ap.snap.type === 'QUAD') { ctx.beginPath(); ctx.moveTo(sp.x, sp.y - 6); ctx.lineTo(sp.x + 6, sp.y); ctx.lineTo(sp.x, sp.y + 6); ctx.lineTo(sp.x - 6, sp.y); ctx.closePath(); ctx.stroke(); }
       else { ctx.beginPath(); ctx.moveTo(sp.x, sp.y - 6); ctx.lineTo(sp.x + 6, sp.y + 5); ctx.lineTo(sp.x - 6, sp.y + 5); ctx.closePath(); ctx.stroke(); }
@@ -13205,7 +13313,7 @@
   document.getElementById('polar-en').onchange = e => setPolarEnabled(e.target.checked);
   document.getElementById('osnap-en').onchange = e => setOsnapEnabled(e.target.checked);
   document.querySelectorAll('input[name="polar-ang"]').forEach(r => { r.onchange = () => { settings.polarAngle = parseInt(r.value, 10); setPolarEnabled(true); }; });
-  ['end', 'mid', 'cen', 'int', 'quad', 'perp', 'tan', 'node'].forEach(k => {
+  ['end', 'mid', 'cen', 'int', 'quad', 'perp', 'tan', 'node', 'near'].forEach(k => {
     document.getElementById('sn-' + k).onchange = e => { settings.snaps[k] = e.target.checked; };
   });
   document.getElementById('btn-cmd-hist').onclick = () => document.getElementById('cmd-history').classList.toggle('expanded');
@@ -20628,26 +20736,49 @@
     savedVersion = geomVersion;
     const tabs = tabsWithWork().map(t => ({ name: t.name, data: Object.fromEntries(SAVE_KEYS.map(k => [k, t.snap[k]])) }));
     const active = Math.max(0, tabs.findIndex(t => t.name === docs[activeDoc].name));
-    sessionTx('readwrite', store => tabs.length ? store.put({ unitMode, active, tabs }, 'last') : store.delete('last'))
+    sessionTx('readwrite', store => tabs.length ? store.put({ unitMode, active, tabs, savedAt: Date.now() }, 'last')
+      : pendingSession ? store.get('last') : store.delete('last'))
       .then(() => { saveFailed = false; }, saveFailure);
   }
-  async function restoreSession() {
+  // the previous session is only offered: the user chooses New, Open or Restore
+  let pendingSession = null;
+  const restoreBtn = document.getElementById('start-restore');
+  async function offerSession() {
     const saved = await sessionTx('readonly', store => store.get('last'));
-    // never replace something the user has already started in this window
-    if (saved?.tabs?.length && docs.length === 1 && !entities.length && !undoStack.length) {
-      docs = saved.tabs.map((t, i) => {
-        syncEntityListUnits(t.data.entities, saved.unitMode || 'mm');
-        return { id: i + 1, name: t.name, snap: { ...freshState(), ...t.data } };
-      });
-      docSeq = docs.length;
-      activeDoc = Math.min(saved.active || 0, docs.length - 1);
-      loadSnap(docs[activeDoc].snap);
-      hideStart();
-      showToast('Restored your last session');
+    if (saved?.tabs?.length) {
+      pendingSession = saved;
+      const names = saved.tabs.map(t => t.name).join(', '), when = saved.savedAt ? `, saved ${new Date(saved.savedAt).toLocaleString()}` : '';
+      document.getElementById('start-restore-text').textContent = `Restore Last Session (${saved.tabs.length} drawing${saved.tabs.length > 1 ? 's' : ''}${when})`;
+      restoreBtn.title = names;
+      restoreBtn.style.display = '';
     }
     saveReady = true;
   }
-  restoreSession().catch(saveFailure);
+  function restoreSession() {
+    const saved = pendingSession;
+    if (!saved) return;
+    const restored = saved.tabs.map(t => {
+      const data = JSON.parse(JSON.stringify(t.data));
+      syncEntityListUnits(data.entities, saved.unitMode || 'mm');
+      return { id: 0, name: t.name, snap: { ...freshState(), ...data } };
+    });
+    // drawings already started in this window are kept: the restored ones open beside them
+    const untouched = docs.length === 1 && !entities.length && !undoStack.length;
+    if (!untouched) docs[activeDoc].snap = snapshot();
+    const first = untouched ? 0 : docs.length;
+    docs = untouched ? restored : docs.concat(restored);
+    docs.forEach((d, i) => { d.id = i + 1; });
+    docSeq = docs.length;
+    activeDoc = Math.min(first + (saved.active || 0), docs.length - 1);
+    loadSnap(docs[activeDoc].snap);
+    pendingSession = null;
+    restoreBtn.style.display = 'none';
+    hideStart();
+    geomVersion++;
+    showToast('Restored your last session');
+  }
+  restoreBtn.onclick = restoreSession;
+  offerSession().catch(saveFailure);
   setInterval(autosave, 3000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autosave(); });
   window.addEventListener('beforeunload', e => {
