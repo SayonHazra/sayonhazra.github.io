@@ -178,6 +178,16 @@
     .r-btn-sm:hover { background: var(--acad-hover); border-color: #4b5869; }
     .r-btn-sm.active { background: var(--acad-active-bg); border-color: var(--acad-blue-soft); color: #fff; }
 
+    /* Home tab fitted to the window: tighter first, then icon-only small buttons (names stay in tooltips) */
+    .rb-tight .ribbon-panel { padding-left: 2px; padding-right: 2px; }
+    .rb-tight .ribbon-panel-tools { gap: 0; }
+    .rb-tight .r-btn-lg { min-width: 36px; padding: 2px; font-size: 10px; }
+    .rb-tight .r-btn-sm { gap: 3px; padding: 0 3px; font-size: 10px; }
+    .rb-icons .r-btn-sm { justify-content: center; min-width: 23px; font-size: 12.5px; gap: 0; }
+    .rb-icons .r-btn-sm .rb-lbl { display: none; }
+    .rb-icons .rb-named .r-btn-sm { justify-content: flex-start; font-size: 10px; gap: 2px; }
+    .rb-icons .rb-named .r-btn-sm .rb-lbl { display: inline; }
+
     /* Ribbon Layer Dropdown */
     .ribbon-layer-box {
       display: flex; flex-direction: column; gap: 4px; justify-content: center; padding: 0 4px;
@@ -1574,6 +1584,8 @@
         <div class="modal-row"><label>Orientation</label><select id="plot-orient" class="cad-input" style="width:155px"><option value="landscape" selected>Landscape</option><option value="portrait">Portrait</option></select></div>
         <div class="modal-row"><label>Plot Area</label><select id="plot-area" class="cad-input" style="width:155px"><option value="extents" selected>Extents</option><option value="view">Current View</option><option value="selected">Selected Objects</option></select></div>
         <button class="cad-btn" id="plot-pick">Select Objects to Plot</button>
+        <button class="cad-btn" id="plot-add-page">＋ Add Next Page (select objects)</button>
+        <div id="plot-pages" style="max-height:96px;overflow:auto;font-size:11.5px"></div>
         <div class="modal-row"><label>Plot Scale</label>
           <select id="plot-scale" class="cad-input" style="width:155px">
             <option value="fit" selected>Fit to Paper</option><option value="1:1">1:1</option><option value="1:2">1:2</option>
@@ -6661,6 +6673,49 @@
     ctx.restore();
   }
 
+  // ---- keeps Draw, Modify and Annotation of the Home tab fully visible at any window width
+  function fitRibbon() {
+    const body = document.getElementById('ribbon-body'), pane = document.querySelector('.ribbon-pane');
+    if (!pane || !pane.classList.contains('active') || body.classList.contains('collapsed') || pane.children.length < 3) return;
+    pane.classList.remove('rb-tight', 'rb-icons');
+    pane.querySelectorAll('.rb-named').forEach(c => c.classList.remove('rb-named'));
+    pane.style.zoom = '';
+    const overflow = () => pane.children[2].getBoundingClientRect().right + body.scrollLeft - body.getBoundingClientRect().left - body.clientWidth;
+    if (overflow() <= 0) return;
+    pane.classList.add('rb-tight');
+    if (overflow() <= 0) return;
+    pane.classList.add('rb-icons');
+    // narrow windows: shrink as a last step, but never so far that it cannot be read
+    for (let pass = 0; pass < 3 && overflow() > 0; pass++) {
+      const now = parseFloat(getComputedStyle(pane).zoom) || 1, width = pane.children[2].getBoundingClientRect().right - body.getBoundingClientRect().left + body.scrollLeft;
+      pane.style.zoom = Math.max(0.72, now * (body.clientWidth - 2) / width);
+    }
+    // spare room goes back to names, column by column, wherever a column still fits with them
+    [...pane.children].slice(0, 3).forEach(panel => panel.querySelectorAll('.r-col').forEach(col => {
+      col.classList.add('rb-named');
+      if (overflow() > 0) col.classList.remove('rb-named');
+    }));
+  }
+  document.querySelector('.ribbon-pane').querySelectorAll('.r-btn-sm').forEach(btn => {
+    // split "icon Label" so the label can be hidden on its own
+    const text = [...btn.childNodes].reverse().find(n => n.nodeType === 3 && n.textContent.trim());
+    if (!text) return;
+    const words = text.textContent.trim(), alone = btn.firstElementChild;
+    const at = alone ? 0 : words.indexOf(' ') + 1;
+    if (!alone && !at) return;
+    const label = document.createElement('span'), icon = alone ? '' : words.slice(0, at - 1);
+    label.className = 'rb-lbl'; label.textContent = words.slice(at);
+    text.textContent = icon;
+    if (!alone) label.style.marginLeft = '3px';
+    btn.insertBefore(label, text.nextSibling);
+    if (!btn.title) btn.title = label.textContent;
+  });
+  window.addEventListener('resize', fitRibbon);
+  document.getElementById('ribbon-tabs-bar').addEventListener('click', () => setTimeout(fitRibbon, 250));
+  new MutationObserver(() => setTimeout(fitRibbon, 250)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  setTimeout(fitRibbon, 0);
+  document.fonts?.ready.then(fitRibbon);
+
   const isUnlocked = e => !getLayer(e.layer).locked;
   const selectedTargets = (allowLocked = false) =>
     entities.filter(e => selectedIds.has(e.id) && (allowLocked || isUnlocked(e)));
@@ -11654,7 +11709,37 @@
   }
 
   let plotIds = new Set();
-  const plotList = cfg => (syncCenterObjects(), withCenterParts((cfg.area === 'selected' ? entities.filter(e => plotIds.has(e.id)) : entities).filter(e => getLayer(e.layer).visible)));
+  let plotPages = [];               // earlier pages of a multi-page PDF; plotIds is the last page
+  let pageIds = null, previewPage = 0;
+  const pageSets = () => [...plotPages, plotIds].filter(set => entities.some(e => set.has(e.id) && getLayer(e.layer).visible));
+  // runs fn once for one page of a selection plot, numbering the title block
+  function onPage(cfg, i, fn) {
+    const pages = cfg.area === 'selected' ? pageSets() : [];
+    pageIds = pages[i] || null;
+    try { return fn(pages.length > 1 ? { ...cfg, sheet: `${i + 1} OF ${pages.length}` } : cfg); } finally { pageIds = null; }
+  }
+  function renderPageList(cfg) {
+    const box = document.getElementById('plot-pages'), pages = cfg.area === 'selected' ? pageSets() : [];
+    document.getElementById('plot-add-page').style.display = pages.length ? '' : 'none';
+    box.replaceChildren(...pages.map((set, i) => {
+      const row = document.createElement('div'), name = document.createElement('span'), del = document.createElement('button');
+      row.style.cssText = `display:flex;justify-content:space-between;align-items:center;padding:2px 4px;cursor:pointer;border-radius:3px;${i === previewPage ? 'background:#1d4ed8' : ''}`;
+      name.textContent = `Page ${i + 1}: ${entities.filter(e => set.has(e.id)).length} object(s)`;
+      del.textContent = '✕'; del.className = 'qat-btn'; del.title = 'Remove this page';
+      del.onclick = ev => {
+        ev.stopPropagation();
+        const left = pages.filter((_, k) => k !== i);
+        plotIds = left.pop() || new Set(); plotPages = left;
+        previewPage = Math.max(0, Math.min(previewPage, left.length));
+        if (!plotIds.size) document.getElementById('plot-area').value = 'extents';
+        updatePlotPreview();
+      };
+      row.onclick = () => { previewPage = i; updatePlotPreview(); };
+      row.append(name, del);
+      return row;
+    }));
+  }
+  const plotList = cfg => (syncCenterObjects(), withCenterParts((cfg.area === 'selected' ? entities.filter(e => (pageIds || plotIds).has(e.id)) : entities).filter(e => getLayer(e.layer).visible)));
 
   function selectionExtents(list) {
     if (!list || !list.length) return { minX: 0, minY: 0, maxX: 1, maxY: 1 };
@@ -11990,7 +12075,13 @@
 
   function updatePlotPreview() {
     markSummary();
-    const cfg = getPlotCfg();
+    const base = getPlotCfg();
+    previewPage = Math.max(0, Math.min(previewPage, (base.area === 'selected' ? pageSets().length : 1) - 1));
+    renderPageList(base);
+    onPage(base, previewPage, cfg => paintPlotPreview(cfg));
+  }
+
+  function paintPlotPreview(cfg) {
     document.getElementById('plot-lw-val').textContent = cfg.lw.toFixed(1);
     const pc = document.getElementById('plot-preview-canvas'), pctx = pc.getContext('2d');
     const sc = Math.min(540 / cfg.pw, 380 / cfg.ph);
@@ -12027,6 +12118,8 @@
     const d = document.getElementById('plot-tb-date');
     if (!d.value) d.value = new Date().toISOString().slice(0, 10);
     const areaSel = document.getElementById('plot-area');
+    // a page selection that was cancelled leaves the earlier pages in place
+    if (!plotIds.size && plotPages.length) plotIds = plotPages.pop();
     if (areaSel.value === 'selected' && !entities.some(e => plotIds.has(e.id) && getLayer(e.layer).visible)) {
       areaSel.value = 'extents';
     }
@@ -13186,7 +13279,7 @@
       clResult = null;
       const tbTitleEl = document.getElementById('plot-tb-title');
       if (tbTitleEl) tbTitleEl.value = typeof s.plotTitle === 'string' ? s.plotTitle : 'Drawing';
-      selectedIds.clear(); lastSelBoxes = []; plotIds = new Set();
+      selectedIds.clear(); lastSelBoxes = []; plotIds = new Set(); plotPages = [];
       ensureEntityLayers(entities);
       nestParts.forEach(p => ensureEntityLayers(p.entities));
       syncEntityListUnits(entities, s.unitMode || 'mm');
@@ -13348,7 +13441,7 @@
     clGroups = d.clGroups || []; clCutSeq = d.clCutSeq || 1; clResult = d.clResult || null;
     const tbTitleEl = document.getElementById('plot-tb-title');
     if (tbTitleEl) tbTitleEl.value = typeof d.plotTitle === 'string' ? d.plotTitle : 'Drawing';
-    selectedIds.clear(); lastSelBoxes = []; plotIds = new Set();
+    selectedIds.clear(); lastSelBoxes = []; plotIds = new Set(); plotPages = [];
     renderLayers(); renderProperties(); syncTabUI();
   };
   // docs, activeDoc, docSeq, drawingNo, and esc are hoisted at top state block
@@ -14122,7 +14215,10 @@
       userPermissions: ['print', 'copy']
     };
     const doc = new window.jspdf.jsPDF(opts);
-    renderPaper(cfg, {
+    const total = cfg.area === 'selected' ? pageSets().length : 1;
+    for (let page = 0; page < total; page++) {
+    if (page) doc.addPage([cfg.pw, cfg.ph], cfg.ori);
+    onPage(cfg, page, pageCfg => renderPaper(pageCfg, {
       set: (c, lw) => { doc.setDrawColor(c); doc.setTextColor(c); doc.setLineWidth(lw); },
       dash: (arr) => { if (doc.setLineDashPattern) doc.setLineDashPattern(arr, 0); },
       line: (x1, y1, x2, y2) => doc.line(x1, y1, x2, y2),
@@ -14162,7 +14258,7 @@
         doc.restoreGraphicsState();
       },
       text: (t, x, y, h, b) => { doc.setFont('helvetica', b ? 'bold' : 'normal'); doc.setFontSize(Math.max(6, h * 2.83)); doc.text(pdfSafe(t), x, y); }
-    });
+    }));
     if (cfg.wm) {
       const wmTxt = pdfSafe(cfg.wm).trim();
       if (wmTxt) {
@@ -14178,9 +14274,16 @@
         doc.restoreGraphicsState();
       }
     }
-    doc.save(`metrizcad_${cfg.k}_${cfg.ori}.pdf`); showToast('Vector PDF Downloaded');
+    }
+    doc.save(`metrizcad_${cfg.k}_${cfg.ori}.pdf`); showToast(total > 1 ? `Vector PDF downloaded: ${total} pages` : 'Vector PDF Downloaded');
   };
-  document.getElementById('plot-pick').onclick = () => {
+  document.getElementById('plot-add-page').onclick = () => {
+    plotPages.push(plotIds); plotIds = new Set(); previewPage = plotPages.length;
+    pickForPlot();
+    showToast(`Select the objects for page ${plotPages.length + 1}, then right-click`, 5000);
+  };
+  document.getElementById('plot-pick').onclick = () => { plotPages = []; plotIds = new Set(); previewPage = 0; pickForPlot(); };
+  const pickForPlot = () => {
     document.getElementById('modal-plot').classList.remove('open');
     cancelCommand(); selectedIds.clear(); renderProperties();
     cmd.active = 'PLOTSEL'; cmd.phase = 'SELECT';
@@ -14195,10 +14298,12 @@
     if (cfg.area === 'selected' && !plotList(cfg).length) { showToast('Select objects to plot first'); return; }
     const w = window.open('', '_blank');
     if (w) {
-      const sw = svgWriter('#ffffff');
-      renderPaper(cfg, sw);
-      const svgMarkup = sw.finish(cfg.pw, cfg.ph, cfg.wm);
-      w.document.write(`<!DOCTYPE html><html><head><title>Print — MetrizCad</title><style>@page{size:${cfg.pw}mm ${cfg.ph}mm;margin:0}html,body{margin:0;padding:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#fff}svg{display:block;width:${cfg.pw}mm;height:${cfg.ph}mm;max-width:100vw;max-height:100vh}</style></head><body>${svgMarkup}<script>window.onafterprint=()=>window.close();window.onload=()=>setTimeout(()=>window.print(),120);<\/script></body></html>`);
+      const svgMarkup = Array.from({ length: cfg.area === 'selected' ? pageSets().length : 1 }, (_, page) => {
+        const sw = svgWriter('#ffffff');
+        onPage(cfg, page, pageCfg => renderPaper(pageCfg, sw));
+        return sw.finish(cfg.pw, cfg.ph, cfg.wm);
+      }).join('');
+      w.document.write(`<!DOCTYPE html><html><head><title>Print — MetrizCad</title><style>@page{size:${cfg.pw}mm ${cfg.ph}mm;margin:0}html,body{margin:0;padding:0;background:#fff}svg{display:block;margin:0 auto;width:${cfg.pw}mm;height:${cfg.ph}mm;max-width:100vw;max-height:100vh;break-inside:avoid}svg+svg{break-before:page}</style></head><body>${svgMarkup}<script>window.onafterprint=()=>window.close();window.onload=()=>setTimeout(()=>window.print(),120);<\/script></body></html>`);
       w.document.close();
     } else {
       showToast('Pop-up blocked — allow pop-ups or use Download Vector PDF');
