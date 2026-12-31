@@ -655,6 +655,10 @@
     }
     .qp-seg-btn.active { background: #0c4a6e; border-color: #38bdf8; color: #fff; }
     @media (max-width: 820px) { .qp-grid { grid-template-columns: 1fr; } }
+      .start-actions { display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
+    .start-actions > .start-btn { width: 100%; min-width: 0; margin: 0; justify-content: center; }
+    #start-restore { grid-column: 1 / -1; }
+    #start-restore:disabled { opacity: .45; cursor: default; }
   </style>
 </head>
 <body>
@@ -1453,9 +1457,9 @@
     <p class="start-desc">Draw and edit 2D drawings, open and save DXF files, and generate dimensioned flat patterns for cones, pipes and mitre bends, with 3D previews and vector PDF plots.</p>
     <input type="file" id="start-file-input" accept=".dxf,.pdf,.dwf,.dwfx,.json" style="display:none"/>
     <div class="start-actions">
-      <button class="start-btn" id="start-restore" style="display:none">⟲ <span id="start-restore-text">Restore Last Session</span></button>
       <button class="start-btn primary" id="start-open"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h6l2 2h10v11H3V6z"/></svg>Open</button>
       <button class="start-btn" id="start-new"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h8l4 4v14H6z"/><path d="M12 10v7M8.5 13.5h7"/></svg>New</button>
+      <button class="start-btn" id="start-restore" disabled>⟲ <span id="start-restore-text">Restore Last Session</span></button>
     </div>
     <div class="start-hint">Open a DXF, PDF, DWF/DWFx, or JSON file from this device, or start with an empty drawing.</div>
   </div>
@@ -2683,8 +2687,9 @@
     g.closePath = () => { if (pen && start) { ops.push([pen[0], pen[1], start[0], start[1]]); pen = start; } native.closePath(); };
     const curve = (cx, cy, rx, ry, rot, a0, a1, ccw) => {
       let sweep = a1 - a0;
-      if (!ccw) sweep = sweep >= TAU ? TAU : ((sweep % TAU) + TAU) % TAU;
-      else sweep = sweep <= -TAU ? -TAU : -(((-sweep % TAU) + TAU) % TAU);
+      // same rules as the native canvas: a whole turn in either direction of the angles can be a full circle
+      if (!ccw) sweep = sweep >= TAU ? TAU : sweep < 0 ? TAU - (-sweep % TAU) : sweep;
+      else sweep = sweep <= -TAU ? -TAU : sweep > 0 ? -(TAU - (sweep % TAU)) : sweep;
       const c = Math.cos(rot), n = Math.sin(rot);
       const at = t => [cx + rx * Math.cos(t) * c - ry * Math.sin(t) * n, cy + rx * Math.cos(t) * n + ry * Math.sin(t) * c];
       const from = at(a0);
@@ -2758,6 +2763,7 @@
     const needsClip = list => {
       if (!leavesView(list)) return null;
       const dash = g.getLineDash();
+      if (!dash.length) return null;     // solid strokes render natively
       const m = g.getTransform();
       return m.b === 0 && m.c === 0 && m.e === 0 && m.f === 0 ? dash : null;     // only in plain screen coordinates
     };
@@ -2785,7 +2791,7 @@
     g.fillText = (text, x, y, ...rest) => {
       if (textScale === 1) return fillText(text, x, y, ...rest);
       save(); g.translate(x, y); g.scale(textScale, textScale);
-      fillText(text, 0, 0);
+      fillText(text, 0, 0, ...rest.map(w => w === undefined ? w : w / textScale));
       restore();
     };
     g.strokeRect = (x, y, w, h) => {
@@ -2819,6 +2825,7 @@
   const PLOT_DASH = 0.22, NO_DASH = new Set(['hatch', 'solid3d', 'text', 'table']);
   let activeLayer = 'OUTLINE';
   let entities = [];
+  let bedit = null;   // open block edit; saved per tab and in undo history
   let selectedIds = new Set();
   let lastSelBoxes = [];
   let underlay = null;
@@ -2931,7 +2938,7 @@
           out = trimmed.replace(/-?\d+(?:\.\d+)?/g, num => fmt(parseFloat(num) * k));
         }
       } else if (bareMode === 'dim' && !hasNonLen) {
-        out = out.replace(/(?<![a-zA-Z0-9.])(-?\d+(?:\.\d+)?)(?!\s*(?:[°%xX]|kg\b|g\b|pc|pcs\b))/g, num => fmt(parseFloat(num) * k));
+        out = out.replace(/(?:(?<![a-zA-Z0-9.])|(?<=(?<![a-wyzA-WYZ0-9.])S?R))(-?\d+(?:\.\d+)?)(?!\s*(?:[°%xX]|kg\b|g\b|pc|pcs\b))/g, num => fmt(parseFloat(num) * k));
       }
     }
     return out;
@@ -3203,13 +3210,13 @@
     return {
       entities: entities.map(e => cloneEntity(e, false)),
       layers: JSON.parse(JSON.stringify(layers)),
-      activeLayer, nextId, unitMode
+      activeLayer, nextId, unitMode, bedit
     };
   }
   function restoreHistorySnap(s) {
     entities = s.entities.map(e => cloneEntity(e, false));
     layers = JSON.parse(JSON.stringify(s.layers));
-    activeLayer = s.activeLayer; nextId = s.nextId;
+    activeLayer = s.activeLayer; nextId = s.nextId; bedit = s.bedit || null;
     syncEntityListUnits(entities, s.unitMode || 'mm');
     selectedIds.clear(); lastSelBoxes = []; renderLayers(); renderProperties();
   }
@@ -3511,6 +3518,7 @@
       }
       return false;
     }
+    if (isGroup(e)) return blockParts(e).some(p => hitTestEntity(p, wx, wy, tol, allowLocked));
     if (e.type.startsWith('dim') || e.type === 'mleader') return entityLines(e).some(g => distPointToSeg(wx, wy, g.x1, g.y1, g.x2, g.y2) <= tol);
     const segs = getEntitySegments(e);
     if (segs.length) return segs.some(s => distPointToSeg(wx, wy, s.x1, s.y1, s.x2, s.y2) <= tol);
@@ -3538,7 +3546,6 @@
       const dx = Math.cos(e.angle), dy = Math.sin(e.angle), t = Math.max(0, (wx - e.x) * dx + (wy - e.y) * dy);
       return dist2D(wx, wy, e.x + dx * t, e.y + dy * t) <= tol;
     }
-    if (isGroup(e)) return blockParts(e).some(p => hitTestEntity(p, wx, wy, tol));
     if (isCenterObj(e)) return centerStrokes(e).some(g => distPointToSeg(wx, wy, g.x1, g.y1, g.x2, g.y2) <= tol);
     if (e.type === 'point') return dist2D(wx, wy, e.x, e.y) <= Math.max(tol, e.size > 0 ? e.size / 2 : 0);
     if (e.type === 'hatch') {
@@ -4140,7 +4147,7 @@
   }
 
   // Alignment guides: lock onto the horizontal / vertical of the chain's points and nearby endpoints
-  function trackPoint(px, py, last, wx, wy) {
+  function trackPoint(px, py, last, locked) {
     const tol = 7 / camera.zoom, view = 2000 / camera.zoom;
     const sources = [...cmd.pts];
     for (const e of entities) {
@@ -4159,7 +4166,6 @@
     }, null)?.p;
     let vx = best('x', px), hy = best('y', py);
     let x = px, y = py;
-    const locked = px !== wx || py !== wy;                    // polar tracking has fixed the angle
     if (locked) {
       // keep the angle and stop where the ray meets a guide
       const dx = px - last.x, dy = py - last.y;
@@ -4173,7 +4179,7 @@
       if (hy) y = hy.y;
     }
     const guides = [vx, hy].filter(Boolean);
-    return guides.length ? { x, y, snap: null, guides } : null;
+    return guides.length ? { x, y, snap: null, guides, polarFrom: locked ? { x: last.x, y: last.y } : null } : null;
   }
 
   // visible objects that can reach (x, y), with block and array members unpacked
@@ -4373,7 +4379,7 @@
       snap = { x: cmd.pts[0].x, y: cmd.pts[0].y, type: 'CLOSE' };
     }
     if (chaining && !snap && settings.track !== false && !settings.ortho) {
-      const found = trackPoint(px, py, last, wx, wy);
+      const found = trackPoint(px, py, last, locked);
       if (found) return found;
     }
     // Nearest is only a fallback, and never pulls off a locked angle. Area picks (HATCH, AREA) need the raw point
@@ -5226,7 +5232,6 @@
   }
 
   // BEDIT edits in place: the instance is opened into its objects; BCLOSE turns them back into the definition
-  let bedit = null;
   function openBlockEdit(b) {
     if (bedit) { showToast('Close the current block first (BCLOSE)'); return; }
     const before = new Set(entities.filter(e => e !== b).map(e => e.id));
@@ -5688,7 +5693,7 @@
       ctx.beginPath(); ctx.arc(c.x, c.y, hoverHit.e.r * camera.zoom, hoverHit.kind === 'arc' ? -hoverHit.e.startAngle : 0, hoverHit.kind === 'arc' ? -hoverHit.e.endAngle : Math.PI * 2, hoverHit.kind === 'arc'); ctx.stroke();
     }
     ctx.setLineDash([]); ctx.font = '12px Consolas, monospace'; ctx.textAlign = 'left';
-    const label = `${hoverHit.text}   [D]`, w = ctx.measureText(label).width + 12;
+    const label = `${hoverHit.text}   [D ↵]`, w = ctx.measureText(label).width + 12;
     ctx.fillStyle = '#0f172a'; ctx.fillRect(at.x + 16, at.y + 14, w, 20);
     ctx.fillStyle = '#a5f3fc'; ctx.fillText(label, at.x + 22, at.y + 28);
     ctx.restore();
@@ -5711,19 +5716,21 @@
     poke(200); showToast('Dimension added');
   }
 
-  // D is typed into the command line as usual; only a lone D (nothing typed after it) freezes the readout
-  let hudTimer = 0;
+  // D is typed into the command line as usual; D then Enter or Space freezes the readout (no timer, so DIM, DIST etc. type normally)
+  let hudHeld = null;
   window.addEventListener('keydown', ev => {
-    clearTimeout(hudTimer);
+    const held = hudHeld;
+    hudHeld = null;
     const field = document.activeElement;
-    if (!hoverHit || cmd.active || ev.ctrlKey || ev.metaKey || ev.altKey || ev.key.toLowerCase() !== 'd' || ev.repeat ||
-        (field && field !== cmdInput && /^(INPUT|TEXTAREA|SELECT)$/.test(field.tagName)) || cmdInput.value) return;
-    const held = hoverHit, x = mouse.wx, y = mouse.wy;
-    hudTimer = setTimeout(() => {
-      if (cmd.active || !/^d?$/i.test(cmdInput.value)) return;
+    if (cmd.active || ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat ||
+        (field && field !== cmdInput && /^(INPUT|TEXTAREA|SELECT)$/.test(field.tagName))) return;
+    if (held && (ev.key === 'Enter' || ev.key === ' ') && held.doc === docs[activeDoc] && /^d$/i.test(cmdInput.value.trim())) {
+      ev.preventDefault(); ev.stopImmediatePropagation();
       cmdInput.value = ''; cmdInput.dispatchEvent(new Event('input', { bubbles: true }));
-      freezeHud(held, x, y);
-    }, 350);
+      freezeHud(held.hit, held.x, held.y);
+    } else if (hoverHit && ev.key.toLowerCase() === 'd' && !cmdInput.value) {
+      hudHeld = { hit: hoverHit, x: mouse.wx, y: mouse.wy, doc: docs[activeDoc] };
+    }
   }, true);
 
   // ---- INCH SYMBOL in input boxes: shown in inch mode, and it comes back if deleted
@@ -6218,13 +6225,29 @@
       if (e.type === 'line') {
         if (!members.has(e)) return;
         const a = shift({ x: e.x1, y: e.y1 }), b = shift({ x: e.x2, y: e.y2 }); Object.assign(e, { x1: a.x, y1: a.y, x2: b.x, y2: b.y });
-      } else if (e.type === 'polyline' || e.type === 'spline') { if (members.has(e)) e.points = e.points.map(shift); }
+      } else if (e.type === 'polyline' || e.type === 'polygon' || e.type === 'spline') { if (members.has(e)) e.points = e.points.map(shift); }
       else if (e.type === 'rect') {
         if (!members.has(e)) return;
         if (ux) { if (moves({ x: e.x1, y: p2.y })) e.x1 += ux * delta; if (moves({ x: e.x2, y: p2.y })) e.x2 += ux * delta; }
         else { if (moves({ x: p2.x, y: e.y1 })) e.y1 += uy * delta; if (moves({ x: p2.x, y: e.y2 })) e.y2 += uy * delta; }
-      } else if (e.type === 'hatch' && e.outer?.pts) {
-        if (e.outer.pts.every(p => inside(p.x, p.y))) { e.outer.pts = e.outer.pts.map(shift); (e.holes || []).forEach(h => { if (h.pts) h.pts = h.pts.map(shift); }); }
+      } else if (e.type === 'hatch') {
+        // a region follows when its whole boundary is inside the part (outline and holes, point by point)
+        const within = sh => { const b = sh && (sh.kind === 'poly' ? ptsBBox(sh.pts) : sh.bbox); return !!b && inside(b.minX, b.minY) && inside(b.maxX, b.maxY); };
+        const affected = sh => (sh.kind === 'poly' ? sh.pts.some(moves) : moves({ x: sh.cx, y: sh.cy }));
+        const moved = sh => {
+          if (!affected(sh)) return sh;
+          if (sh.kind === 'poly') { const pts = sh.pts.map(shift); return { ...sh, pts, area: polygonArea(pts), bbox: ptsBBox(pts) }; }
+          const dx = ux * delta, dy = uy * delta, b = sh.bbox;
+          return { ...sh, cx: sh.cx + dx, cy: sh.cy + dy, bbox: { minX: b.minX + dx, maxX: b.maxX + dx, minY: b.minY + dy, maxY: b.maxY + dy } };
+        };
+        let changed = false;
+        const regs = hatchRegions(e).map(reg => {
+          if (!within(reg.shape) || ![reg.shape, ...(reg.holes || [])].some(affected)) return reg;
+          changed = true;
+          const shape = moved(reg.shape);
+          return { ...reg, shape, holes: (reg.holes || []).map(moved), bounds: shape.bbox };
+        });
+        if (changed) Object.assign(e, { regions: regs, shape: regs[0].shape, holes: regs[0].holes, bounds: hatchBoundsOf(regs) });
       } else {
         // circles, arcs, blocks, points and text move as a whole when their reference point is inside the part
         const ref = e.cx !== undefined ? { x: e.cx, y: e.cy } : e.x !== undefined ? { x: e.x, y: e.y } : null;
@@ -6291,6 +6314,7 @@
     const slide = (p, m) => ({ x: p.x + ux * m, y: p.y + uy * m });
     if (owner && owner.cx === undefined && owner.x === undefined) {
       // only the measured object: its points on (or past) each measured end
+      if (owner.type === 'rect' && Math.abs(ux) > 1e-6 && Math.abs(uy) > 1e-6) return 'A rectangle cannot be stretched at an angle: explode it first';
       mapPoints(owner, p => (along(p, b) >= -1e-3 ? slide(p, moveB) : along(p, a) <= 1e-3 ? slide(p, moveA) : p));
     } else {
       // the dimension spans two objects: move the whole object on each side that changes
@@ -6473,6 +6497,10 @@
   // a line lying along the axis (the centerline itself) is left alone
   function symIsAxis(e) {
     if (e.type === 'line') return symOnAxis({ x: e.x1, y: e.y1 }) && symOnAxis({ x: e.x2, y: e.y2 });
+    if (e.type === 'centerline') {
+      const segs = getEntitySegments(e);
+      return segs.length > 0 && segs.every(g => symOnAxis({ x: g.x1, y: g.y1 }) && symOnAxis({ x: g.x2, y: g.y2 }));
+    }
     return e.type === 'xline' && symOnAxis({ x: e.x, y: e.y }) && symOnAxis({ x: e.x + Math.cos(e.angle), y: e.y + Math.sin(e.angle) });
   }
 
@@ -13403,14 +13431,14 @@
   const DEFAULT_LAYERS = JSON.stringify(layers);
   const freshState = () => ({
     entities: [], layers: JSON.parse(DEFAULT_LAYERS), activeLayer: 'OUTLINE', nextId: 1,
-    camera: { x: 0, y: 0, zoom: 3 }, undoStack: [], redoStack: [],
+    camera: { x: 0, y: 0, zoom: 3 }, undoStack: [], redoStack: [], bedit: null,
     underlay: null,
     nestParts: [], nestPartSeq: 1, nestResult: null,
     clGroups: [], clCutSeq: 1, clResult: null,
     plotTitle: 'Drawing'
   });
   const snapshot = () => ({
-    entities, layers, activeLayer, nextId, camera, undoStack, redoStack,
+    entities, layers, activeLayer, nextId, camera, undoStack, redoStack, bedit,
     underlay,
     nestParts, nestPartSeq, nestResult,
     clGroups, clCutSeq, clResult,
@@ -13437,6 +13465,7 @@
   const loadSnap = d => {
     ({ entities, layers, activeLayer, nextId, camera, undoStack, redoStack } = d);
     underlay = d.underlay || null;
+    bedit = d.bedit || null;
     nestParts = d.nestParts || []; nestPartSeq = d.nestPartSeq || 1; nestResult = d.nestResult || null;
     clGroups = d.clGroups || []; clCutSeq = d.clCutSeq || 1; clResult = d.clResult || null;
     const tbTitleEl = document.getElementById('plot-tb-title');
@@ -21081,8 +21110,9 @@
       const names = saved.tabs.map(t => t.name).join(', '), when = saved.savedAt ? `, saved ${new Date(saved.savedAt).toLocaleString()}` : '';
       document.getElementById('start-restore-text').textContent = `Restore Last Session (${saved.tabs.length} drawing${saved.tabs.length > 1 ? 's' : ''}${when})`;
       restoreBtn.title = names;
-      restoreBtn.style.display = '';
+      restoreBtn.disabled = false;
     }
+    if (!pendingSession) restoreBtn.title = 'No saved session yet';
     saveReady = true;
   }
   function restoreSession() {
@@ -21103,7 +21133,9 @@
     activeDoc = Math.min(first + (saved.active || 0), docs.length - 1);
     loadSnap(docs[activeDoc].snap);
     pendingSession = null;
-    restoreBtn.style.display = 'none';
+    restoreBtn.disabled = true;
+    restoreBtn.title = 'Already restored';
+    document.getElementById('start-restore-text').textContent = 'Restore Last Session';
     hideStart();
     geomVersion++;
     showToast('Restored your last session');
